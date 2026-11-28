@@ -3,7 +3,6 @@ using DialogMaker.Core.Scripting.Runtime.Executor.TypesInfo;
 using System.Collections;
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
-using System.Net;
 
 namespace DialogMaker.Core.Scripting.Runtime.Executor
 {
@@ -20,9 +19,9 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor
             RuntimeTypesProvider = runtimeInformationProvider;
             StackCapacity = stackCapacity;
             _memoryManager = memoryManager;
-            _standardLibraryDotnetObjecstFabric = new();
+            _standardLibraryDotnetObjectsFabric = new();
             _multiDotnetObjectFabrics = new();
-            _multiDotnetObjectFabrics.Fabrics.Add(_standardLibraryDotnetObjecstFabric);
+            _multiDotnetObjectFabrics.Fabrics.Add(_standardLibraryDotnetObjectsFabric);
             _objectContainer = new(runtimeInformationProvider.Assembly, memoryManager, runtimeInformationProvider, _multiDotnetObjectFabrics);
             _multiExternalMethodsProviders = new();
             _standardLibraryExternalMethodsProvider = new(_objectContainer);
@@ -98,7 +97,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor
         private readonly DSharpMultiExternalMethodsProviders _multiExternalMethodsProviders;
         private readonly DSharpMultiDotnetObjectFabrics _multiDotnetObjectFabrics;
         private readonly StandardLibraryExternalMethodsProvider _standardLibraryExternalMethodsProvider;
-        private readonly StandardLibraryDotnetObjectsFabric _standardLibraryDotnetObjecstFabric;
+        private readonly StandardLibraryDotnetObjectsFabric _standardLibraryDotnetObjectsFabric;
         private readonly DSharpVmMemoryManager _memoryManager = new();
 
         /// <summary>

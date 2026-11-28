@@ -316,6 +316,11 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool Equals(void* left, void* right, int bufferSize)
         {
+            if (left == right || bufferSize == 0)
+            {
+                return true;
+            }
+
             ReadOnlySpan<byte> leftSpan = new(left, bufferSize);
             ReadOnlySpan<byte> rightSpan = new(right, bufferSize);
 

@@ -695,7 +695,7 @@ namespace DialogMaker.Core.Scripting.Runtime
         /// </remarks>
         [ArgsCount(2)]
         [RequestsStackValues(0)]
-        [Executor(typeof(DSharpAddVariablesInstructionExecutor))]
+        [Executor(typeof(DSharpAndVariablesInstructionExecutor))]
         AndVariables,
         /// <summary>
         /// Shift to left first variable value bits by second variable value as offset and push result into stack
@@ -1102,7 +1102,7 @@ namespace DialogMaker.Core.Scripting.Runtime
         /// </remarks>
         [ArgsCount(2)]
         [RequestsStackValues(-2)]
-        [Executor(typeof(DSharpAddFieldsInstructionExecutor))]
+        [Executor(typeof(DSharpAndFieldsInstructionExecutor))]
         AndFields,
         /// <summary>
         /// Shift to left first field value bits by second field value as offset and push result into stack.

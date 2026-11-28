@@ -811,7 +811,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
             {
                 tokens = _operatorsDefinitions;
             }
-            else if (member.MetadataToken.Type == DSharpMetadataTokenType.Operator)
+            else if (member.MetadataToken.Type == DSharpMetadataTokenType.Event)
             {
                 tokens = _eventsDefinitions;
             }

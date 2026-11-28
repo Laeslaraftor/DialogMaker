@@ -1999,11 +1999,11 @@ namespace DialogMaker.Core.Scripting.Compiler
 
                     if (castExpression.Expression.GetExpressionType(assembly, context) is not IDSharpType expressionType)
                     {
-                        throw new InvalidOperationException($"Unable to get type of expression: {castExpression.Expression}");
+                        throw new DSharpCompilerException($"Unable to get type of expression", expression);
                     }
                     if (!expressionType.IsAssignableTo(type, false))
                     {
-                        throw new InvalidOperationException($"Unable to cast \"{expressionType}\" to \"{type}\"");
+                        throw new DSharpCompilerException($"Unable to cast \"{expressionType}\" to \"{type}\"", expression);
                     }
 
                     return type;

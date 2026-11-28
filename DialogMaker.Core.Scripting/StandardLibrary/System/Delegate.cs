@@ -84,7 +84,7 @@ public abstract unsafe class Delegate
         }
     }
 
-    private nint RuntimeMethodInfo 
+    internal nint RuntimeMethodInfo 
     {
         get
         {

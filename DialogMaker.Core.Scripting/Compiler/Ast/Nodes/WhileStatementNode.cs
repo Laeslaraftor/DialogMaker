@@ -45,7 +45,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Ast.Nodes
 
             WhileStatementNode statement = new(whileToken)
             {
-                FirstDo = true,
+                FirstDo = isDo,
             };
 
             if (isDo)

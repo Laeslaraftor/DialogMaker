@@ -261,7 +261,7 @@ namespace DialogMaker.Core.Scripting.Runtime
                 DSharpLiteralType.NUInt => Create(type, Convert<nuint>()),
                 DSharpLiteralType.Float => Create(type, Convert<float>()),
                 DSharpLiteralType.Double => Create(type, Convert<double>()),
-                DSharpLiteralType.Decimal => Create(type, Convert<float>()),
+                DSharpLiteralType.Decimal => Create(type, Convert<decimal>()),
                 _ => throw new InvalidOperationException($"Invalid number type: {currentType}")
             };
         }

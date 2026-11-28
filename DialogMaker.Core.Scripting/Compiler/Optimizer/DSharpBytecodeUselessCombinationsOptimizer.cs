@@ -417,7 +417,7 @@ namespace DialogMaker.Core.Scripting.Compiler
                     result = builder.JumpIfBinaryOperation(@operator, twoParameters.FirstParameter, twoParameters.SecondParameter, jump.ReferencedInstruction);
                 }
                 else if (math is ParameterMemberInstruction parameterMember &&
-                         parameterMember is IDSharpFieldInfo field)
+                         parameterMember.MemberInfo is IDSharpFieldInfo field)
                 {
                     result = builder.JumpIfBinaryOperation(@operator, parameterMember.Parameter, field, jump.ReferencedInstruction);
                 }
@@ -734,19 +734,7 @@ namespace DialogMaker.Core.Scripting.Compiler
             builder.Instructions[startIndex] = newInstruction;
             builder.Instructions.RemoveAt(startIndex + 1);
 
-            if (pop.Operation == DSharpBytecodeOperation.Pop)
-            {
-                offset += ReplaceInstructionReferences(builder, startIndex + 1);
-            }
-            else if (pop is IndexInstruction popRepeatInstruction)
-            {
-                popRepeatInstruction.Index--;
-
-                if (popRepeatInstruction.Index == 0)
-                {
-                    offset += ReplaceInstructionReferences(builder, startIndex + 1);
-                }
-            }
+            offset += RemovePopOne(builder, pop, startIndex + 1);
 
             return offset;
         }
@@ -829,7 +817,7 @@ namespace DialogMaker.Core.Scripting.Compiler
                 {
                     removed = ReplaceInstructionReferences(builder, startIndex);
                     startIndex -= removed - 1;
-                    removeCount += removeCount;
+                    removeCount += removed;
                 }
             }
             else if (multiplyValue == 1)
@@ -991,44 +979,27 @@ namespace DialogMaker.Core.Scripting.Compiler
             var instructions = builder.Instructions;
             var popInstruction = instructions[startIndex + 1];
 
-            if (instructions[indexOfReferenceInstruction] is not ReferenceInstruction referenceInstruction ||
+            if ((popInstruction.Operation != DSharpBytecodeOperation.Pop && popInstruction.Operation != DSharpBytecodeOperation.PopRepeat) ||
+                instructions[indexOfReferenceInstruction] is not ReferenceInstruction referenceInstruction ||
                 referenceInstruction.ReferencedInstruction == null)
             {
                 return 0;
             }
 
-            int referenceIndex = instructions.IndexOf(referenceInstruction.ReferencedInstruction) - 2;
+            var firstArguments = builder.Instructions[startIndex].GetArguments(); 
+            var secondArguments = referenceInstruction.ReferencedInstruction.GetArguments(); 
 
-            if (0 > referenceIndex)
+            if (1 > firstArguments.Length || 1 > secondArguments.Length ||
+                !Equals(firstArguments[0], secondArguments[0]))
             {
                 return 0;
             }
 
-            int offset = 0;
+            int referenceIndex = instructions.IndexOf(referenceInstruction.ReferencedInstruction);
+            var removeCount = RemovePopOne(builder, popInstruction, startIndex + 1);
+            removeCount += ReplaceInstructionReferences(builder, referenceIndex);
 
-            if (_uselessCombinationOptimizationCheckReferences)
-            {
-                bool startCheckReferencesValue = _uselessCombinationOptimizationCheckReferences;
-                _uselessCombinationOptimizationCheckReferences = false;
-                offset = OptimizeUselessCombinations(builder, _uselessPopCombinationsRange, referenceIndex, 1);
-                _uselessCombinationOptimizationCheckReferences = startCheckReferencesValue;
-
-                if (offset == 0)
-                {
-                    return 0;
-                }
-            }
-
-            int popInstructionIndex = instructions.IndexOf(popInstruction);
-
-            if (popInstructionIndex == -1)
-            {
-                return offset;
-            }
-
-            var removed = ReplaceInstructionReferences(builder, popInstructionIndex);
-
-            return removed + offset;
+            return removeCount;
         }
         private static int UselessCombinationRemoveEmpty(UselessCombination uselessCombination, DSharpBytecodeBuilder builder, int startIndex)
         {
@@ -1086,6 +1057,28 @@ namespace DialogMaker.Core.Scripting.Compiler
             return removeCount;
         }
 
+        private static int RemovePopOne(DSharpBytecodeBuilder builder, Instruction instruction)
+        {
+            return RemovePopOne(builder, instruction, builder.Instructions.IndexOf(instruction));
+        }
+        private static int RemovePopOne(DSharpBytecodeBuilder builder, Instruction instruction, int index)
+        {
+            if (instruction.Operation == DSharpBytecodeOperation.Pop)
+            {
+                return ReplaceInstructionReferences(builder, index);
+            }
+            else if (instruction is IndexInstruction popRepeatInstruction)
+            {
+                popRepeatInstruction.Index--;
+
+                if (popRepeatInstruction.Index == 0)
+                {
+                    return ReplaceInstructionReferences(builder, index);
+                }
+            }
+
+            return 0;
+        }
         private static int RemoveLastInstruction(DSharpBytecodeBuilder builder)
         {
             var instructions = builder.Instructions;
@@ -1284,7 +1277,7 @@ namespace DialogMaker.Core.Scripting.Compiler
 
                 if (ReferencesInstruction != null)
                 {
-                    if (other is not ReferenceInstruction otherReference ||
+                    if (other is not IReferenceInstruction otherReference ||
                         otherReference.ReferencedInstruction == null)
                     {
                         return false;

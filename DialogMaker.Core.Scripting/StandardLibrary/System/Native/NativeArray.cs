@@ -45,4 +45,24 @@ public unsafe struct NativeArray<T> where T : struct
         return new(_items + startIndex, _length);
     }
     public T[] ToArray() => ToSpan().ToArray();
+    public bool SequenceEquals(T* buffer, int size)
+    {
+        return Buffer.MemoryCompare(_items, buffer, size);
+    }
+    public bool SequenceEquals(NativeArray<T> other)
+    {
+        if (_length != other._length)
+        {
+            return false;
+        }
+
+        return Buffer.MemoryCompare(_items, other._items, _length * sizeof(T));
+    }
+    public bool SequenceEquals(Span<T> other)
+    {
+        Span<T> currentSpan = new(_items, _length);
+        return currentSpan.SequenceEqual(other);
+    }
+
+    public static explicit operator T*(NativeArray<T> array) => array._items;
 }

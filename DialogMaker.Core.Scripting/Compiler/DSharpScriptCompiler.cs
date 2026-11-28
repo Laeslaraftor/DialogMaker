@@ -106,14 +106,20 @@ namespace DialogMaker.Core.Scripting.Compiler
         /// </summary>
         public partial void ValidateTypes();
         /// <summary>
-        /// Compile code inside script methods
+        /// Compile all delegates that was declares in current script
         /// </summary>
-        public void CompileCode()
+        public void CompileDelegates()
         {
             foreach (var delegateDescription in _createdDelegates.Values)
             {
                 CompileDelegate(delegateDescription);
             }
+        }
+        /// <summary>
+        /// Compile code inside script methods
+        /// </summary>
+        public void CompileCode()
+        {
             foreach (var type in _types)
             {
                 if (type.StaticInitializer != null ||

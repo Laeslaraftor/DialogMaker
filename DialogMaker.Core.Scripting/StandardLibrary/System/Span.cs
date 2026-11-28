@@ -1,3 +1,5 @@
+using Internal.System.Runtime;
+
 namespace System;
 
 public unsafe struct Span<T>
@@ -79,7 +81,66 @@ public unsafe struct Span<T>
     }
     public Span<T> Slice(int startIndex, int length)
     {
-        return new(_itemsPointer + sizeof(T) * startIndex, length);
+        if (startIndex + length > Length)
+        {
+            throw new ArgumentOutOfRangeException();
+        }
+        if (_items != null)
+        {
+            T[] newItems = new T[length];
+            Array<T>.Copy(_items, startIndex, newItems, 0, length);
+
+            return new(newItems);
+        }
+
+        return new(_itemsPointer + startIndex, length);
+    }
+    public bool SequenceEqual(Span<T> other)
+    {
+        var length = Length;
+
+        if (length != other.Length)
+        {
+            return false;
+        }
+
+        T* firstBuffer = null;
+        T* secondBuffer = null;
+        var items = _items;
+        var otherItems = other._items;
+        int size = 0;
+
+        if (items == null && otherItems == null)
+        {
+            firstBuffer = _itemsPointer;
+            secondBuffer = other._itemsPointer;
+            size = length * sizeof(T);
+        }
+        else if (items != null && otherItems != null)
+        {
+            firstBuffer = CompilerServices.GetObjectContentAddress<T[], T>(items);
+            secondBuffer = CompilerServices.GetObjectContentAddress<T[], T>(otherItems);
+            size = CompilerServices.GetObjectContentSize(items);
+        }
+        else
+        {
+            for (int i = 0; i < length; i++)
+            {
+                if (Equals(this[i], other[i]))
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        if (0 >= size)
+        {
+            return true;
+        }
+
+        return Buffer.MemoryCompare(firstBuffer, secondBuffer, size);
     }
 
     public static implicit operator Span<T>(T[] items) => new(items);

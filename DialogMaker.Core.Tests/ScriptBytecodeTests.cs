@@ -55,6 +55,7 @@ namespace DialogMaker.Core.Tests
         [TestCase("System.Object", "ReferenceEquals")]
         [TestCase("System.Byte", "init")]
         [TestCase("System.Int64", "GetHashCode")]
+        [TestCase("System.Int32", "TryParse")]
         [TestCase("System.String", "Replace")]
         [TestCase("System.String", "Equals")]
         [TestCase("System.String", "Split")]

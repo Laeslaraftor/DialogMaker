@@ -12,6 +12,11 @@ public struct Int32
     {
         result = 0;
 
+        if (string.IsNullOrEmpty(value))
+        {
+            return false;
+        }
+
         for (int i = 0; i < value.Length; i++)
         {
             if (i > 0)

@@ -19,10 +19,33 @@ internal unsafe struct RuntimeTypeInfo
     public NativeArray<Pointer<RuntimeTypeInfo>> GenericParameters;
     public NativeArray<Pointer<RuntimeTypeInfo>> Intefaces;
     public NativeArray<nint> Constructors;
-    public NativeArray<nint> Methods;
+    public NativeArray<RuntimeMethodInfo> Methods;
     public NativeArray<nint> Properties;
     public NativeArray<nint> Fields;
     public nint Finalizer;
     public nint Initializer;
     public nint StaticInitializer;
+
+    public static bool TryGetMethod(RuntimeTypeInfo* type, string methodName, out RuntimeMethodInfo* result)
+    {
+        result = null;
+        var methods = type->Methods;
+        var methodsPointer = (RuntimeMethodInfo*)methods;
+        var methodsLength = methods.Length;
+        var nameChars = CompilerServices.GetObjectContentAddress<string, char>(methodName);
+        NativeArray<char> nativeName = new(nameChars, methodName.Length);
+
+        for (int i = 0; i < methodsLength; i++)
+        {
+            if (methodsPointer->Name.SequenceEquals(nativeName))
+            {
+                result = methodsPointer;
+                return true;
+            }
+
+            methodsPointer++;
+        }
+
+        return false;
+    }
 }

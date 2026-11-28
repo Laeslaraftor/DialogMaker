@@ -34,26 +34,7 @@ public sealed class String : IEnumerable<char>, IEquatable<string>
     {
         return obj is string other && Equals(other);
     }
-    public bool Equals(string other)
-    {
-        int length = Length;
-
-        if (other == null ||
-            other.Length != length)
-        {
-            return false;
-        }
-
-        for (int i = 0; i < length; i++)
-        {
-            if (this[i] != other[i])
-            {
-                return false;
-            }
-        }
-
-        return true;
-    }
+    public extern bool Equals(string other);
 
     public IEnumerator<char> GetEnumerator()
     {

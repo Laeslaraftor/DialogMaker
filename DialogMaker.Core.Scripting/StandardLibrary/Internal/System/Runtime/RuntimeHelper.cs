@@ -1,5 +1,6 @@
 using System;
 using System.Native;
+using System.Threading;
 
 namespace Internal.System.Runtime;
 

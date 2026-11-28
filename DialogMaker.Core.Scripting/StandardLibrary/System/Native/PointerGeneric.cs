@@ -15,9 +15,9 @@ public unsafe struct Pointer<T>
 
     private readonly nint _address;
     
+    public static implicit operator Pointer(Pointer<T> pointer) => new(pointer._address);
     public static explicit operator Pointer<T>(nint address) => new(address);
     public static explicit operator Pointer<T>(Pointer pointer) => new((nint)pointer);
-    public static explicit operator Pointer(Pointer<T> pointer) => new(pointer._address);
     public static explicit operator nint(Pointer<T> pointer) => pointer._address;
 
     public static Pointer<T> operator +(Pointer<T> pointer, byte offset) => new(pointer._address + offset * sizeof(T));

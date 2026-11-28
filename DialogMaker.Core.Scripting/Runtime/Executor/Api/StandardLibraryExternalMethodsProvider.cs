@@ -76,6 +76,10 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Api
                     {
                         return GetArrayLength;
                     }
+                    else if (methodInfo.Name == "Equals")
+                    {
+                        return StringEquals;
+                    }
                     else if (methodInfo.Name != "Ctor")
                     {
                         return null;
@@ -159,6 +163,24 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Api
                     if (methodInfo.Name == "GetIsLittleEndian")
                     {
                         return GetIsLittleEndian;
+                    }
+                }
+                else if (declaringType.Name == nameof(Buffer))
+                {
+                    if (methodInfo.Name == "MemoryCopy")
+                    {
+                        if (methodInfo.GetParameters().FirstOrDefault()?.Type.Name == DSharpBuildInTypes.Int64.Name)
+                        {
+                            return BufferMemoryCopyLong;
+                        }
+                        else
+                        {
+                            return BufferMemoryCopyULong;
+                        }
+                    }
+                    else if (methodInfo.Name == "MemoryCompare")
+                    {
+                        return BufferMemoryCompare;
                     }
                 }
             }
@@ -257,6 +279,36 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Api
         #endregion
 
         #region String
+
+        private DSharpExternalMethodResult? StringEquals(DSharpExternalCallingArgs args)
+        {
+            if (args.Arguments.Length != 1)
+            {
+                return false;
+            }
+
+            var left = args.Instance;
+            var right = args.Arguments[0].Buffer.ReadAsObject();
+
+            if (left == right)
+            {
+                return true;
+            }
+            if (left == null || right == null)
+            {
+                return false;
+            }
+
+            var leftLength = DSharpArray.GetLength(left);
+            var rightLength = DSharpArray.GetLength(right);
+
+            if (leftLength != rightLength)
+            {
+                return false;
+            }
+
+            return RuntimeExtensions.Equals(DSharpObject.GetData(left), DSharpObject.GetData(right), leftLength * sizeof(char));
+        }
 
         private DSharpExternalMethodResult? StringCharsArrayCtorValue(DSharpExternalCallingArgs args)
         {
@@ -782,6 +834,80 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Api
         private static DSharpExternalMethodResult? StopwatchGetTimestamp(DSharpExternalCallingArgs _)
         {
             return Stopwatch.GetTimestamp();
+        }
+
+        #endregion
+
+        #region Buffer
+
+        private static DSharpExternalMethodResult? BufferMemoryCopyLong(DSharpExternalCallingArgs args)
+        {
+            if (args.Arguments.Length != 4)
+            {
+                return null;
+            }
+
+            var sourceInstance = args.Arguments[0].Buffer.ReadAsObject();
+            var destinationInstance = args.Arguments[1].Buffer.ReadAsObject();
+
+            if (sourceInstance == null || destinationInstance == null)
+            {
+                return null;
+            }
+
+            var source = *DSharpObject.GetData<nint>(sourceInstance);
+            var destination = *DSharpObject.GetData<nint>(destinationInstance);
+            var destinationSize = args.Arguments[2].Buffer.ReadAsNumber()._long;
+            var sourceSize = args.Arguments[3].Buffer.ReadAsNumber()._long;
+
+            Buffer.MemoryCopy((void*)source, (void*)destination, destinationSize, sourceSize);
+
+            return null;
+        }
+        private static DSharpExternalMethodResult? BufferMemoryCopyULong(DSharpExternalCallingArgs args)
+        {
+            if (args.Arguments.Length != 4)
+            {
+                return null;
+            }
+
+            var sourceInstance = args.Arguments[0].Buffer.ReadAsObject();
+            var destinationInstance = args.Arguments[1].Buffer.ReadAsObject();
+
+            if (sourceInstance == null || destinationInstance == null)
+            {
+                return null;
+            }
+
+            var source = *DSharpObject.GetData<nint>(sourceInstance);
+            var destination = *DSharpObject.GetData<nint>(destinationInstance);
+            var destinationSize = args.Arguments[2].Buffer.ReadAsNumber()._ulong;
+            var sourceSize = args.Arguments[3].Buffer.ReadAsNumber()._ulong;
+
+            Buffer.MemoryCopy((void*)source, (void*)destination, destinationSize, sourceSize);
+
+            return null;
+        }
+        private static DSharpExternalMethodResult? BufferMemoryCompare(DSharpExternalCallingArgs args)
+        {
+            if (args.Arguments.Length != 3)
+            {
+                return false;
+            }
+
+            var leftInstance = args.Arguments[0].Buffer.ReadAsObject();
+            var rightInstance = args.Arguments[1].Buffer.ReadAsObject();
+
+            if (leftInstance == null || rightInstance == null)
+            {
+                return false;
+            }
+
+            var left = *DSharpObject.GetData<nint>(leftInstance);
+            var right = *DSharpObject.GetData<nint>(rightInstance);
+            var size = args.Arguments[2].Buffer.ReadAsNumber()._long;
+
+            return RuntimeExtensions.Equals((void*)left, (void*)right, unchecked((int)size));
         }
 
         #endregion

@@ -8,7 +8,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor
     /// </summary>
     /// <param name="executor">D# virtual machine</param>
     /// <param name="stackCapacity">Stack capacity in items</param>
-    public unsafe class DSharpThread(DSharpVm executor, DSharpObjectsContainer objectsContainer, DSharpVmMemoryManager memoryManager, IDSharpExternalMethodsProvider externalMethodsProvider, int stackCapacity) 
+    public unsafe class DSharpThread(DSharpVm executor, DSharpObjectsContainer objectsContainer, DSharpVmMemoryManager memoryManager, IDSharpExternalMethodsProvider externalMethodsProvider, int stackCapacity)
         : DSharpDisposable
     {
         /// <summary>
@@ -27,6 +27,10 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor
         /// Last exception that was thrown
         /// </summary>
         public Exception? LastException { get; private set; }
+        /// <summary>
+        /// Value that returned by last executed thread
+        /// </summary>
+        public DSharpObject* LastReturnedValue { get; private set; }
 
         private readonly DSharpVmMemoryManager _memoryManager = memoryManager;
         private readonly DSharpObjectsContainer _objectsContainer = objectsContainer;
@@ -63,6 +67,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor
         /// <param name="genericParameters">Method generic parameters</param>
         /// <param name="arguments">Method calling arguments</param>
         /// <param name="methodInfo">Method for executing</param>
+        /// <returns>Value that executed method returned</returns>
         /// <exception cref="InvalidOperationException"></exception>
         public void Start(DSharpObject* instance, UnmanagedDictionary<Pointer<DSharpMetadataToken>, Pointer<DSharpMetadataToken>> genericParameters, UnmanagedArray<DSharpExecutionLocalVariable> arguments, DSharpRuntimeMethodInfo* methodInfo)
         {
@@ -98,11 +103,12 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor
             thread.Start();
         }
 
-        private void ThreadLoop(DSharpObject* instance, UnmanagedDictionary<Pointer<DSharpMetadataToken>, Pointer<DSharpMetadataToken>> genericParameters, UnmanagedArray<DSharpExecutionLocalVariable> arguments, DSharpRuntimeMethodInfo* methodInfo)
+        private DSharpObject* ThreadLoop(DSharpObject* instance, UnmanagedDictionary<Pointer<DSharpMetadataToken>, Pointer<DSharpMetadataToken>> genericParameters, UnmanagedArray<DSharpExecutionLocalVariable> arguments, DSharpRuntimeMethodInfo* methodInfo)
         {
             var typesProvider = Executor.RuntimeTypesProvider;
             var objectContainer = _objectsContainer;
             var stack = Stack;
+            var startMethod = methodInfo;
             DSharpMethodExecutor* methodExecutor = null;
             bool continueExecuting = false;
 
@@ -437,6 +443,14 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor
                 }
             }
             while (methodExecutor != null);
+
+            if (startMethod == methodInfo &&
+                startMethod->ReturnType != null && stack.Count > 0)
+            {
+                return stack.PeekOnlyValues().ReadAsObject();
+            }
+
+            return null;
         }
 
         #endregion
