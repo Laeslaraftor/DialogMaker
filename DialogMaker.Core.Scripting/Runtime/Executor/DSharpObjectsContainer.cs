@@ -43,6 +43,33 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor
         #region Controls
 
         /// <summary>
+        /// Create new instance of object with specified type that lifecycle was controls by .NET
+        /// </summary>
+        /// <param name="type">Type of new instance</param>
+        /// <returns>New instance of D# object</returns>
+        internal DSharpObject* CreateDotnetHandled(DSharpRuntimeTypeInfo* type)
+        {
+            var obj = Create(type);
+            obj->Attributes |= DSharpObjectAttributes.DotnetLifecycle;
+
+            return obj;
+        }
+        /// <summary>
+        /// Free D# object instance
+        /// </summary>
+        /// <param name="instance">D# object instance that should be cleared</param>
+        /// <returns><c>True</c> when object instance was successfully cleared, otherwise - <c>False</c></returns>
+        internal bool Free(DSharpObject* instance)
+        {
+            if (_objects.Remove((nint)instance))
+            {
+                return _memoryManager.Free(instance);
+            }
+
+            return false;
+        }
+
+        /// <summary>
         /// Create new instance of object with specified type
         /// </summary>
         /// <param name="type">Type of new instance</param>

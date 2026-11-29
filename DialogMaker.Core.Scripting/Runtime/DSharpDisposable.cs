@@ -3,7 +3,7 @@
     /// <summary>
     /// Base class of disposable objects
     /// </summary>
-    public abstract class DSharpDisposable : IDisposable
+    public abstract class DSharpDisposable : IDSharpDisposable
     {
         ~DSharpDisposable()
         {

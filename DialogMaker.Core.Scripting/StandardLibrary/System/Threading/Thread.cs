@@ -6,31 +6,22 @@ namespace System.Threading;
 public class Thread
 {
     public Thread(ThreadStart start)
+        : this(start, -1, false)
     {
-        _start = start;
-        _id = Attach(this, -1);
     }
     public Thread(ParameterizedThreadStart start)
+        : this(start, -1)
     {
-        _parametrizedStart = start;
-        _id = Attach(this, -1);
     }
     public Thread(ThreadStart start, int maxStackSize)
+        : this(start, maxStackSize, false)
     {
-        ArgumentNullException.ThrowIfNull(start, nameof(start));
-        
-        if (0 > maxStackSize)
-        {
-            ThrowHelper.ThrowArgumentOutOfRange_ThreadMaxSizeIsLessThenZero();
-        }
-
-        _start = start;
     }
     public Thread(ParameterizedThreadStart start, int maxStackSize)
     {
         ArgumentNullException.ThrowIfNull(start, nameof(start));
 
-        if (0 > maxStackSize)
+        if (maxStackSize != -1 && 0 > maxStackSize)
         {
             ThrowHelper.ThrowArgumentOutOfRange_ThreadMaxSizeIsLessThenZero();
         }
@@ -38,14 +29,55 @@ public class Thread
         _id = Attach(this, maxStackSize);
         _parametrizedStart = start;
     }
+    internal Thread(ThreadStart start, int maxStackSize, bool isThreadPoolThread)
+    {
+        ArgumentNullException.ThrowIfNull(start, nameof(start));
+
+        if (maxStackSize != -1 && 0 > maxStackSize)
+        {
+            ThrowHelper.ThrowArgumentOutOfRange_ThreadMaxSizeIsLessThenZero();
+        }
+
+        IsThreadPoolThread = isThreadPoolThread;
+        _start = start;
+        _id = Attach(this, maxStackSize);
+    }
     internal Thread()
     {
         _id = AttachToCurrent(this);
     }
 
-    public string Name { get; set; }
+    public string? Name
+    {
+        get
+        {
+            if (!IsNameEquals(field))
+            {
+                field = GetName();
+            }
+
+            return field;
+        }
+        set
+        {
+            field = value;
+            SetName(value);
+        }
+    }
     public int ManagedThreadId => _id;
-    public bool IsBackground { get; }
+    public bool IsBackground
+    {
+        get => GetIsBackground();
+        set
+        {
+            if (ThreadState != ThreadState.Unstarted)
+            {
+                throw new InvalidOperationException(nameof(IsBackground) + " flag can be setted only before starting");
+            }
+
+            SetIsBackground(value);
+        }
+    }
     public bool IsThreadPoolThread { get; }
     public ThreadState ThreadState => (ThreadState)GetThreadState(_id);
 
@@ -119,6 +151,11 @@ public class Thread
     }
 
     private extern void Start(object? instance, nint runtimeMethodInfo, bool hasParameter, object? obj);
+    private extern bool IsNameEquals(string? name);
+    private extern string? GetName();
+    private extern void SetName(string? name);
+    private extern bool GetIsBackground();
+    private extern bool SetIsBackground(bool isBackground);
 
     private static string _parameterlessMethodName = nameof(StartWithoutParameters);
     private static string _parameterizedMethodName = nameof(StartWithParameter);

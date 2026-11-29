@@ -12,6 +12,11 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor
         : DSharpDisposable
     {
         /// <summary>
+        /// Event that raises when thread state changes 
+        /// </summary>
+        public event EventHandler<ValueChangeEventArgs<DSharpThreadState>>? StateChanged;
+
+        /// <summary>
         /// D# virtual machine
         /// </summary>
         public DSharpVm Executor { get; } = executor;
@@ -22,11 +27,63 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor
         /// <summary>
         /// Is current thread executing
         /// </summary>
-        public bool IsExecuting { get; private set; }
+        public bool IsExecuting => State == DSharpThreadState.Started;
         /// <summary>
         /// Last exception that was thrown
         /// </summary>
         public Exception? LastException { get; private set; }
+        /// <summary>
+        /// Current thread state
+        /// </summary>
+        public DSharpThreadState State
+        {
+            get;
+            private set
+            {
+                if (field != value)
+                {
+                    var oldValue = field;
+                    field = value;
+                    StateChanged?.Invoke(this, new(oldValue, value));
+                }
+            }
+        }
+        /// <summary>
+        /// <inheritdoc cref="Thread.Name"/>
+        /// </summary>
+        public string? Name
+        {
+            get => _thread?.Name ?? field;
+            set
+            {
+                if (_thread != null)
+                {
+                    _thread.Name = value;
+                }
+                else
+                {
+                    field = value;
+                }
+            }
+        }
+        /// <summary>
+        /// <inheritdoc cref="Thread.IsBackground"/>
+        /// </summary>
+        public bool IsBackground
+        {
+            get => _thread?.IsBackground ?? field;
+            set
+            {
+                if (_thread != null)
+                {
+                    _thread.IsBackground = value;
+                }
+                else
+                {
+                    field = value;
+                }
+            }
+        }
         /// <summary>
         /// Value that returned by last executed thread
         /// </summary>
@@ -35,12 +92,132 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor
         private readonly DSharpVmMemoryManager _memoryManager = memoryManager;
         private readonly DSharpObjectsContainer _objectsContainer = objectsContainer;
         private readonly IDSharpExternalMethodsProvider _externalMethodsProvider = externalMethodsProvider;
+        private AutoResetEvent? _autoResetEvent;
         private Thread? _thread;
+        private bool _isStopping;
+#if NET9_0_OR_GREATER
+        private readonly Lock _lock = new();
+#else
+        private readonly object _lock = new();
+#endif
+
+        private DSharpObject* _startInstance;
+        private UnmanagedDictionary<Pointer<DSharpMetadataToken>, Pointer<DSharpMetadataToken>> _startGenericParameters;
+        private UnmanagedArray<DSharpExecutionLocalVariable> _startArguments;
+        private DSharpRuntimeMethodInfo* _startMethodInfo;
 
         #region Controls
 
+        /// <summary>
+        /// Force stop thread
+        /// </summary>
+        public void Stop()
+        {
+            lock (_lock)
+            {
+                if (_isStopping || State == DSharpThreadState.Stopped)
+                {
+                    return;
+                }
+
+                _isStopping = true;
+
+                if (_autoResetEvent != null)
+                {
+                    _autoResetEvent.Set();
+                    _autoResetEvent.Dispose();
+                    _autoResetEvent = null;
+                }
+            }
+        }
+        /// <summary>
+        /// Start executing static method without parameters
+        /// </summary>
+        /// <param name="methodInfo">Static method without parameters for executing</param>
         public void Start(IDSharpMethodInfo methodInfo) => Start(null, methodInfo);
-        public void Start(DSharpObject* instance, IDSharpMethodInfo methodInfo)
+        /// <summary>
+        /// Start executing method with specified D# object instance (for instance methods) and arguments
+        /// </summary>
+        /// <param name="instance">D# object instance for executing instance method. This parameters will be skipped for static methods</param>
+        /// <param name="methodInfo">Method that need to execute</param>
+        /// <param name="arguments">Execution arguments. Amount of argument should be equals to method parameters</param>
+        /// <exception cref="ArgumentNullException">Non static method requires object instance</exception>
+        /// <exception cref="InvalidOperationException">Unable to find runtime information about method</exception>
+        public void Start(DSharpObject* instance, IDSharpMethodInfo methodInfo, params IEnumerable<DSharpLiteralValue>? arguments)
+        {
+            DSharpRuntimeMethodInfo* runtimeMethod = null;
+
+            if (methodInfo.IsStatic)
+            {
+                var method = Executor.RuntimeTypesProvider.GetMethod(methodInfo.MetadataToken);
+            }
+            else
+            {
+                if (instance == null)
+                {
+                    throw new ArgumentNullException($"Non static method \"{methodInfo}\" requires object instance", nameof(instance));
+                }
+                if (!instance->Type->TryGetMethod(methodInfo.MetadataToken, out runtimeMethod))
+                {
+                    throw new InvalidOperationException($"Unable to find runtime information about method \"{methodInfo}\" at \"{instance->Type->ToString()}\"");
+                }
+            }
+
+            UnmanagedArray<DSharpExecutionLocalVariable> unmanagedArguments = default;
+            var stack = Stack;
+            int argumentsCount = 0;
+
+            if (arguments != null)
+            {
+                foreach (var argument in arguments)
+                {
+                    Stack.Push(argument);
+                    argumentsCount++;
+                }
+            }
+
+            bool parametersBufferWasCreated = false;
+
+            try
+            {
+                var parametersLength = runtimeMethod->ParametersType.Length;
+
+                if (argumentsCount != parametersLength)
+                {
+                    throw new InvalidOperationException($"Method \"{runtimeMethod->ToString()}\" requires {parametersLength} parameters, but got {argumentsCount}");
+                }
+
+                parametersBufferWasCreated = true;
+                var frame = stack.Push(DSharpStackValueType.MethodParametersBuffer, sizeof(DSharpExecutionLocalVariable) * parametersLength);
+                var variables = (DSharpExecutionLocalVariable*)frame->StackPointer;
+
+                for (int i = 0; i < parametersLength; i++)
+                {
+                    variables->ParameterInfo = runtimeMethod->ParametersType[i];
+                    variables->Buffer = stack.PeekOnlyValues((uint)(parametersLength - i - 1));
+                }
+
+                unmanagedArguments = new(variables, parametersLength);
+            }
+            finally
+            {
+                if (argumentsCount > 0)
+                {
+                    stack.PopCount((uint)(argumentsCount + (parametersBufferWasCreated ? 1 : 0)));
+                }
+            }
+
+            Start(instance, default, unmanagedArguments, runtimeMethod);
+        }
+        /// <summary>
+        /// Start executing method with specified D# object instance (for instance methods) and arguments
+        /// </summary>
+        /// <param name="instance">D# object instance for executing instance method. This parameters will be skipped for static methods</param>
+        /// <param name="methodInfo">Method that need to execute</param>
+        /// <param name="arguments">Execution arguments. Amount of argument should be equals to method parameters</param>
+        /// <exception cref="ArgumentNullException">Non static method requires object instance</exception>
+        /// <exception cref="InvalidOperationException">Unable to find runtime information about method</exception>
+        public void Start(DSharpObject* instance, IDSharpMethodInfo methodInfo, UnmanagedArray<DSharpExecutionLocalVariable> arguments = default)
         {
             if (methodInfo.IsStatic)
             {
@@ -54,12 +231,11 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor
             }
             if (!instance->Type->TryGetMethod(methodInfo.MetadataToken, out var runtimeMethod))
             {
-                throw new InvalidOperationException($"Unable to find runtime information about method \"{methodInfo}\"");
+                throw new InvalidOperationException($"Unable to find runtime information about method \"{methodInfo}\" at \"{instance->Type->ToString()}\"");
             }
 
-            Start(instance, default, default, runtimeMethod);
+            Start(instance, default, arguments, runtimeMethod);
         }
-
         /// <summary>
         /// Start method executing
         /// </summary>
@@ -68,39 +244,59 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor
         /// <param name="arguments">Method calling arguments</param>
         /// <param name="methodInfo">Method for executing</param>
         /// <returns>Value that executed method returned</returns>
-        /// <exception cref="InvalidOperationException"></exception>
+        /// <exception cref="InvalidOperationException">Thread already executing</exception>
+        /// <exception cref="InvalidOperationException">Stopped thread cannot be started</exception>
         public void Start(DSharpObject* instance, UnmanagedDictionary<Pointer<DSharpMetadataToken>, Pointer<DSharpMetadataToken>> genericParameters, UnmanagedArray<DSharpExecutionLocalVariable> arguments, DSharpRuntimeMethodInfo* methodInfo)
         {
-            if (IsExecuting)
+            lock (_lock)
             {
-                throw new InvalidOperationException("Thread already started");
+                if (IsExecuting)
+                {
+                    throw new InvalidOperationException("Thread already executing");
+                }
+                if (State == DSharpThreadState.Stopped)
+                {
+                    throw new InvalidOperationException("Stopped thread cannot be started");
+                }
+
+                State = DSharpThreadState.Started;
+                Thread thread;
+
+                if (_thread == null)
+                {
+                    thread = new(ThreadLoop)
+                    {
+                        Name = Name,
+                        IsBackground = IsBackground
+                    };
+
+                    _thread = thread;
+                }
+                else
+                {
+                    thread = _thread;
+                }
+
+                _startInstance = instance;
+                _startGenericParameters = genericParameters;
+                _startArguments = arguments;
+                _startMethodInfo = methodInfo;
+
+                if (_autoResetEvent != null)
+                {
+                    _autoResetEvent.Set();
+                }
+                else
+                {
+                    thread.Start();
+                }
             }
+        }
 
-            IsExecuting = true;
-            Thread thread = new(() =>
-            {
-                try
-                {
-                    ThreadLoop(instance, genericParameters, arguments, methodInfo);
-                }
-                catch (Exception error)
-                {
-#if DEBUG
-                    Console.WriteLine(error);
-#endif
-                    LastException = error;
-                }
-                finally
-                {
-                    IsExecuting = false;
-                }
-            })
-            {
-                IsBackground = true,
-            };
-            _thread = thread;
-
-            thread.Start();
+        protected override void Dispose(bool disposing)
+        {
+            base.Dispose(disposing);
+            Stop();
         }
 
         private DSharpObject* ThreadLoop(DSharpObject* instance, UnmanagedDictionary<Pointer<DSharpMetadataToken>, Pointer<DSharpMetadataToken>> genericParameters, UnmanagedArray<DSharpExecutionLocalVariable> arguments, DSharpRuntimeMethodInfo* methodInfo)
@@ -114,6 +310,10 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor
 
             do
             {
+                if (_isStopping || IsDisposed)
+                {
+                    return null;
+                }
                 if (methodInfo->IsExtern)
                 {
                     if (typesProvider.Assembly.GetType(methodInfo->MetadataToken) is not IDSharpMethodInfo assemblyMethodInfo)
@@ -451,6 +651,61 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor
             }
 
             return null;
+        }
+
+        private void ThreadLoop()
+        {
+            try
+            {
+                while (!IsDisposed)
+                {
+                    State = DSharpThreadState.Started;
+                    var instance = _startInstance;
+                    var genericParameters = _startGenericParameters;
+                    var arguments = _startArguments;
+                    var methodInfo = _startMethodInfo;
+
+                    if (methodInfo == null)
+                    {
+                        throw new InvalidOperationException("Unable to start thread without method info");
+                    }
+
+                    _startInstance = null;
+                    _startGenericParameters = default;
+                    _startArguments = default;
+                    _startMethodInfo = null;
+
+                    LastReturnedValue = ThreadLoop(instance, genericParameters, arguments, methodInfo);
+
+                    lock (_lock)
+                    {
+                        if (_isStopping)
+                        {
+                            break;
+                        }
+
+                        _autoResetEvent ??= new(false);
+                        State = DSharpThreadState.Suspended;
+                        _autoResetEvent.WaitOne();
+                    }
+                }
+            }
+            catch (Exception error)
+            {
+#if DEBUG
+                Console.WriteLine(error);
+#endif
+                LastException = error;
+            }
+            finally
+            {
+                State = DSharpThreadState.Stopped;
+
+                if (_isStopping)
+                {
+                    _isStopping = false;
+                }
+            }
         }
 
         #endregion

@@ -3,6 +3,7 @@ using DialogMaker.Core.Scripting.Runtime.Executor.TypesInfo;
 using System.Collections;
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
+using System.ComponentModel.Design;
 
 namespace DialogMaker.Core.Scripting.Runtime.Executor
 {
@@ -22,9 +23,9 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor
             _standardLibraryDotnetObjectsFabric = new();
             _multiDotnetObjectFabrics = new();
             _multiDotnetObjectFabrics.Fabrics.Add(_standardLibraryDotnetObjectsFabric);
-            _objectContainer = new(runtimeInformationProvider.Assembly, memoryManager, runtimeInformationProvider, _multiDotnetObjectFabrics);
+            ObjectsContainer = new(runtimeInformationProvider.Assembly, memoryManager, runtimeInformationProvider, _multiDotnetObjectFabrics);
             _multiExternalMethodsProviders = new();
-            _standardLibraryExternalMethodsProvider = new(_objectContainer);
+            _standardLibraryExternalMethodsProvider = new(ObjectsContainer);
             _multiExternalMethodsProviders.Providers.Add(_standardLibraryExternalMethodsProvider);
             runtimeInformationProvider.Vm ??= this;
         }
@@ -92,19 +93,120 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor
                 return field;
             }
         }
+        /// <summary>
+        /// D# object container
+        /// </summary>
+        public DSharpObjectsContainer ObjectsContainer { get; }
 
-        private readonly DSharpObjectsContainer _objectContainer;
         private readonly DSharpMultiExternalMethodsProviders _multiExternalMethodsProviders;
         private readonly DSharpMultiDotnetObjectFabrics _multiDotnetObjectFabrics;
         private readonly StandardLibraryExternalMethodsProvider _standardLibraryExternalMethodsProvider;
         private readonly StandardLibraryDotnetObjectsFabric _standardLibraryDotnetObjectsFabric;
         private readonly DSharpVmMemoryManager _memoryManager = new();
+        private readonly List<DSharpThread> _threads = [];
+#if NET9_0_OR_GREATER
+        private readonly Lock _lock = new();
+#else
+        private readonly object _lock = new();
+#endif
+
+        #region Controls
 
         /// <summary>
         /// Create new D# thread
         /// </summary>
         /// <returns>D# thread</returns>
-        public DSharpThread CreateThread() => new(this, _objectContainer, _memoryManager, _multiExternalMethodsProviders, StackCapacity);
+        public DSharpThread CreateThread() => CreateUnstartedThread();
+        /// <summary>
+        /// Call method with specified invocation info
+        /// </summary>
+        /// <param name="invocationInfo">Invocation info that contains method for execute, instance and parameters</param>
+        /// <returns>Thread that executes provided method</returns>
+        public unsafe DSharpThread Call(DSharpMethodInvocationInfo invocationInfo)
+        {
+            return Call(invocationInfo.Instance, invocationInfo.Method, invocationInfo.Parameters);
+        }
+        /// <summary>
+        /// Call method with specified object instance and parameters
+        /// </summary>
+        /// <param name="objectHandler">D# object handler for executing instance method</param>
+        /// <param name="method">Method that need to execute</param>
+        /// <param name="parameters">Calling parameters. Amount of parameters should be equals to methods parameters</param>
+        /// <returns>Thread that executes provided method</returns>
+        public unsafe DSharpThread Call(DSharpObjectHandler? objectHandler, IDSharpMethodInfo method, IEnumerable<DSharpLiteralValue>? parameters)
+        {
+            return Call(objectHandler?.Data.Instance, method, parameters);
+        }
+        /// <summary>
+        /// Call static method with specified parameters
+        /// </summary>
+        /// <param name="method">Method that need to execute</param>
+        /// <param name="parameters">Calling parameters. Amount of parameters should be equals to methods parameters</param>
+        /// <returns>Thread that executes provided method</returns>
+        /// <exception cref="ArgumentException">Method requires D# object instance</exception>
+        public unsafe DSharpThread Call(IDSharpMethodInfo method, IEnumerable<DSharpLiteralValue>? parameters = null)
+        {
+            if (!method.IsStatic)
+            {
+                throw new ArgumentException($"Method \"{method}\" requires D# object instance", nameof(method));
+            }
+
+            return Call(DSharpObject.Null, method, parameters);
+        }
+        /// <summary>
+        /// Call method with specified object instance and parameters
+        /// </summary>
+        /// <param name="instance">D# object instance for executing instance method</param>
+        /// <param name="method">Method that need to execute</param>
+        /// <param name="parameters">Calling parameters. Amount of parameters should be equals to methods parameters</param>
+        /// <returns>Thread that executes provided method</returns>
+        public unsafe DSharpThread Call(DSharpObject* instance, IDSharpMethodInfo method, params IEnumerable<DSharpLiteralValue>? parameters)
+        {
+            var thread = GetOrCreateFreeThread();
+            thread.Start(instance, method, parameters);
+
+            return thread;
+        }
+
+        private DSharpThread GetOrCreateFreeThread()
+        {
+            lock (_lock)
+            {
+                if (_threads.Count > 0)
+                {
+                    foreach (var thread in _threads)
+                    {
+                        if (thread.State == DSharpThreadState.Suspended)
+                        {
+                            return thread;
+                        }
+                    }
+                }
+
+                return CreateUnstartedThread();
+            }
+        }
+        private DSharpThread CreateUnstartedThread()
+        {
+            DSharpThread thread = new(this, ObjectsContainer, _memoryManager, _multiExternalMethodsProviders, StackCapacity);
+            thread.Disposed += OnThreadDisposed;
+            thread.StateChanged += OnThreadStateChanged;
+
+            lock (_lock)
+            {
+                _threads.Add(thread);
+            }
+
+            return thread;
+        }
+        private void RemoveThread(DSharpThread thread)
+        {
+            thread.Disposed -= OnThreadDisposed;
+            thread.StateChanged -= OnThreadStateChanged;
+            _threads.Remove(thread);
+        }
+
+        #endregion
 
         #region Events handlers
 
@@ -208,6 +310,22 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor
             else if (e.Action == NotifyCollectionChangedAction.Reset)
             {
                 Remove(e.OldItems);
+            }
+        }
+
+        private void OnThreadDisposed(object? sender, EventArgs e)
+        {
+            if (sender is DSharpThread thread)
+            {
+                RemoveThread(thread);
+            }
+        }
+        private void OnThreadStateChanged(object? sender, ValueChangeEventArgs<DSharpThreadState> e)
+        {
+            if (sender is DSharpThread thread && 
+                e.NewValue == DSharpThreadState.Stopped)
+            {
+                RemoveThread(thread);
             }
         }
 

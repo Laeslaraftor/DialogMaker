@@ -36,5 +36,10 @@
         /// it means that this object can not be locked
         /// </summary>
         RedirectData = 1 << 6,
+        /// <summary>
+        /// Lifecycle of this object was controls by user D# object handler.
+        /// It means that object cannot be cleared by D# GC and should be ignored
+        /// </summary>
+        DotnetLifecycle = 1 << 7
     }
 }

@@ -37,7 +37,7 @@ namespace DialogMaker.Core.Scripting.Compiler
         public void CompileTrees(params IEnumerable<DSharpScript> scripts)
         {
             List<DSharpScriptCompiler> scriptsToCompile = [];
-
+            
             foreach (var treeRoot in scripts)
             {
                 if (_scripts.TryGetValue(treeRoot, out var script))
