@@ -77,6 +77,8 @@ namespace DialogMaker.Core.Scripting.Compiler
             _createdGenericTypes.Clear();
             _createdDelegates.Clear();
             _createdEvents.Clear();
+            _attachedAttributes.Clear();
+            _alreadyCompiledAttributes.Clear();
             _currentNamespace = null;
             _typesToSetupBases = null;
         }
@@ -105,6 +107,16 @@ namespace DialogMaker.Core.Scripting.Compiler
         /// It checks interfaces and abstract classes implementations
         /// </summary>
         public partial void ValidateTypes();
+        /// <summary>
+        /// Compile all attributes that attached to members in current script
+        /// </summary>
+        public void CompileAttachedAttributes()
+        {
+            foreach (var info in _attachedAttributes.Values)
+            {
+                CompileAttachedAttributes(info);
+            }
+        }
         /// <summary>
         /// Compile all delegates that was declares in current script
         /// </summary>

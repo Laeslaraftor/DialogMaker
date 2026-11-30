@@ -150,6 +150,17 @@ namespace DialogMaker.Core.Scripting.Compiler
             {
                 try
                 {
+                    script.CompileAttachedAttributes();
+                }
+                catch (Exception error)
+                {
+                    throw new InvalidOperationException($"Failed to compile script: {script}", error);
+                }
+            }
+            foreach (var script in scriptsToCompile)
+            {
+                try
+                {
                     script.CompileDelegates();
                 }
                 catch (Exception error)

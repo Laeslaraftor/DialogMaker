@@ -3,7 +3,7 @@
     /// <summary>
     /// Interface of D# property
     /// </summary>
-    public interface IDSharpPropertyInfo : IDSharpMemberInfo
+    public interface IDSharpPropertyInfo : IDSharpMemberInfo, IDSharpOverridableMember
     {
         /// <summary>
         /// Type of value that returns by current property

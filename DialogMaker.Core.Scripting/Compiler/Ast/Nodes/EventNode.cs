@@ -7,7 +7,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Ast.Nodes
     /// Node that represents event
     /// </summary>
     /// <param name="token">Token that represents event identifier</param>
-    public partial class EventNode(DSharpToken token) : AstNode(token)
+    public partial class EventNode(DSharpToken token) : AttributableNode(token)
     {
         /// <summary>
         /// Event handler delegate type
@@ -33,10 +33,6 @@ namespace DialogMaker.Core.Scripting.Compiler.Ast.Nodes
         /// Method for removing event handler
         /// </summary>
         public BlockStatementNode? Remove { get; set; }
-        /// <summary>
-        /// Event attributes
-        /// </summary>
-        public List<AttributeNode>? Attributes { get; set; }
 
         #region Static
 

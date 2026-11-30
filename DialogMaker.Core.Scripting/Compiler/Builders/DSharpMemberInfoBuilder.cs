@@ -61,17 +61,23 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
 
         DSharpMetadataToken IDSharpMemberInfo.MetadataToken => MetadataToken;
         IDSharpAssembly IDSharpMemberInfo.Assembly => Assembly;
+        int IDSharpMemberInfo.AttributesCount => Attributes.Count;
 
-
-        #region Управление
+        #region Controls
 
         internal virtual void Update()
         {
+            foreach (var attribute in Attributes)
+            {
+                attribute.Update();
+            }
         }
+
+        public IDSharpAttributeData[] GetAttributes() => [.. Attributes];
 
         #endregion
 
-        #region Дополнительно
+        #region Extra
 
         protected T CreateMember<T>(DSharpMetadataTokenType tokenType, Func<DSharpTypeToken, T> fabric)
         {
@@ -115,7 +121,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
 
         #endregion
 
-        #region События
+        #region Events
 
         protected virtual void OnNameChanged(string name)
         {

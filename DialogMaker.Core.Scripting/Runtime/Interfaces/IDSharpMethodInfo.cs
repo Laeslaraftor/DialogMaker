@@ -6,12 +6,8 @@ namespace DialogMaker.Core.Scripting.Runtime
     /// <summary>
     /// Interface of D# method
     /// </summary>
-    public interface IDSharpMethodInfo : IDSharpMemberInfo, IDSharpCallableMember
+    public interface IDSharpMethodInfo : IDSharpMemberInfo, IDSharpCallableMember, IDSharpOverridableMember
     {
-        /// <summary>
-        /// Type of object that returns by method
-        /// </summary>
-        public IDSharpType? ReturnType { get; }
         /// <summary>
         /// Type of method
         /// </summary>

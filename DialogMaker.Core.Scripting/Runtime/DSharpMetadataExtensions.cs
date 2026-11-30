@@ -1,4 +1,5 @@
-﻿using DialogMaker.Core.Scripting.Compiler.Builders;
+﻿using DialogMaker.Core.Scripting.Compiler;
+using DialogMaker.Core.Scripting.Compiler.Builders;
 using DialogMaker.Core.Scripting.Runtime.Executor;
 using System.Collections.ObjectModel;
 using System.Diagnostics.CodeAnalysis;
@@ -730,6 +731,15 @@ namespace DialogMaker.Core.Scripting.Runtime
                 return false;
             }
             /// <summary>
+            /// Check member on containing in current type
+            /// </summary>
+            /// <param name="memberInfo">Member that need to check</param>
+            /// <returns>Is specified member contains in current type</returns>
+            public bool ContainsMember(IDSharpMemberInfo memberInfo)
+            {
+                return type.GetAllMembers().Contains(memberInfo);
+            }
+            /// <summary>
             /// Can specified type replace current generic type
             /// </summary>
             /// <param name="normalType">Type to check on ability to replace</param>
@@ -1132,6 +1142,30 @@ namespace DialogMaker.Core.Scripting.Runtime
                 result = FindInBaseType(type, true);
                 return result != null;
             }
+            
+            /// <summary>
+            /// Check current attribute on availability to attach it to provided member
+            /// </summary>
+            /// <param name="attachMember">Member to which current attribute should be attached</param>
+            /// <returns><c>True</c> when current attribute can be attached to provided member, otherwise - <c>False</c></returns>
+            /// <exception cref="ArgumentException">Type should be attribute</exception>
+            public DSharpAttributeAttachAvailabilityResult AttributeCanBeAttachedTo(IDSharpMemberInfo attachMember)
+            {
+                if (type.ObjectType != DSharpObjectType.Attribute)
+                {
+                    return DSharpAttributeAttachAvailabilityResult.TypeIsNotAttribute;
+                }
+
+                var usageAttribute = type.GetAllAttributes()
+                                         .FirstOrDefault(t => t.AttributeType.FullName == DSharpBuildInTypes.Extra.AttributeUsage);
+
+                if (usageAttribute != null)
+                {
+
+                }
+
+                return DSharpAttributeAttachAvailabilityResult.CanAttach;
+            }
         }
         extension(IEnumerable<IDSharpType> types)
         {
@@ -1501,6 +1535,35 @@ namespace DialogMaker.Core.Scripting.Runtime
                 }
 
                 return false;
+            }
+
+            /// <summary>
+            /// Get all attributes that attached to current member and inherited from overriden member
+            /// </summary>
+            /// <returns>All member attributes</returns>
+            public List<IDSharpAttributeData> GetAllAttributes()
+            {
+                List<IDSharpAttributeData> result = [];
+
+                while (member != null)
+                {
+                    result.AddRange(member.GetAttributes());
+
+                    if (member is IDSharpType type)
+                    {
+                        member = type.GetBaseTypes().FirstOrDefault(t => t.ObjectType == DSharpObjectType.Class)!;
+                    }
+                    else if (member is IDSharpOverridableMember overridableMember)
+                    {
+                        member = overridableMember.OverridenMember!;
+                    }
+                    else 
+                    {
+                        break;
+                    }
+                }
+
+                return result;
             }
         }
     }

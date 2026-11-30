@@ -7,7 +7,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Ast.Nodes
     /// Object (class or struct) declaration node
     /// </summary>
     /// <param name="token">Token that represents object name</param>
-    public partial class ObjectDeclarationNode(DSharpToken token) : AstNode(token)
+    public partial class ObjectDeclarationNode(DSharpToken token) : AttributableNode(token)
     {
         /// <summary>
         /// Identifier (name with generic parameters) of this object type
@@ -61,10 +61,6 @@ namespace DialogMaker.Core.Scripting.Compiler.Ast.Nodes
         /// Children objects structs
         /// </summary>
         public List<ObjectDeclarationNode> Children { get; set; } = [];
-        /// <summary>
-        /// Children of object
-        /// </summary>
-        public List<AttributeNode>? Attributes { get; set; }
         /// <summary>
         /// List of finalizer methods
         /// </summary>
@@ -201,16 +197,18 @@ namespace DialogMaker.Core.Scripting.Compiler.Ast.Nodes
             bool tilde = false;
             bool isOperator = false;
             DSharpOperatorType? castOperatorType = null;
+
+            if (AttributeNode.TryParse(stream, out var attributeNodes))
+            {
+                memberInfo.Attributes = attributeNodes;
+            }
+
             var currentToken = stream.Current;
 
             if (currentToken == null)
             {
                 stream.ThrowPositionException("Unable to read member");
                 return false;
-            }
-            if (AttributeNode.TryParse(stream, out var attributeNodes))
-            {
-                memberInfo.Attributes = attributeNodes;
             }
 
             bool IsDefinitionEnded(int offset)

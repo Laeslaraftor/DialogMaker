@@ -49,7 +49,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
         /// <summary>
         /// Default values that sets at compile time. Other values must be setted in constructor
         /// </summary>
-        public DSharpLiteralValue? RawValue { get; set; }
+        public DSharpPresetValue? RawValue { get; set; }
         /// <summary>
         /// <inheritdoc/>
         /// </summary>

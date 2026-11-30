@@ -67,6 +67,10 @@ namespace DialogMaker.Core.Scripting.Runtime
         /// Extra generic type attributes 
         /// </summary>
         public DSharpGenericTypeAttributes GenericAttributes { get; }
+        /// <summary>
+        /// Attribute usage
+        /// </summary>
+        public DSharpAttributeUsageFlags AttributeUsageFlags { get; }
 
         /// <summary>
         /// Get array of types that inherited by current type

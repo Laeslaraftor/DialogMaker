@@ -33,7 +33,8 @@ namespace DialogMaker.Core.Scripting.Compiler
         private readonly Dictionary<DSharpOperatorBuilder, OperatorNode> _createdOperators = [];
         private readonly Dictionary<DSharpMethodBuilder, ConstructorNode> _createdConstructors = [];
         private readonly Dictionary<DSharpMethodBuilderParameter, ParameterExpressionNode> _createdParameters = [];
-        public readonly Dictionary<DSharpTypeBuilder, DSharpCompilerDelegateDescription> _createdDelegates = [];
+        private readonly Dictionary<DSharpTypeBuilder, DSharpCompilerDelegateDescription> _createdDelegates = [];
+        private readonly Dictionary<DSharpAttributeDataBuilder, AttributeAttachInfo> _attachedAttributes = [];
         private readonly List<DSharpCompilerEnumDescription> _enumTypes = [];
         private readonly List<DSharpTypeBuilder> _types = [];
         private Dictionary<IDSharpType, ObjectDeclarationNode>? _typesToSetupBases;
@@ -296,6 +297,8 @@ namespace DialogMaker.Core.Scripting.Compiler
                 TypeToSetupRequested?.Invoke(type, new(type));
             };
 
+            CreateAttributes(type, declaration);
+
             _createdTypes.Add(type, declaration);
             _types.Add(type);
         }
@@ -318,7 +321,7 @@ namespace DialogMaker.Core.Scripting.Compiler
 
             if (variableNode.Initializer?.TrySimplifyToLiteral(out var rawValue) == true)
             {
-                variable.RawValue = rawValue;
+                variable.RawValue = new(rawValue);
                 _createdGlobalVariablesRawValueExpressions.Add(variable, variableNode.Initializer);
             }
 
@@ -343,12 +346,14 @@ namespace DialogMaker.Core.Scripting.Compiler
 
             if (fieldNode.Initializer?.TrySimplifyToLiteral(out var rawValue) == true)
             {
-                field.RawValue = rawValue;
+                field.RawValue = new(rawValue);
             }
             if (fieldNode.Initializer != null)
             {
                 CreateInitializerIfNotExists(declareType, field.IsStatic);
             }
+
+            CreateAttributes(field, fieldNode);
 
             _createdFields.Add(field, fieldNode);
         }
@@ -442,6 +447,7 @@ namespace DialogMaker.Core.Scripting.Compiler
                 method.Access = methodNode.Access;
             }
 
+            CreateAttributes(method, methodNode);
             _createdMethods.Add(method, methodNode);
         }
         private void CreateFinalizer(DSharpTypeBuilder declareType, FinalizerNode finalizerNode)
@@ -470,6 +476,7 @@ namespace DialogMaker.Core.Scripting.Compiler
                 throw new InvalidOperationException($"Unable to create finalizer: {finalizerNode}", error);
             }
 
+            CreateAttributes(finalizer, finalizerNode);
             _createdFinalizers.Add(finalizer, finalizerNode);
         }
         private void CreateIndexer(DSharpTypeBuilder? declareType, IndexerNode indexerNode)
@@ -554,6 +561,7 @@ namespace DialogMaker.Core.Scripting.Compiler
             @operator.UnaryOperator = operatorNode.UnaryOperator;
             @operator.IsUnsafe = operatorNode.IsUnsafe;
 
+            CreateAttributes(@operator, operatorNode);
             _createdOperators.Add(@operator, operatorNode);
         }
         private void CreateEvent(DSharpTypeBuilder declareType, EventNode eventNode)
@@ -563,6 +571,7 @@ namespace DialogMaker.Core.Scripting.Compiler
             @event.IsStatic = eventNode.IsStatic;
             @event.IsUnsafe = eventNode.IsUnsafe;
 
+            CreateAttributes(@event, eventNode);
             _createdEvents.Add(@event, eventNode);
         }
         private void CreateConstructor(DSharpTypeBuilder? declareType, ConstructorNode constructorNode)
@@ -583,6 +592,8 @@ namespace DialogMaker.Core.Scripting.Compiler
             var constructor = declareType.CreateConstructor(constructorNode.IsStatic);
             constructor.Access = constructorNode.Access;
             constructor.IsUnsafe = constructorNode.IsUnsafe;
+
+            CreateAttributes(constructor, constructorNode);
             _createdConstructors.Add(constructor, constructorNode);
         }
         private void CreateEnumFields(DSharpCompilerEnumDescription description)
@@ -605,7 +616,9 @@ namespace DialogMaker.Core.Scripting.Compiler
                 field.IsReadOnly = true;
                 field.IsStatic = true;
                 field.FieldType = type;
+
                 description.ValueFields!.Add(field, fieldDeclaration);
+                CreateAttributes(field, fieldDeclaration);
             }
         }
         private void CreateGenerics(DSharpTypeBuilder builder, IEnumerable<TypeInfoNode> types)
@@ -615,6 +628,34 @@ namespace DialogMaker.Core.Scripting.Compiler
                 var genericType = builder.CreateGenericType(type.Name);
                 _createdGenericTypes.Add(genericType, type);
                 CreateGenerics(genericType, type.GenericParameters);
+            }
+        }
+        private void CreateAttributes(DSharpMemberInfoBuilder member, IAttributableNode attributableNode)
+        {
+            if (attributableNode.Attributes == null)
+            {
+                return;
+            }
+
+            var context = Context;
+            context = new(context, member);
+
+            foreach (var attribute in attributableNode.Attributes)
+            {
+                if (attribute.Type == null)
+                {
+                    throw new DSharpCompilerException("Attribute should contains type", attribute);
+                }
+
+                DSharpAttributeDataBuilder attributeData = new(Assembly, () =>
+                {
+                    return (IDSharpType)Assembly.GetType(context.ResolveAttributeType(attribute.Type));
+                });
+
+                AttributeAttachInfo info = new(attributeData, attribute, member);
+                attributeData.CompileRequest = () => CompileAttachedAttributes(info);
+                member.Attributes.Add(attributeData);
+                _attachedAttributes.Add(attributeData, info);
             }
         }
 
@@ -655,6 +696,8 @@ namespace DialogMaker.Core.Scripting.Compiler
                     setter.GetBytecodeBuilder();
                 }
             }
+
+            CreateAttributes(property, fieldNode);
 
             return property;
         }
@@ -1169,6 +1212,11 @@ namespace DialogMaker.Core.Scripting.Compiler
                     ValidateInterface(info.Key);
                     continue;
                 }
+                if (info.Key.ObjectType == DSharpObjectType.Attribute &&
+                    (info.Key.GenericTypes.Count > 0 || info.Key.GenericParameters.Count > 0))
+                {
+                    throw new DSharpCompilerException($"Attribute \"{info.Key}\" cannot contains generic parameters", info.Value);
+                }
 
                 ValidateVirtualization(info.Key);
 
@@ -1334,6 +1382,12 @@ namespace DialogMaker.Core.Scripting.Compiler
                 CheckTypeToken(@event, @event.EventType, eventNode);
             }
         }
+
+        #endregion
+
+        #region Structs
+
+        private record struct AttributeAttachInfo(DSharpAttributeDataBuilder AttributeData, AttributeNode Node, DSharpMemberInfoBuilder Member);
 
         #endregion
     }

@@ -196,6 +196,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
         }
         public override bool IsDeclaration => false;
         public DSharpGenericTypeAttributes GenericAttributes { get; set; } = DSharpGenericTypeAttributes.None;
+        public DSharpAttributeUsageFlags AttributeUsageFlags { get; set; } = DSharpAttributeUsageFlags.Inherited;
         internal Action? SetupHandler { get; set; }
 
         IDSharpMethodInfo? IDSharpType.Finalizer => Finalizer;
@@ -317,6 +318,13 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
                 ContainsInBaseTypes(type, this))
             {
                 throw new ArgumentException($"Inheriting loop detected between \"{this}\" and \"{type}\"", nameof(type));
+            }
+
+            var attributeType = Assembly.AttributeType;
+
+            if (type == attributeType || type.ContainsBaseType(attributeType))
+            {
+                ObjectType = DSharpObjectType.Attribute;
             }
 
             _baseTypes.Add(type);

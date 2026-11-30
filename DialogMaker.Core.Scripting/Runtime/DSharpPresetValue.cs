@@ -11,18 +11,26 @@ namespace DialogMaker.Core.Scripting.Runtime
     /// <param name="CallingInfo">Information about calling method that return value</param>
     /// <param name="LiteralValue">Constant value</param>
     /// <param name="IsMethodAsDelegate">Member is delegate and required create delegate</param>
-    public record struct DSharpPresetValue(IDSharpMemberInfo? Member, DSharpMethodCallingInfo? CallingInfo, DSharpLiteralValue? LiteralValue, bool IsMethodAsDelegate)
+    public record struct DSharpPresetValue(IDSharpMemberInfo? Member, DSharpMethodCallingInfo? CallingInfo, DSharpLiteralValue? LiteralValue, bool IsMethodAsDelegate, bool IsEnumValue)
     {
+        public DSharpPresetValue(IDSharpFieldInfo enumField)
+            : this(enumField, null, null, false, true)
+        {
+            if (!enumField.IsStatic && enumField.DeclaringType?.ObjectType != DSharpObjectType.Enum)
+            {
+                throw new DSharpException("Provided field is not enum field");
+            }
+        }
         public DSharpPresetValue(IDSharpMemberInfo member, bool IsMethodAsDelegate = false)
-            : this(member, null, null, IsMethodAsDelegate)
+            : this(member, null, null, IsMethodAsDelegate, false)
         {
         }
         public DSharpPresetValue(DSharpLiteralValue literalValue)
-            : this(null, null, literalValue, false)
+            : this(null, null, literalValue, false, false)
         {
         }
         public DSharpPresetValue(DSharpMethodCallingInfo callingInfo)
-            : this(null, callingInfo, null, false)
+            : this(null, callingInfo, null, false, false)
         {
         }
 
@@ -36,23 +44,32 @@ namespace DialogMaker.Core.Scripting.Runtime
         /// </summary>
         /// <param name="assembly">Assembly for searching some types</param>
         /// <returns>Type of value that returns by current preset value</returns>
-        /// <exception cref="InvalidOperationException">Unable to get type for literal</exception>
-        /// <exception cref="InvalidOperationException">Unable to get return type</exception>
+        /// <exception cref="DSharpException">Unable to get type for literal</exception>
+        /// <exception cref="DSharpException">Unable to get return type</exception>
         public readonly IDSharpType GetReturnType(IDSharpAssembly assembly)
         {
             if (Member is IDSharpType)
             {
                 return assembly.GetType(DSharpBuildInTypes.Extra.Type);
             }
+            if (IsEnumValue)
+            {
+                if (Member is IDSharpFieldInfo field)
+                {
+                    return field.FieldType;
+                }
+
+                throw new DSharpException($"Provided member is not field: \"{Member}\"");
+            }
             if (IsMethodAsDelegate)
             {
                 if (Member is not IDSharpMethodInfo method)
                 {
-                    throw new InvalidOperationException("Delegate value requires method");
+                    throw new DSharpException("Delegate value requires method");
                 }
                 if (assembly is not DSharpAssemblyBuilder assemblyBuilder)
                 {
-                    throw new InvalidOperationException("Delegate value requires assembly builder");
+                    throw new DSharpException("Delegate value requires assembly builder");
                 }
 
                 return method.GetDelegateType(assemblyBuilder);
@@ -64,14 +81,14 @@ namespace DialogMaker.Core.Scripting.Runtime
                     return type;
                 }
 
-                throw new InvalidOperationException($"Unable to get type for literal: \"{LiteralValue}\"");
+                throw new DSharpException($"Unable to get type for literal: \"{LiteralValue}\"");
             }
             else if (Member != null && Member.TryGetReturnType(out var returnType))
             {
                 return returnType;
             }
 
-            throw new InvalidOperationException("Unable to get return type");
+            throw new DSharpException("Unable to get return type");
         }
     }
 }

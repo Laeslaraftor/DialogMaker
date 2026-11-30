@@ -461,7 +461,7 @@ namespace DialogMaker.Core.Scripting.Compiler
                         result = new(variable);
                         return true;
                     }
-                    else if (Scope.TryResolveMember(name, out var resultMember) && 
+                    else if (Scope.TryResolveMember(name, out var resultMember) &&
                              ((resultMember is not IDSharpMethodInfo && isMethodIdentifier) || !isMethodIdentifier))
                     {
                         if (identifier.GenericParameters.Count > 0)
@@ -875,6 +875,22 @@ namespace DialogMaker.Core.Scripting.Compiler
             List<DSharpTypeToken> result = [.. typeInfos.Select(context.ResolveType)];
             return result;
         }
+        public readonly DSharpTypeToken ResolveAttributeType(TypeInfoNode typeInfo)
+        {
+            bool[] nullables = [.. typeInfo.ArrayNullability, typeInfo.IsNullable];
+            var fullName = typeInfo.GetSimpleFullName();
+
+            if (!fullName.EndsWith(nameof(Attribute)))
+            {
+                fullName += nameof(Attribute);
+            }
+            if (TryResolveType(fullName, typeInfo.GenericParameters, typeInfo.PointerDepth, typeInfo.ArrayDimensions, nullables, true, out var result))
+            {
+                return result;
+            }
+
+            throw new DSharpCompilerException($"Unable to resolve attribute type \"{typeInfo.GetFullName(false, false)}\"", typeInfo);
+        }
         public readonly DSharpTypeToken ResolveType(TypeInfoNode typeInfo)
         {
             if (TryResolveType(typeInfo, out var result))
@@ -882,7 +898,7 @@ namespace DialogMaker.Core.Scripting.Compiler
                 return result;
             }
 
-            throw new ArgumentException($"Unable to resolve type \"{typeInfo.GetFullName(false, false)}\": {typeInfo}", nameof(typeInfo));
+            throw new DSharpCompilerException($"Unable to resolve type \"{typeInfo.GetFullName(false, false)}\"", typeInfo);
         }
         public readonly DSharpTypeToken ResolveType(string typeName)
         {
@@ -1051,11 +1067,11 @@ namespace DialogMaker.Core.Scripting.Compiler
 
             AddRange(type.GetChildrenTypes().Where(t => t.Name == name));
             FindMember(type, m => m.Name == name);
-            FindBaseTypeMember(type, m => m.Name == name && 
+            FindBaseTypeMember(type, m => m.Name == name &&
                                           (m.Access == DSharpAccessModifier.Public ||
                                            m.Access == DSharpAccessModifier.Protected) &&
                                           (type.ObjectType == DSharpObjectType.Interface ||
-                                           (type.ObjectType != DSharpObjectType.Interface && 
+                                           (type.ObjectType != DSharpObjectType.Interface &&
                                             m.DeclaringType?.ObjectType != DSharpObjectType.Interface)));
 
             if (ParentExpression == null)

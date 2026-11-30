@@ -6,6 +6,7 @@ using DialogMaker.Core.Scripting.Compiler.Lexer;
 using DialogMaker.Core.Scripting.Compiler.Scopes;
 using DialogMaker.Core.Scripting.Runtime;
 using System.Diagnostics.CodeAnalysis;
+using System.Linq.Expressions;
 
 namespace DialogMaker.Core.Scripting.Compiler
 {
@@ -243,19 +244,24 @@ namespace DialogMaker.Core.Scripting.Compiler
             {
                 throw new DSharpCompilerException("Parameter requires type", expression);
             }
-            if (expression.IsNullExpression())
+
+            var parameterType = (IDSharpType)Assembly.GetType(parameter.Type);
+
+            return CompilePresetValue(currentMember, expression, parameterType);
+        }
+        private DSharpPresetValue CompilePresetValue(IDSharpMemberInfo currentMember, ExpressionNode valueExpression, IDSharpType requiredType)
+        {
+            if (valueExpression.IsNullExpression())
             {
                 return new(DSharpLiteralValue.Null);
             }
 
-            var parameterType = (IDSharpType)Assembly.GetType(parameter.Type);
-
-            if (expression.TrySimplifyToLiteral(out var literal))
+            if (valueExpression.TrySimplifyToLiteral(out var literal))
             {
-                if (!literal.TryCastTo(parameterType, out var castedLiteral))
+                if (!literal.TryCastTo(requiredType, out var castedLiteral))
                 {
                     var literalType = Assembly.GetType(literal.Type);
-                    throw new DSharpCompilerException($"\"{literalType}\" can not be casted to \"{parameterType}\"", expression);
+                    throw new DSharpCompilerException($"\"{literalType}\" can not be casted to \"{requiredType}\"", valueExpression);
                 }
 
                 return new(castedLiteral);
@@ -263,46 +269,51 @@ namespace DialogMaker.Core.Scripting.Compiler
 
             var context = CreateContext(currentMember);
 
-            if (expression is TypeOfExpressionNode typeofExpression)
+            if (valueExpression is TypeOfExpressionNode typeofExpression)
             {
                 if (typeofExpression.Value == null)
                 {
                     throw new DSharpCompilerException("Invalid \"typeof\" expression", typeofExpression);
                 }
-                if (!Assembly.TypeType.IsAssignableTo(parameterType))
+                if (!Assembly.TypeType.IsAssignableTo(requiredType))
                 {
-                    throw new DSharpCompilerException($"\"{Assembly.TypeType}\" can not be assigned to \"{parameterType}\"", expression);
+                    throw new DSharpCompilerException($"\"{Assembly.TypeType}\" can not be assigned to \"{requiredType}\"", valueExpression);
                 }
 
                 var type = context.ResolveType(typeofExpression.Value);
 
                 return new((IDSharpType)Assembly.GetType(type));
             }
-            if (!context.TryResolveMember(expression, parameterType, out var searchResult))
+            if (!context.TryResolveMember(valueExpression, requiredType, out var searchResult))
             {
-                throw new DSharpCompilerException("Unable to resolve member", expression);
+                throw new DSharpCompilerException("Unable to resolve member", valueExpression);
             }
             if (searchResult.ParameterInfo != null || !searchResult.MemberInfo.IsStatic)
             {
-                throw new DSharpCompilerException("Default value can contains only static members or type", expression);
+                throw new DSharpCompilerException("Default value can contains only static members or type", valueExpression);
             }
             if (!searchResult.IsMethodAsDelegate &&
                 searchResult.MemberInfo is IDSharpCallableMember callableMember &&
                 callableMember.ParametersCount > 0)
             {
-                throw new DSharpCompilerException("Calling available only for method without parameters", expression);
+                throw new DSharpCompilerException("Calling available only for method without parameters", valueExpression);
             }
             if (!searchResult.MemberInfo.TryGetReturnType(out var returnType))
             {
-                throw new DSharpCompilerException("Unable to get expression return type", expression);
+                throw new DSharpCompilerException("Unable to get expression return type", valueExpression);
             }
-            if (!returnType.IsAssignableTo(parameterType))
+            if (!returnType.IsAssignableTo(requiredType))
             {
-                throw new DSharpCompilerException($"\"{Assembly.TypeType}\" can not be assigned to \"{parameterType}\"", expression);
+                throw new DSharpCompilerException($"\"{Assembly.TypeType}\" can not be assigned to \"{requiredType}\"", valueExpression);
             }
             if (searchResult.MethodCallingInfo != null)
             {
                 return new(searchResult.MethodCallingInfo);
+            }
+            if (searchResult.MemberInfo is IDSharpFieldInfo fieldMember &&
+                fieldMember.DeclaringType?.ObjectType == DSharpObjectType.Enum)
+            {
+                return new(fieldMember);
             }
 
             return new(searchResult.MemberInfo, searchResult.IsMethodAsDelegate);

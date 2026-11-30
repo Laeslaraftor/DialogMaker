@@ -17,6 +17,10 @@ namespace DialogMaker.Core.Scripting.Runtime
         public static class Extra
         {
             /// <summary>
+            /// Base type of all attributes
+            /// </summary>
+            public static readonly DSharpBuildInTypeInfo Attribute = new("System.Attribute");
+            /// <summary>
             /// Class with information about type
             /// </summary>
             public static readonly DSharpBuildInTypeInfo Type = new("System.Type");
@@ -84,6 +88,18 @@ namespace DialogMaker.Core.Scripting.Runtime
             /// Func delegate without parameters
             /// </summary>
             public static readonly DSharpBuildInTypeInfo Func = new(FuncFullNameTemplate + "`1");
+            /// <summary>
+            /// Attribute for setting up usage availability for attribute
+            /// </summary>
+            public static readonly DSharpBuildInTypeInfo AttributeUsage = new("System.AttributeUsageAttribute");
+            /// <summary>
+            /// Attribute for marks enum as flags
+            /// </summary>
+            public static readonly DSharpBuildInTypeInfo Flags = new("System.FlagsAttribute");
+            /// <summary>
+            /// Enum with attribute available targets
+            /// </summary>
+            public static readonly DSharpBuildInTypeInfo AttributeTargets = new("System.AttributeTargets");
 
             private const string FuncFullNameTemplate = "System.Func";
 

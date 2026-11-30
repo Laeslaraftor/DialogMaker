@@ -24,6 +24,10 @@
         /// <summary>
         /// <inheritdoc cref="DSharpTypeAttributes.Interface"/>
         /// </summary>
-        Delegate = DSharpTypeAttributes.Delegate
+        Delegate = DSharpTypeAttributes.Delegate,
+        /// <summary>
+        /// <inheritdoc cref="DSharpTypeAttributes.Attribute"/>
+        /// </summary>
+        Attribute = DSharpTypeAttributes.Attribute
     }
 }

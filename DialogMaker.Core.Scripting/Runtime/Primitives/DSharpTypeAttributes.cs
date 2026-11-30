@@ -25,5 +25,9 @@
         /// Flag that marks type as delegate
         /// </summary>
         Delegate,
+        /// <summary>
+        /// Flag that marks type as attribute
+        /// </summary>
+        Attribute,
     }
 }

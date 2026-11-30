@@ -16,6 +16,6 @@
         /// <summary>
         /// Precompiled value that contains current field by default
         /// </summary>
-        public DSharpLiteralValue? RawValue { get; }
+        public DSharpPresetValue? RawValue { get; }
     }
 }

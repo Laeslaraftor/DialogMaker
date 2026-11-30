@@ -7,16 +7,12 @@ namespace DialogMaker.Core.Scripting.Compiler.Ast.Nodes
     /// Node that represents something that can be invoked or called
     /// </summary>
     /// <param name="token">Token that represents name of this node</param>
-    public abstract class InvokableNode(DSharpToken token) : AstNode(token)
+    public abstract class InvokableNode(DSharpToken token) : AttributableNode(token)
     {
         /// <summary>
         /// Identifier (name with generic parameters) of this invokable
         /// </summary>
         public IdentifierExpressionNode? Identifier { get; set; }
-        /// <summary>
-        /// Attributes list of this invokable
-        /// </summary>
-        public List<AttributeNode>? Attributes { get; set; }
         /// <summary>
         /// Is unsafe invokable
         /// </summary>

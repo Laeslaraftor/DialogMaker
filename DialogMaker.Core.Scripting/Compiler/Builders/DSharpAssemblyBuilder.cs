@@ -338,6 +338,14 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
                 return field;
             }
         }
+        public DSharpTypeToken AttributeTypeToken
+        {
+            get
+            {
+                field ??= GetTypeToken(AttributeType);
+                return field;
+            }
+        }
         public IDSharpType StringType => StringTypeInfo.Type;
         public IDSharpType Int32Type
         {
@@ -608,6 +616,14 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
             get
             {
                 field ??= DelegateInvocationInfo.Type;
+                return field;
+            }
+        }
+        public IDSharpType AttributeType
+        {
+            get
+            {
+                field ??= GetType(DSharpBuildInTypes.Extra.Attribute);
                 return field;
             }
         }

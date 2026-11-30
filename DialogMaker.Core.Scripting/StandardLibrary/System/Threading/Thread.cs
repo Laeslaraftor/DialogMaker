@@ -42,6 +42,7 @@ public class Thread
         _start = start;
         _id = Attach(this, maxStackSize);
     }
+    [ConstructorAsMethod(nameof(Create))]
     internal Thread()
     {
         _id = AttachToCurrent(this);
@@ -163,4 +164,9 @@ public class Thread
     private static extern int Attach(Thread thread, int maxStackSize);
     private static extern int AttachToCurrent(Thread thread);
     private static extern int GetThreadState(int threadId);
+
+    private static Thread Create()
+    {
+        throw new NotImplementedException();
+    }
 }

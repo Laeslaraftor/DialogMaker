@@ -7,7 +7,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Ast.Nodes
     /// Expression that represents parameter declaration
     /// </summary>
     /// <param name="token">Token that represents identifier of parameter</param>
-    public partial class ParameterExpressionNode(DSharpToken token) : ExpressionNode(token)
+    public partial class ParameterExpressionNode(DSharpToken token) : ExpressionNode(token), IAttributableNode
     {
         /// <summary>
         /// Type of parameter
@@ -38,7 +38,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Ast.Nodes
         /// <returns>Parsed parameter expression</returns>
         public static ParameterExpressionNode Parse(AstParserStream stream, bool allowType = true, bool allowDefaultValue = true, bool allowModes = true)
         {
-            var attributes = AttributeNode.Parse(stream);
+            var attributes = AttributeNode.ParseAll(stream);
 
             DSharpMethodParameterMode mode = DSharpMethodParameterMode.Default;
 

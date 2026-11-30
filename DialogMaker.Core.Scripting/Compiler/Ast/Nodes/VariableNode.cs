@@ -7,12 +7,8 @@ namespace DialogMaker.Core.Scripting.Compiler.Ast.Nodes
     /// Variable node
     /// </summary>
     /// <param name="token">Token that represents variable name</param>
-    public partial class VariableNode(DSharpToken token) : AstNode(token)
+    public partial class VariableNode(DSharpToken token) : AttributableNode(token)
     {
-        /// <summary>
-        /// Attributes of this variable
-        /// </summary>
-        public List<AttributeNode>? Attributes { get; set; }
         /// <summary>
         /// Type of this variable
         /// </summary>
