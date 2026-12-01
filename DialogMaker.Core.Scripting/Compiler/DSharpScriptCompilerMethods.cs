@@ -6,7 +6,7 @@ using DialogMaker.Core.Scripting.Compiler.Lexer;
 using DialogMaker.Core.Scripting.Compiler.Scopes;
 using DialogMaker.Core.Scripting.Runtime;
 using System.Diagnostics.CodeAnalysis;
-using System.Linq.Expressions;
+using System.Runtime.CompilerServices;
 
 namespace DialogMaker.Core.Scripting.Compiler
 {
@@ -283,6 +283,17 @@ namespace DialogMaker.Core.Scripting.Compiler
                 var type = context.ResolveType(typeofExpression.Value);
 
                 return new((IDSharpType)Assembly.GetType(type));
+            }
+            else if (valueExpression is NameOfExpressionNode nameofExpression)
+            {
+                var value = nameofExpression.GetValue(currentMember, context);
+
+                if (!Assembly.StringType.IsAssignableTo(requiredType))
+                {
+                    throw new DSharpCompilerException($"\"{Assembly.TypeType}\" can not be assigned to \"{requiredType}\"", valueExpression);
+                }
+
+                return new(value);
             }
             if (!context.TryResolveMember(valueExpression, requiredType, out var searchResult))
             {
@@ -2727,7 +2738,6 @@ namespace DialogMaker.Core.Scripting.Compiler
                     throw new DSharpCompilerException($"Can not create new instance of generic type \"{type}\" without constructor", expression);
                 }
 
-                Dictionary<int, DSharpMemberSearchResult>? outputParameters = null;
                 DSharpMethodCallingInfo? constructorCallingInfo = null;
 
                 if (newExpression.Parameters.Count == 0)
@@ -2738,94 +2748,109 @@ namespace DialogMaker.Core.Scripting.Compiler
                     {
                         var noParametersConstructor = constructors.FirstOrDefault(c => c.GetParameters().Length == 0)
                             ?? throw new DSharpCompilerException($"Can not create new instance of object \"{type}\" because it not contains constructor with no parameters", expression);
-                    }
+                        
+                        if (!context.CanAccessTo(noParametersConstructor))
+                        {
+                            throw new DSharpCompilerException($"Cannot access to constructor \"{noParametersConstructor}\" in current context", expression);
+                        }
 
-                    if (type == method.Assembly.StringType)
-                    {
-                        code.Call(method.Assembly.StringTypeInfo.EmptyConstructor);
-                    }
-                    else
-                    {
-                        code.New(type);
+                        constructorCallingInfo = DSharpMethodCallingInfo.Create(Assembly, noParametersConstructor, [], null);
                     }
                 }
                 else
                 {
-                    PrecompileParameters(method, newExpression.Parameters, ref settings, context);
-                    var parameters = context.GetArgumentTypes(newExpression.Parameters);
                     DSharpCompilerContext typeContext = new(context, type);
-                    bool constructorAlreadyCalled = false;
 
-                    if (type == method.Assembly.StringType && parameters.Length == 1)
+                    try
                     {
-                        var stringTypeInfo = method.Assembly.StringTypeInfo;
-                        IDSharpTypeProvider firstParameter = parameters[0];
-                        constructorAlreadyCalled = true;
-                        IDSharpMethodInfo? methodConstructor = null;
-                        IDSharpType charsArrayConstructorParameter = stringTypeInfo.CharsArrayConstructor.GetParameters()[0].Type;
-                        IDSharpType charsArrayFirstParameter = firstParameter.GetType(context, charsArrayConstructorParameter);
-                        IDSharpType charsSpanConstructorParameter = stringTypeInfo.CharsSpanConstructor.GetParameters()[0].Type;
-                        IDSharpType charsSpanFirstParameter = firstParameter.GetType(context, charsSpanConstructorParameter);
-
-                        if (charsArrayConstructorParameter == charsArrayFirstParameter)
-                        {
-                            methodConstructor = method.Assembly.StringTypeInfo.CharsArrayConstructor;
-                        }
-                        else if (charsSpanConstructorParameter == charsSpanFirstParameter)
-                        {
-                            methodConstructor = method.Assembly.StringTypeInfo.CharsSpanConstructor;
-                        }
-                        if (methodConstructor != null)
-                        {
-                            foreach (var parameter in newExpression.Parameters)
-                            {
-                                CompileValueExpression(method, parameter, ref settings, expression, context);
-                            }
-
-                            code.Call(methodConstructor);
-                        }
-                        else
-                        {
-                            constructorAlreadyCalled = false;
-                        }
+                        constructorCallingInfo = typeContext.FindConstructor(newExpression.Parameters);
                     }
-                    if (!constructorAlreadyCalled)
+                    catch (Exception error)
                     {
-                        try
+                        throw new DSharpCompilerException($"Unable to find constructor at \"{type}\"", expression, error);
+                    }
+
+                    if (constructorCallingInfo == null)
+                    {
+                        throw new DSharpCompilerException($"Unable to find constructor with parameters {newExpression.Parameters.Count}", expression);
+                    }
+
+                    var constructor = constructorCallingInfo.Callable;
+                    var redirectAttribute = constructor.GetAllAttributes()
+                                                       .FirstOrDefault(t => t.AttributeType == Assembly.ConstructorAsMethodAttributeType);
+
+                    if (redirectAttribute != null)
+                    {
+                        string? methodName = null;
+
+                        if (redirectAttribute.ConstructorParameters.Count == 1)
                         {
-                            constructorCallingInfo = typeContext.FindConstructor(parameters)
-                                ?? throw new DSharpCompilerException($"Unable to find constructor with parameters {newExpression.Parameters.Count}", expression);
+                            var value = redirectAttribute.ConstructorParameters[0];
+
+                            if (!value.IsNull && value.LiteralValue != null &&
+                                value.LiteralValue.Value.IsString)
+                            {
+                                methodName = value.LiteralValue.Value.AsString();
+                            }
                         }
-                        catch (Exception error)
+                        if (methodName == null)
                         {
-                            throw new DSharpCompilerException($"Unable to find constructor at \"{type}\"", expression, error);
+                            throw new DSharpCompilerException("Redirect method name not specified", expression);
                         }
 
-                        if (constructorCallingInfo.Callable is not IDSharpMethodInfo constructor)
+                        var constructorParameters = constructor.GetParameters();
+                        var redirectMethod = type.GetAllMembers(false, m => m.DeclaringType?.ObjectType != DSharpObjectType.Interface &&
+                                                                       m is IDSharpMethodInfo &&
+                                                                       m.Name == methodName)
+                                                 .Cast<IDSharpMethodInfo>()
+                                                 .FirstOrDefault(m => m.GetParameters().SequenceEqual(constructorParameters, IDSharpParameterInfo.Comparer.Instance))
+                            ?? throw new DSharpCompilerException($"Unable to find method \"{methodName}\" with same parameters to \"{constructor}\" for redirecting to it", expression); ;
+
+                        if (redirectMethod.ReturnType?.IsAssignableTo(type) != true)
                         {
-                            throw context.UnexpectedCallable("constructor", constructorCallingInfo, newExpression);
+                            throw new DSharpCompilerException($"Method \"{redirectMethod}\" was used instead of constructor \"{constructor}\" should return constructing type", expression);
+                        }
+                        if (!redirectMethod.IsStatic)
+                        {
+                            throw new DSharpCompilerException($"Method \"{redirectMethod}\" was used instead of constructor \"{constructor}\" should be static", expression);
+                        }
+                        if (redirectMethod.GenericParametersCount > 0)
+                        {
+                            throw new DSharpCompilerException($"Method \"{redirectMethod}\" was used instead of constructor \"{constructor}\" cannot have generic parameters", expression);
                         }
 
-                        outputParameters = CompileParameterExpressions(method, constructorCallingInfo, newExpression, newExpression.Parameters, ref settings, context);
-
-                        code.New(constructor);
+                        constructorCallingInfo = new(redirectMethod, constructorCallingInfo);
                     }
                 }
 
+                PrecompileParameters(method, newExpression.Parameters, ref settings, context);
+
                 if (constructorCallingInfo != null)
                 {
+                    if (constructorCallingInfo.Callable is not IDSharpMethodInfo methodConstructor)
+                    {
+                        throw new DSharpCompilerException($"Callable that was found as constructor is not a method \"{constructorCallingInfo.Callable}\"", expression);
+                    }
+
+                    var outputParameters = CompileParameterExpressions(method, constructorCallingInfo, newExpression, newExpression.Parameters, ref settings, context);
+
+                    if (methodConstructor.MethodType == DSharpMethodType.Constructor)
+                    {
+                        code.New(methodConstructor);
+                    }
+                    else
+                    {
+                        var startDisableCheckAccess = code.DisableAccessCheck;
+                        code.DisableAccessCheck = true;
+                        code.Call(constructorCallingInfo);
+                        code.DisableAccessCheck = startDisableCheckAccess;
+                    }
+
                     CompileRemoveParametersAfterCalling(method, code, constructorCallingInfo, outputParameters, expression, false, ref settings, context);
                 }
                 else
                 {
-                    if (newExpression.Parameters.Count == 1)
-                    {
-                        code.PopOffset(1);
-                    }
-                    else if (newExpression.Parameters.Count > 1)
-                    {
-                        code.PopOffsetRepeat(1, newExpression.Parameters.Count);
-                    }
+                    code.New(type);
                 }
 
                 foreach (var initializer in newExpression.PropertiesInitializer)

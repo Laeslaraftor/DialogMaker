@@ -43,6 +43,8 @@ namespace DialogMaker.Core.Scripting.Runtime
 
         public IDSharpMethodInfo? StaticConstructor => throw new NotImplementedException();
 
+        public DSharpAttributeUsageFlags AttributeUsageFlags => throw new NotImplementedException();
+
         #region Controls
 
         IDSharpType IDSharpTypeProvider.GetType(DSharpCompilerContext context, params object?[] parameters)

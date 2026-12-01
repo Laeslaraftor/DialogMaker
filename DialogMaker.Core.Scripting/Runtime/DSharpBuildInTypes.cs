@@ -100,6 +100,10 @@ namespace DialogMaker.Core.Scripting.Runtime
             /// Enum with attribute available targets
             /// </summary>
             public static readonly DSharpBuildInTypeInfo AttributeTargets = new("System.AttributeTargets");
+            /// <summary>
+            /// Attribute for redirecting constructors to methods
+            /// </summary>
+            public static readonly DSharpBuildInTypeInfo ConstructorAsMethodAttribute = new("System.ConstructorAsMethodAttribute");
 
             private const string FuncFullNameTemplate = "System.Func";
 

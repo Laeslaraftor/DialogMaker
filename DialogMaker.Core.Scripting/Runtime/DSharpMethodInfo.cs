@@ -28,6 +28,8 @@ namespace DialogMaker.Core.Scripting.Runtime
 
         public bool CanBeCalledDirectly => throw new NotImplementedException();
 
+        public IDSharpOverridableMember? OverridenMember => throw new NotImplementedException();
+
         public void CopyBytecodeTo(DSharpBytecodeBuilder builder)
         {
             throw new NotImplementedException();

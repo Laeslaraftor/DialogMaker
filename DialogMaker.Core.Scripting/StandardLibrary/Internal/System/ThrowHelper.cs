@@ -7,6 +7,7 @@ internal static class ThrowHelper
     private static readonly string _timeSpanTooLong = "TimeSpan too long";
     private static readonly string _argumentCannotBeNaN = "Argument cannot be NaN";
     private static readonly string _threadMaxSizeIsLessThenZero = "maxStackSize is less than zero";
+    private static readonly string _invalidStringConstructing = "System.String cannot created via constructor";
 
     public static void ThrowArgumentOutOfRange_TimeSpanTooLong()
     {
@@ -28,5 +29,10 @@ internal static class ThrowHelper
     public static void ThrowArgumentOutOfRange_ThreadMaxSizeIsLessThenZero()
     {
         throw new ArgumentOutOfRangeException(_threadMaxSizeIsLessThenZero);
+    }
+
+    public static void ThrowInvalidOperation_StringCreatedViaConstructor()
+    {
+        throw new InvalidOperationException(_invalidStringConstructing);
     }
 }

@@ -395,7 +395,7 @@ namespace DialogMaker.Core.Scripting.Runtime
                     if (sourceInvoke.ParametersCount != destinationInvoke.ParametersCount ||
                         sourceInvoke.ReturnType == null && destinationInvoke.ReturnType != null ||
                         sourceInvoke.ReturnType != null && destinationInvoke.ReturnType == null ||
-                        sourceInvoke.ReturnType != null && destinationInvoke.ReturnType != null && 
+                        sourceInvoke.ReturnType != null && destinationInvoke.ReturnType != null &&
                         !sourceInvoke.ReturnType.IsAssignableTo(destinationInvoke.ReturnType))
                     {
                         return DSharpCastAvailability.No;
@@ -1142,26 +1142,68 @@ namespace DialogMaker.Core.Scripting.Runtime
                 result = FindInBaseType(type, true);
                 return result != null;
             }
-            
+
             /// <summary>
             /// Check current attribute on availability to attach it to provided member
             /// </summary>
             /// <param name="attachMember">Member to which current attribute should be attached</param>
+            /// <param name="countAsAlreadyAttached">
+            /// Count current attribute type as already attached.
+            /// Multiple attaching test will be perform with counting already attached attributes with same type
+            /// </param>
             /// <returns><c>True</c> when current attribute can be attached to provided member, otherwise - <c>False</c></returns>
-            /// <exception cref="ArgumentException">Type should be attribute</exception>
-            public DSharpAttributeAttachAvailabilityResult AttributeCanBeAttachedTo(IDSharpMemberInfo attachMember)
+            public DSharpAttributeAttachAvailabilityResult AttributeCanBeAttachedTo(IDSharpMemberInfo attachMember, bool countAsAlreadyAttached = false)
             {
                 if (type.ObjectType != DSharpObjectType.Attribute)
                 {
                     return DSharpAttributeAttachAvailabilityResult.TypeIsNotAttribute;
                 }
 
-                var usageAttribute = type.GetAllAttributes()
-                                         .FirstOrDefault(t => t.AttributeType.FullName == DSharpBuildInTypes.Extra.AttributeUsage);
+                var usageFlags = type.AttributeUsageFlags;
+                var allAttributes = attachMember.GetAllAttributes();
 
-                if (usageAttribute != null)
+                if (!usageFlags.HasFlag(DSharpAttributeUsageFlags.AllowMultiple))
                 {
-
+                    if (countAsAlreadyAttached)
+                    {
+                        if (allAttributes.Count(t => t.AttributeType == type) > 1)
+                        {
+                            return DSharpAttributeAttachAvailabilityResult.SuchAttributeAlreadyAttachedToMember;
+                        }
+                    }
+                    else
+                    {
+                        if (allAttributes.Any(t => t.AttributeType == type))
+                        {
+                            return DSharpAttributeAttachAvailabilityResult.SuchAttributeAlreadyAttachedToMember;
+                        }
+                    }
+                }
+                if ((attachMember is IDSharpFieldInfo &&
+                    !usageFlags.HasFlag(DSharpAttributeUsageFlags.TargetField)) ||
+                    (attachMember is IDSharpPropertyInfo &&
+                    !usageFlags.HasFlag(DSharpAttributeUsageFlags.TargetProperty)) ||
+                    (attachMember is IDSharpEventInfo &&
+                    !usageFlags.HasFlag(DSharpAttributeUsageFlags.TargetEvent)) ||
+                    (attachMember is IDSharpMethodInfo method &&
+                    method.MethodType == DSharpMethodType.Default &&
+                    !usageFlags.HasFlag(DSharpAttributeUsageFlags.TargetMethod) &&
+                    method.MethodType == DSharpMethodType.Constructor &&
+                    !usageFlags.HasFlag(DSharpAttributeUsageFlags.TargetConstructor)) ||
+                    (attachMember is IDSharpType typeMember &&
+                    typeMember.ObjectType == DSharpObjectType.Class &&
+                    !usageFlags.HasFlag(DSharpAttributeUsageFlags.TargetClass) &&
+                    type.ObjectType == DSharpObjectType.Struct &&
+                    !usageFlags.HasFlag(DSharpAttributeUsageFlags.TargetStruct) &&
+                    type.ObjectType == DSharpObjectType.Interface &&
+                    !usageFlags.HasFlag(DSharpAttributeUsageFlags.TargetInterface) &&
+                    type.ObjectType == DSharpObjectType.Delegate &&
+                    !usageFlags.HasFlag(DSharpAttributeUsageFlags.TargetDelegate) &&
+                    type.ObjectType == DSharpObjectType.Enum &&
+                    !usageFlags.HasFlag(DSharpAttributeUsageFlags.TargetEnum) &&
+                    type.IsGeneric && !usageFlags.HasFlag(DSharpAttributeUsageFlags.TargetGenericParameter)))
+                {
+                    return DSharpAttributeAttachAvailabilityResult.AttributeIsNotTargetsToMember;
                 }
 
                 return DSharpAttributeAttachAvailabilityResult.CanAttach;
@@ -1544,10 +1586,11 @@ namespace DialogMaker.Core.Scripting.Runtime
             public List<IDSharpAttributeData> GetAllAttributes()
             {
                 List<IDSharpAttributeData> result = [];
+                bool isRoot = true;
 
                 while (member != null)
                 {
-                    result.AddRange(member.GetAttributes());
+                    result.AddRange(member.GetAttributes().Where(t => isRoot || t.AttributeType.AttributeUsageFlags.HasFlag(DSharpAttributeUsageFlags.Inherited)));
 
                     if (member is IDSharpType type)
                     {
@@ -1557,10 +1600,12 @@ namespace DialogMaker.Core.Scripting.Runtime
                     {
                         member = overridableMember.OverridenMember!;
                     }
-                    else 
+                    else
                     {
                         break;
                     }
+
+                    isRoot = false;
                 }
 
                 return result;

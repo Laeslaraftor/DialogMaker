@@ -73,16 +73,20 @@
         /// <summary>
         /// Attribute can be applied to any application element.
         /// </summary>
-        AllTargets = TargetAssembly | TargetModule | TargetClass | TargetStruct | TargetEnum |
-                     TargetConstructor | TargetMethod | TargetProperty | TargetField | TargetEvent |
-                     TargetInterface | TargetParameter | TargetDelegate | TargetReturnValue | TargetGenericParameter,
+        TargetAll = TargetAssembly | TargetModule | TargetClass | TargetStruct | TargetEnum |
+                    TargetConstructor | TargetMethod | TargetProperty | TargetField | TargetEvent |
+                    TargetInterface | TargetParameter | TargetDelegate | TargetReturnValue | TargetGenericParameter,
         /// <summary>
         /// Allow multiple same attributes on one member
         /// </summary>
         AllowMultiple = 1 << 15,
         /// <summary>
-        /// Attribute can be inhretied from base type or overriden member
+        /// Attribute can be inherited from base type or overriden member
         /// </summary>
-        Inherited = 1 << 16
+        Inherited = 1 << 16,
+        /// <summary>
+        /// Default attribute usage value
+        /// </summary>
+        Default = TargetAll | Inherited
     }
 }

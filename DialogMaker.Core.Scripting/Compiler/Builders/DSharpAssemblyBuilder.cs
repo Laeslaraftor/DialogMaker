@@ -346,6 +346,14 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
                 return field;
             }
         }
+        public DSharpTypeToken ConstructorAsMethodAttributeTypeToken
+        {
+            get
+            {
+                field ??= GetTypeToken(ConstructorAsMethodAttributeType);
+                return field;
+            }
+        }
         public IDSharpType StringType => StringTypeInfo.Type;
         public IDSharpType Int32Type
         {
@@ -624,6 +632,14 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
             get
             {
                 field ??= GetType(DSharpBuildInTypes.Extra.Attribute);
+                return field;
+            }
+        }
+        public IDSharpType ConstructorAsMethodAttributeType
+        {
+            get
+            {
+                field ??= GetType(DSharpBuildInTypes.Extra.ConstructorAsMethodAttribute);
                 return field;
             }
         }

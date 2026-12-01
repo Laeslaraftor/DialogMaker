@@ -24,6 +24,8 @@ namespace DialogMaker.Core.Scripting.Runtime
 
         public DSharpAccessModifier? SetterAccess => throw new NotImplementedException();
 
+        public IDSharpOverridableMember? OverridenMember => throw new NotImplementedException();
+
         public IDSharpPropertyInfo[] GetImplementedProperties()
         {
             throw new NotImplementedException();

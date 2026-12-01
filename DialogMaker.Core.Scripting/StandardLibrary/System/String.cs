@@ -1,18 +1,25 @@
 using System.Collections.Generic;
+using Internal.System;
 using Internal.System.Runtime;
 
 namespace System;
 
 public sealed class String : IEnumerable<char>, IEquatable<string>
 {
+    [ConstructorAsMethod(nameof(Ctor))]
     public String()
     {
+        ThrowHelper.ThrowInvalidOperation_StringCreatedViaConstructor();
     }
+    [ConstructorAsMethod(nameof(Ctor))]
     public String(char[] chars)
     {
+        ThrowHelper.ThrowInvalidOperation_StringCreatedViaConstructor();
     }
+    [ConstructorAsMethod(nameof(Ctor))]
     public String(Span<char> chars)
     {
+        ThrowHelper.ThrowInvalidOperation_StringCreatedViaConstructor();
     }
 
     public int Length => GetLength();

@@ -2371,18 +2371,19 @@ namespace DialogMaker.Core.Scripting.Compiler
             /// <summary>
             /// Get value of nameof expression
             /// </summary>
-            /// <param name="method">Method that contains this expression</param>
+            /// <param name="member">Method that contains this expression</param>
             /// <param name="context">Compiler context</param>
             /// <returns>Resolved name of expression</returns>
             /// <exception cref="ArgumentException">Invalid expression</exception>
             /// <exception cref="InvalidOperationException">Unable to resolve name of expression</exception>
-            public string GetValue(DSharpMethodBuilder method, DSharpCompilerContext context)
+            public string GetValue(IDSharpMemberInfo member, DSharpCompilerContext context)
             {
                 if (nameofExpression.Value == null)
                 {
                     throw new ArgumentException($"Invalid expression: {nameofExpression}", nameof(nameofExpression));
                 }
-                if (nameofExpression.Value is IdentifierExpressionNode identifier)
+                if (member is DSharpMethodBuilder method &&
+                    nameofExpression.Value is IdentifierExpressionNode identifier)
                 {
                     var parameter = method.Parameters.FirstOrDefault(p => p.Name == identifier.Name);
 
@@ -2401,9 +2402,9 @@ namespace DialogMaker.Core.Scripting.Compiler
                 }
                 try
                 {
-                    if (context.TryResolveMember(nameofExpression.Value, out var member))
+                    if (context.TryResolveMember(nameofExpression.Value, out var searchMemberResult))
                     {
-                        return member.MemberInfo.Name;
+                        return searchMemberResult.MemberInfo.Name;
                     }
                 }
                 catch

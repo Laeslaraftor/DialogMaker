@@ -62,7 +62,8 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
             {
                 if (field != value)
                 {
-                    if (AttributeType != AttributeType.DeclaringType)
+                    if (value != null &&
+                        AttributeType != value.DeclaringType)
                     {
                         throw new DSharpException($"Unable to set constructor \"{value}\" for attribute \"{AttributeType}\" that not declares it");
                     }

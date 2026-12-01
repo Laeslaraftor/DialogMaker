@@ -16,7 +16,14 @@ namespace DialogMaker.Core.Scripting.Runtime
 
         public bool IsUnsafe => throw new NotImplementedException();
 
+        public int AttributesCount => throw new NotImplementedException();
+
         IDSharpType? IDSharpMemberInfo.DeclaringType => DeclaringType;
         IDSharpAssembly IDSharpMemberInfo.Assembly => Assembly;
+
+        public IDSharpAttributeData[] GetAttributes()
+        {
+            throw new NotImplementedException();
+        }
     }
 }

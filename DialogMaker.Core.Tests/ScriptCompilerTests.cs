@@ -352,12 +352,12 @@ namespace DialogMaker.Core.Tests
             }
             void PrintRawValue(DSharpFieldBuilder field)
             {
-                if (field.RawValue == null)
+                if (field.RawValue?.LiteralValue == null)
                 {
                     return;
                 }
 
-                bool isString = field.RawValue.Value.IsString;
+                bool isString = field.RawValue?.LiteralValue?.IsString ?? false;
 
                 Console.Write(" = ");
 
@@ -366,7 +366,7 @@ namespace DialogMaker.Core.Tests
                     Console.Write('"');
                 }
 
-                Console.Write(field.RawValue);
+                Console.Write(field.RawValue?.LiteralValue.ToString());
 
                 if (isString)
                 {
