@@ -454,7 +454,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
                 throw new InvalidOperationException("Generic types can not contains indexers");
             }
 
-            var indexer = CreateMember(DSharpMetadataTokenType.Property, _indexers, t => new(Assembly, this, IndexerName, t));
+            var indexer = CreateMember(DSharpMetadataTokenType.Indexer, _indexers, t => new(Assembly, this, IndexerName, t));
 
             return indexer;
         }

@@ -6,32 +6,36 @@
     public enum DSharpMetadataTokenType
     {
         /// <summary>
-        /// Empty token
-        /// </summary>
-        None = 0x00000000,
-        /// <summary>
         /// Type definition metadata
         /// </summary>
-        TypeDefinition = 0x02000000,
+        TypeDefinition = 1,
         /// <summary>
         /// Field metadata 
         /// </summary>
-        Field = 0x04000000,
+        Field = 2,
         /// <summary>
         /// Method metadata
         /// </summary>
-        Method = 0x06000000,
+        Method = 3,
         /// <summary>
         /// Property metadata
         /// </summary>
-        Property = 0x17000000,
+        Property = 4,
+        /// <summary>
+        /// Property metadata
+        /// </summary>
+        Indexer = 5,
         /// <summary>
         /// Operator metadata
         /// </summary>
-        Operator = 0x2A000000,
+        Operator = 6,
         /// <summary>
         /// Event metadata
         /// </summary>
-        Event = 0x3A000000,
+        Event = 7,
+        /// <summary>
+        /// Parameter/variable metadata
+        /// </summary>
+        Parameter = 8,
     }
 }

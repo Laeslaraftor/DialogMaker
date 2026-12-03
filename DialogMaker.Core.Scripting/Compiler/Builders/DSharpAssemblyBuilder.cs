@@ -773,6 +773,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
         private readonly List<DSharpTypeToken> _methodsDefinitions = [];
         private readonly List<DSharpTypeToken> _fieldsDefinitions = [];
         private readonly List<DSharpTypeToken> _propertiesDefinitions = [];
+        private readonly List<DSharpTypeToken> _indexersDefinitions = [];
         private readonly List<DSharpTypeToken> _operatorsDefinitions = [];
         private readonly List<DSharpTypeToken> _eventsDefinitions = [];
         private readonly Dictionary<int, DSharpCustomDelegateType> _actionTypes = [];
@@ -792,6 +793,10 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
             else if (type == DSharpMetadataTokenType.Property)
             {
                 tokensBuffer = _propertiesDefinitions;
+            }
+            else if (type == DSharpMetadataTokenType.Indexer)
+            {
+                tokensBuffer = _indexersDefinitions;
             }
             else if (type == DSharpMetadataTokenType.Field)
             {
@@ -834,6 +839,10 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
             else if (member.MetadataToken.Type == DSharpMetadataTokenType.Property)
             {
                 tokens = _propertiesDefinitions;
+            }
+            else if (member.MetadataToken.Type == DSharpMetadataTokenType.Indexer)
+            {
+                tokens = _indexersDefinitions;
             }
             else if (member.MetadataToken.Type == DSharpMetadataTokenType.Field)
             {

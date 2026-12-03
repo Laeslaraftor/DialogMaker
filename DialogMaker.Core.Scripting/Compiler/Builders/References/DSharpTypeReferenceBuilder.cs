@@ -1,0 +1,26 @@
+﻿using DialogMaker.Core.Scripting.Runtime;
+
+namespace DialogMaker.Core.Scripting.Compiler.Builders.References
+{
+    internal class DSharpTypeReferenceBuilder(DSharpAssemblyReferencesBuilder builder, IDSharpType type)
+        : DSharpMemberReferenceBuilder<IDSharpType>(builder, type), IDSharpTypeReference
+    {
+        public override DSharpMetadataTokenType MemberType => DSharpMetadataTokenType.TypeDefinition;
+        public string? Namespace => Member.Namespace;
+        public int GenericTypesCount => Member.GenericTypes.Count;
+        public IReadOnlyList<IDSharpTypeReference>? GenericParameters
+        {
+            get
+            {
+                if (Member.GenericParameters.Count == 0)
+                {
+                    return null;
+                }
+
+                field ??= new DSharpTypeReferenceBuildersList(Builder, Member.GenericParameters);
+
+                return field;
+            }
+        }
+    }
+}

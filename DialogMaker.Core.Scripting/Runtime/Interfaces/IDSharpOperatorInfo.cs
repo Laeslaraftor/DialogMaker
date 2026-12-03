@@ -18,10 +18,6 @@
         /// </summary>
         public DSharpUnaryOperator? UnaryOperator { get; }
         /// <summary>
-        /// Type of object that returns by operator
-        /// </summary>
-        public IDSharpType ReturnType { get; }
-        /// <summary>
         /// Operator method
         /// </summary>
         public IDSharpMethodInfo Method { get; }

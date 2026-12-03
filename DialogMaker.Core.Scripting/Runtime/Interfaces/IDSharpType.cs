@@ -71,6 +71,15 @@ namespace DialogMaker.Core.Scripting.Runtime
         /// Attribute usage
         /// </summary>
         public DSharpAttributeUsageFlags AttributeUsageFlags { get; }
+        /// <summary>
+        /// Generic types that created by this type
+        /// </summary>
+        public IReadOnlyList<IDSharpType> GenericTypes { get; }
+        /// <summary>
+        /// List of types that must fill generic types. 
+        /// Size of this list must be equals to generic types collection or empty
+        /// </summary>
+        public IReadOnlyList<IDSharpType> GenericParameters { get; }
 
         /// <summary>
         /// Get array of types that inherited by current type
@@ -81,10 +90,12 @@ namespace DialogMaker.Core.Scripting.Runtime
         /// List of types that must fill generic types. 
         /// Size of this list must be equals to generic types list or empty
         /// </summary>
+        [Obsolete($"Use \"{nameof(GenericParameters)}\" property")]
         public IDSharpType[] GetGenericParameters();
         /// <summary>
         /// Generic types that created by this type
         /// </summary>
+        [Obsolete($"Use \"{nameof(GenericTypes)}\" property")]
         public IDSharpType[] GetGenericTypes();
         /// <summary>
         /// Get all types that contains in current type

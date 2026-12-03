@@ -2,7 +2,6 @@
 using DialogMaker.Core.Scripting.Compiler.Builders;
 using DialogMaker.Core.Scripting.Runtime;
 using System.Diagnostics;
-using System.Runtime.CompilerServices;
 using static DialogMaker.Core.Scripting.Compiler.Builders.DSharpBytecodeBuilder;
 
 namespace DialogMaker.Core.Tests

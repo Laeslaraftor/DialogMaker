@@ -37,6 +37,22 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
         IDSharpType? IDSharpCallableMember.ReturnType => ((IDSharpPropertyInfo)this).PropertyType;
         bool IDSharpCallableMember.CanBeCalledDirectly => false;
         IDSharpCallableMember? IDSharpCallableMember.OverridenCallable => OverrideProperty as IDSharpCallableMember;
+        IReadOnlyList<IDSharpParameterInfo> IDSharpCallableMember.Parameters
+        {
+            get
+            {
+                field ??= new CastList<DSharpMethodBuilderParameter, IDSharpParameterInfo>(Parameters, o => o);
+                return field;
+            }
+        }
+        IReadOnlyList<IDSharpType> IDSharpCallableMember.GenericParameters
+        {
+            get
+            {
+                field ??= [];
+                return field;
+            }
+        }
 
         private readonly DSharpParametersValidator _parametersValidator;
 
