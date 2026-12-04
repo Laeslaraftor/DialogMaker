@@ -6,8 +6,8 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
 {
     public class DSharpIndexerBuilder : DSharpPropertyBuilder, IDSharpIndexerInfo
     {
-        public DSharpIndexerBuilder(DSharpAssemblyBuilder assembly, DSharpTypeBuilder declaringType, string name, DSharpTypeToken metadataToken)
-            : base(assembly, declaringType, name, metadataToken)
+        public DSharpIndexerBuilder(DSharpAssemblyBuilder assembly, DSharpTypeBuilder declaringType, string name)
+            : base(assembly, declaringType, name)
         {
             _parametersValidator = DSharpParametersValidator.CreateWithSimpleModes();
             _parametersValidator.Parameters = Parameters;
@@ -17,6 +17,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
             _parametersValidator.Dispose();
         }
 
+        public override DSharpMetadataTokenType MemberType => DSharpMetadataTokenType.Indexer;
         public IList<DSharpMethodBuilderParameter> Parameters
         {
             get

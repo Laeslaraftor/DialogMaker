@@ -30,6 +30,10 @@ namespace DialogMaker.Core.Scripting.Runtime
 
         public IDSharpOverridableMember? OverridenMember => throw new NotImplementedException();
 
+        public IReadOnlyList<IDSharpParameterInfo> Parameters => throw new NotImplementedException();
+
+        public IReadOnlyList<IDSharpType> GenericParameters => throw new NotImplementedException();
+
         public void CopyBytecodeTo(DSharpBytecodeBuilder builder)
         {
             throw new NotImplementedException();

@@ -2,8 +2,8 @@
 
 namespace DialogMaker.Core.Scripting.Compiler.Builders.References
 {
-    internal class DSharpPropertyReferenceBuilder(IDSharpPropertyInfo propertyInfo)
-        : DSharpMemberReferenceBuilder<IDSharpPropertyInfo>(propertyInfo)
+    internal class DSharpPropertyReferenceBuilder(DSharpAssemblyReferencesBuilder builder, IDSharpPropertyInfo propertyInfo)
+        : DSharpMemberReferenceBuilder<IDSharpPropertyInfo>(builder, propertyInfo)
     {
         public override DSharpMetadataTokenType MemberType => DSharpMetadataTokenType.Property;
     }

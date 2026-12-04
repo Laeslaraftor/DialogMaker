@@ -3,9 +3,10 @@ using System.Collections.ObjectModel;
 
 namespace DialogMaker.Core.Scripting.Compiler.Builders
 {
-    public class DSharpEventBuilder(DSharpAssemblyBuilder assembly, DSharpTypeBuilder declaringType, string name, DSharpTypeToken metadataToken)
-        : DSharpMemberInfoBuilder(assembly, name, metadataToken), IDSharpEventInfo
+    public class DSharpEventBuilder(DSharpAssemblyBuilder assembly, DSharpTypeBuilder declaringType, string name)
+        : DSharpMemberInfoBuilder(assembly, name), IDSharpEventInfo
     {
+        public override DSharpMetadataTokenType MemberType => DSharpMetadataTokenType.Event;
         public override IDSharpType DeclaringType { get; } = declaringType;
         public override bool IsDeclaration => DeclaringType?.ObjectType == DSharpObjectType.Interface;
         public DSharpTypeToken? EventType
@@ -33,7 +34,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
         {
             get
             {
-                field ??= GetOrCreateAccessor(AddMethodNameFormat, ref _triedToFindAdd, (name, type) => type.CreateMethod(t => DSharpMethodBuilder.CreateEventAdd(this, name, t)));
+                field ??= GetOrCreateAccessor(AddMethodNameFormat, ref _triedToFindAdd, (name, type) => type.CreateMethod(() => DSharpMethodBuilder.CreateEventAdd(this, name)));
                 return field;
             }
         }
@@ -41,7 +42,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
         {
             get
             {
-                field ??= GetOrCreateAccessor(RemoveMethodNameFormat, ref _triedToFindRemove, (name, type) => type.CreateMethod(t => DSharpMethodBuilder.CreateEventRemove(this, name, t)));
+                field ??= GetOrCreateAccessor(RemoveMethodNameFormat, ref _triedToFindRemove, (name, type) => type.CreateMethod(() => DSharpMethodBuilder.CreateEventRemove(this, name)));
                 return field;
             }
         }
@@ -87,6 +88,10 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
 
         public void AddImplementedEvent(IDSharpEventInfo @event)
         {
+            if (@event.DeclaringType == null)
+            {
+                throw new ArgumentException($"Event cannot exists without declaring type: {@event}", nameof(@event));
+            }
             if (@event.DeclaringType.ObjectType != DSharpObjectType.Interface)
             {
                 throw new ArgumentException($"Event should be declared in interface: {@event}", nameof(@event));

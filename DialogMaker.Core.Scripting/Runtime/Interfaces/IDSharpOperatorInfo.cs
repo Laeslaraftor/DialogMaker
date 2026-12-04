@@ -21,6 +21,10 @@
         /// Operator method
         /// </summary>
         public IDSharpMethodInfo Method { get; }
+        /// <summary>
+        /// Type that returns by current operator
+        /// </summary>
+        public new IDSharpType ReturnType { get; }
 
         /// <summary>
         /// Get parameters of this operator

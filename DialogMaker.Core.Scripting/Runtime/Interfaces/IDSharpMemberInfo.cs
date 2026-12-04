@@ -10,17 +10,21 @@
         /// </summary>
         public IDSharpAssembly Assembly { get; }
         /// <summary>
+        /// Token for referencing to current member
+        /// </summary>
+        public DSharpMetadataToken MetadataToken { get; }
+        /// <summary>
+        /// Type of current member
+        /// </summary>
+        public DSharpMetadataTokenType MemberType { get; }
+        /// <summary>
         /// Name of member
         /// </summary>
         public string Name { get; }
         /// <summary>
-        /// Metadata token to identify member
-        /// </summary>
-        public DSharpMetadataToken MetadataToken { get; }
-        /// <summary>
         /// Type that declares current member
         /// </summary>
-        public IDSharpType DeclaringType { get; }
+        public IDSharpType? DeclaringType { get; }
         /// <summary>
         /// Access modifier of current member
         /// </summary>

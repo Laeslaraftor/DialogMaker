@@ -5,59 +5,41 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
     /// <summary>
     /// Type token with dynamic index. This type used by builders
     /// </summary>
-    /// <param name="type"><inheritdoc cref="DSharpMetadataToken.Type"/></param>
-    /// <param name="index"><inheritdoc cref="DSharpMetadataToken.Index"/></param>
-    /// <param name="assemblyIndex"><inheritdoc cref="DSharpMetadataToken.AssemblyIndex"/></param>
-    public class DSharpTypeToken(DSharpMetadataTokenType type, int index, int assemblyIndex)
+    public class DSharpTypeToken(DSharpAssemblyReferencesBuilder referencesBuilder, IDSharpMemberReference reference)
     {
         /// <summary>
-        /// Create new instance of type token
+        /// Assembly that contains current reference
         /// </summary>
-        /// <param name="metadataToken">Metadata token that will be used to create new type token</param>
-        public DSharpTypeToken(DSharpMetadataToken metadataToken)
-            : this(metadataToken.Type, metadataToken.Index, metadataToken.AssemblyIndex)
-        {
-        }
+        public IDSharpAssembly Assembly => _referencesBuilder.Owner;
         /// <summary>
-        /// Create new instance of type token
+        /// Type of member that references by current reference
         /// </summary>
-        /// <param name="metadataToken">Metadata token that will be used to create new type token</param>
-        /// <param name="assemblyIndex"><inheritdoc cref="DSharpMetadataToken.AssemblyIndex"/></param>
-        public DSharpTypeToken(DSharpMetadataToken metadataToken, int assemblyIndex)
-            : this(metadataToken.Type, metadataToken.Index, assemblyIndex)
-        {
-        }
+        public DSharpMetadataTokenType Type => Reference.MemberType;
+        /// <summary>
+        /// Reference index inside currentAssembly
+        /// </summary>
+        public int Index => _referencesBuilder.IndexOf(Reference);
+        /// <summary>
+        /// Reference for which current token is purposed
+        /// </summary>
+        public IDSharpMemberReference Reference { get; } = reference;
+
+        private readonly DSharpAssemblyReferencesBuilder _referencesBuilder = referencesBuilder;
+
+        #region Controls
 
         /// <summary>
-        /// <inheritdoc cref="DSharpMetadataToken.Type"/>
+        /// Resolve member that references by current reference
         /// </summary>
-        public DSharpMetadataTokenType Type { get; } = type;
-        /// <summary>
-        /// <inheritdoc cref="DSharpMetadataToken.Index"/>
-        /// </summary>
-        public int Index { get; internal set; } = index;
-        /// <summary>
-        /// <inheritdoc cref="DSharpMetadataToken.AssemblyIndex"/>
-        /// </summary>
-        public int AssemblyIndex { get; } = assemblyIndex;
+        /// <returns>References member</returns>
+        public IDSharpMemberInfo Resolve() => Reference.Resolve();
 
-        #region Операторы
+        #endregion
 
-        /// <summary>
-        /// <inheritdoc/>
-        /// </summary>
-        /// <param name="metadataToken"><inheritdoc/></param>
-        public static implicit operator DSharpTypeToken(DSharpMetadataToken metadataToken) => new(metadataToken);
-        /// <summary>
-        /// <inheritdoc/>
-        /// </summary>
-        /// <param name="token"><inheritdoc/></param>
-        public static implicit operator DSharpMetadataToken(DSharpTypeToken token) => new(token.Type, token.Index, token.AssemblyIndex);
-        /// <summary>
-        /// <inheritdoc/>
-        /// </summary>
-        /// <param name="memberBuilder"><inheritdoc/></param>
-        public static implicit operator DSharpTypeToken(DSharpMemberInfoBuilder memberBuilder) => memberBuilder.MetadataToken;
+        #region Operators
+
+        public static implicit operator DSharpMetadataToken(DSharpTypeToken token) => new(token.Type, token.Index);
+        public static implicit operator DSharpTypeToken(DSharpMemberInfoBuilder memberBuilder) => memberBuilder.GetReference().ReferenceToken;
 
         #endregion
     }

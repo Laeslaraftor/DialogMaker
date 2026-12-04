@@ -9,14 +9,15 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
     /// <param name="declaringType">Type that declared this field</param>
     /// <param name="name"><inheritdoc/></param>
     /// <param name="metadataToken"><inheritdoc/></param>
-    public class DSharpFieldBuilder(DSharpAssemblyBuilder assembly, DSharpTypeBuilder? declaringType, string name, DSharpTypeToken metadataToken)
-        : DSharpMemberInfoBuilder(assembly, name, metadataToken), IDSharpFieldInfo
+    public class DSharpFieldBuilder(DSharpAssemblyBuilder assembly, DSharpTypeBuilder? declaringType, string name)
+        : DSharpMemberInfoBuilder(assembly, name), IDSharpFieldInfo
     {
         /// <summary>
         /// Namespace that contains this field. 
         /// This property should be null when field is child of some type
         /// </summary>
         public virtual string? Namespace { get; set; }
+        public override DSharpMetadataTokenType MemberType => DSharpMetadataTokenType.Field;
         /// <summary>
         /// Type that declared this field. Empty field means this field is global variable in assembly
         /// </summary>
@@ -50,9 +51,6 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
         /// Default values that sets at compile time. Other values must be setted in constructor
         /// </summary>
         public DSharpPresetValue? RawValue { get; set; }
-        /// <summary>
-        /// <inheritdoc/>
-        /// </summary>
         public override bool IsDeclaration => false;
         internal IDSharpFieldInfo? OriginalField { get; set; }
         internal Func<DSharpTypeToken>? FieldTypeResolver { get; set; }
@@ -69,6 +67,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
                 return (IDSharpType)Assembly.GetType(FieldType);
             }
         }
+
 
         #region Controls
 

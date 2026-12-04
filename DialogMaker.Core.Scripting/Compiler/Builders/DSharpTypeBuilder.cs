@@ -4,14 +4,15 @@ using System.Collections.ObjectModel;
 
 namespace DialogMaker.Core.Scripting.Compiler.Builders
 {
-    public class DSharpTypeBuilder(DSharpAssemblyBuilder assembly, bool isGeneric, IDSharpType? declaringType, string name, DSharpTypeToken metadataToken)
-        : DSharpVirtualizedMemberInfoBuilder(assembly, name, metadataToken), IDSharpType
+    public class DSharpTypeBuilder(DSharpAssemblyBuilder assembly, bool isGeneric, IDSharpType? declaringType, string name)
+        : DSharpVirtualizedMemberInfoBuilder(assembly, name), IDSharpType
     {
-        public DSharpTypeBuilder(DSharpAssemblyBuilder assembly, IDSharpType? declaringType, string name, DSharpTypeToken metadataToken)
-            : this(assembly, false, declaringType, name, metadataToken)
+        public DSharpTypeBuilder(DSharpAssemblyBuilder assembly, IDSharpType? declaringType, string name)
+            : this(assembly, false, declaringType, name)
         {
         }
 
+        public override DSharpMetadataTokenType MemberType => DSharpMetadataTokenType.TypeDefinition;
         /// <summary>
         /// Flag that marks this type as generic.
         /// All generic types is auto generated from generic parameters
@@ -203,6 +204,15 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
         IDSharpMethodInfo? IDSharpType.Initializer => Initializer;
         IDSharpMethodInfo? IDSharpType.StaticInitializer => StaticInitializer;
         IDSharpMethodInfo? IDSharpType.StaticConstructor => StaticConstructor;
+        IReadOnlyList<IDSharpType> IDSharpType.GenericTypes => GenericTypes;
+        IReadOnlyList<IDSharpType> IDSharpType.GenericParameters
+        {
+            get
+            {
+                field ??= new CastList<DSharpTypeToken, IDSharpType>(GenericParameters, t => (IDSharpType)t.Resolve());
+                return field;
+            }
+        }
 
         private readonly List<IDSharpType> _baseTypes = [];
         private readonly List<DSharpMethodBuilder> _constructors = [];
@@ -225,14 +235,14 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
             return this;
         }
 
-        internal DSharpMethodBuilder CreateMethod(Func<DSharpTypeToken, DSharpMethodBuilder> fabric)
+        internal DSharpMethodBuilder CreateMethod(Func<DSharpMethodBuilder> fabric)
         {
             if (IsGeneric)
             {
                 throw new InvalidOperationException("Generic types can not contains methods");
             }
 
-            return CreateMember(DSharpMetadataTokenType.Method, _methods, fabric);
+            return CreateMember(_methods, fabric);
         }
         internal DSharpTypeBuilder CreateType(string name, bool isGeneric, bool addToChilds = false)
         {
@@ -354,7 +364,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
                 throw new InvalidOperationException($"Can not create constructor for interface \"{this}\"");
             }
 
-            var constructor = CreateMember(DSharpMetadataTokenType.Method, _constructors, t => DSharpMethodBuilder.CreateConstructor(this, t));
+            var constructor = CreateMember(_constructors, () => DSharpMethodBuilder.CreateConstructor(this));
             constructor.IsStatic = isStatic;
 
             return constructor;
@@ -374,7 +384,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
                 throw new InvalidOperationException($"Can not create multiple finalizers for \"{this}\"");
             }
 
-            var finalizer = CreateMember(DSharpMetadataTokenType.Method, _methods, t => DSharpMethodBuilder.CreateFinalizer(this, t));
+            var finalizer = CreateMember(_methods, () => DSharpMethodBuilder.CreateFinalizer(this));
             Finalizer = finalizer;
 
             return finalizer;
@@ -397,7 +407,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
                 throw new InvalidOperationException($"Can not create multiple initializers for \"{this}\"");
             }
 
-            initializer = CreateMember(DSharpMetadataTokenType.Method, _methods, t => DSharpMethodBuilder.CreateInitializer(this, t));
+            initializer = CreateMember(_methods, () => DSharpMethodBuilder.CreateInitializer(this));
             initializer.IsStatic = isStatic;
 
             if (isStatic)
@@ -418,7 +428,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
                 throw new InvalidOperationException("Generic types can not contains methods");
             }
 
-            return CreateMethod(t => new(Assembly, this, name, t));
+            return CreateMethod(() => new(Assembly, this, name));
         }
         public DSharpPropertyBuilder CreateProperty(string name)
         {
@@ -427,7 +437,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
                 throw new InvalidOperationException("Generic types can not contains properties");
             }
 
-            return CreateMember(DSharpMetadataTokenType.Property, _properties, t => new(Assembly, this, name, t));
+            return CreateMember(_properties, () => new(Assembly, this, name));
         }
         public DSharpEventBuilder CreateEvent(string name)
         {
@@ -436,7 +446,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
                 throw new InvalidOperationException("Generic types can not contains events");
             }
 
-            return CreateMember(DSharpMetadataTokenType.Event, _events, t => new(Assembly, this, name, t));
+            return CreateMember(_events, () => new(Assembly, this, name));
         }
         public DSharpFieldBuilder CreateField(string name)
         {
@@ -445,7 +455,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
                 throw new InvalidOperationException("Generic types can not contains fields");
             }
 
-            return CreateMember(DSharpMetadataTokenType.Field, _fields, t => new(Assembly, this, name, t));
+            return CreateMember(_fields, () => new(Assembly, this, name));
         }
         public DSharpIndexerBuilder CreateIndexer()
         {
@@ -454,7 +464,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
                 throw new InvalidOperationException("Generic types can not contains indexers");
             }
 
-            var indexer = CreateMember(DSharpMetadataTokenType.Indexer, _indexers, t => new(Assembly, this, IndexerName, t));
+            var indexer = CreateMember(_indexers, () => new(Assembly, this, IndexerName));
 
             return indexer;
         }
@@ -580,7 +590,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
                 name += $"_{(DSharpTokenType)(object)@operator.Value}";
             }
 
-            var result = CreateMember(DSharpMetadataTokenType.Operator, operatorsList, t => new(this, name, t));
+            var result = CreateMember(operatorsList, () => new(this, name));
             result.Type = type;
 
             if (type == DSharpOperatorType.Binary)

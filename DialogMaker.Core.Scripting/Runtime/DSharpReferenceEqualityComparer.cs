@@ -1,0 +1,120 @@
+﻿namespace DialogMaker.Core.Scripting.Runtime
+{
+    /// <summary>
+    /// D# references comparer with members
+    /// </summary>
+    public static class DSharpReferenceEqualityComparer
+    {
+        /// <summary>
+        /// Compare member with member that describes provided reference
+        /// </summary>
+        /// <param name="reference">Reference that describes some member</param>
+        /// <param name="memberInfo">Member for comparison</param>
+        /// <returns>Is provided member equals to reference described</returns>
+        public static bool Equals(IDSharpMemberReference reference, IDSharpMemberInfo memberInfo)
+        {
+            if (reference.Name != memberInfo.Name)
+            {
+                return false;
+            }
+            if (reference is not IDSharpTypeContainedMemberReference typeContainedReference ||
+                typeContainedReference.DeclaringTypeReference == null && memberInfo.DeclaringType != null ||
+                typeContainedReference.DeclaringTypeReference != null && memberInfo.DeclaringType == null)
+            {
+                return false;
+            }
+            if (typeContainedReference.DeclaringTypeReference != null &&
+                !Equals(typeContainedReference.DeclaringTypeReference, memberInfo.DeclaringType!))
+            {
+                return false;
+            }
+            if (reference.MemberType == DSharpMetadataTokenType.Field && memberInfo is IDSharpFieldInfo ||
+                reference.MemberType == DSharpMetadataTokenType.Property && memberInfo is IDSharpPropertyInfo ||
+                reference.MemberType == DSharpMetadataTokenType.Event && memberInfo is IDSharpEventInfo)
+            {
+                return true;
+            }
+            if (reference is IDSharpTypeReference typeReference && memberInfo is IDSharpType typeMember)
+            {
+                if (typeMember.Namespace != typeReference.Namespace ||
+                    typeMember.GenericTypes.Count != typeReference.GenericTypesCount)
+                {
+                    return false;
+                }
+                if (typeReference.GenericParameters != null)
+                {
+                    return Equals(typeReference.GenericParameters, typeMember.GenericParameters);
+                }
+
+                return true;
+            }
+            else if (reference is IDSharpParameterizedMemberReference indexerReference &&
+                     memberInfo is IDSharpIndexerInfo indexerMember)
+            {
+                return Equals(indexerReference.Parameters, indexerMember.Parameters);
+            }
+            else if (reference is IDSharpMethodReference methodReference &&
+                     memberInfo is IDSharpMethodInfo methodMember)
+            {
+                return methodReference.GenericParametersCount == methodMember.GenericParameters.Count &&
+                       Equals(methodReference.Parameters, methodMember.Parameters);
+            }
+            else if (reference is IDSharpOperatorReference operatorReference &&
+                     memberInfo is IDSharpOperatorInfo operatorMember)
+            {
+                return operatorReference.OperatorType == operatorMember.Type &&
+                       operatorReference.BinaryOperator == operatorMember.BinaryOperator &&
+                       operatorReference.UnaryOperator == operatorMember.UnaryOperator;
+            }
+
+            return false;
+        }
+        /// <summary>
+        /// Compare parameter with parameter that describes provided reference
+        /// </summary>
+        /// <param name="reference">Reference that describes some parameter</param>
+        /// <param name="parameter">Parameter for comparison</param>
+        /// <returns>Is provided parameter equals to reference described</returns>
+        public static bool Equals(IDSharpParameterReference reference, IDSharpParameterInfo parameter)
+        {
+            return reference.Mode == parameter.Mode &&
+                   Equals(reference.TypeReference, parameter.Type);
+        }
+
+        private static bool Equals(IReadOnlyList<IDSharpTypeReference>? references, IReadOnlyList<IDSharpType> types)
+        {
+            if (references == null ||
+                references.Count != types.Count)
+            {
+                return false;
+            }
+
+            for (int i = 0; i < references.Count; i++)
+            {
+                if (!Equals(references[i], types[i]))
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+        private static bool Equals(IReadOnlyList<IDSharpParameterReference> references, IReadOnlyList<IDSharpParameterInfo> parameters)
+        {
+            if (references.Count != parameters.Count)
+            {
+                return false;
+            }
+
+            for (int i = 0; i < references.Count; i++)
+            {
+                if (!Equals(references[i], parameters[i]))
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+    }
+}

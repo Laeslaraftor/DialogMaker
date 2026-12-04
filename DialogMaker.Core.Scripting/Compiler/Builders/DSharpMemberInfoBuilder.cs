@@ -10,17 +10,18 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
         /// <param name="assembly">Assembly that contains this member</param>
         /// <param name="name">Name of member</param>
         /// <param name="metadataToken">Metadata token for identifying member in bytecode</param>
-        public DSharpMemberInfoBuilder(DSharpAssemblyBuilder assembly, string name, DSharpTypeToken metadataToken)
+        public DSharpMemberInfoBuilder(DSharpAssemblyBuilder assembly, string name)
         {
             Assembly = assembly;
             Name = name;
-            MetadataToken = metadataToken;
         }
 
         /// <summary>
         /// Assembly that contains this member
         /// </summary>
         public DSharpAssemblyBuilder Assembly { get; }
+        public DSharpMetadataToken MetadataToken => GetReference().ReferenceToken;
+        public abstract DSharpMetadataTokenType MemberType { get; }
         /// <summary>
         /// Name of this member
         /// </summary>
@@ -36,10 +37,6 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
                 }
             }
         }
-        /// <summary>
-        /// Metadata token for identifying member in bytecode
-        /// </summary>
-        public DSharpTypeToken MetadataToken { get; }
         /// <summary>
         /// Type that declared this member
         /// </summary>
@@ -59,7 +56,6 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
         public abstract bool IsDeclaration { get; }
         public virtual bool IsUnsafe { get; set; }
 
-        DSharpMetadataToken IDSharpMemberInfo.MetadataToken => MetadataToken;
         IDSharpAssembly IDSharpMemberInfo.Assembly => Assembly;
         int IDSharpMemberInfo.AttributesCount => Attributes.Count;
 
@@ -73,21 +69,30 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
             }
         }
 
+        /// <summary>
+        /// Get reference for current type or member
+        /// </summary>
+        /// <returns>Information about reference to current type or member</returns>
+        public DSharpAssemblyReferencesBuilder.ReferenceInfo GetReference()
+        {
+            return Assembly.ReferencesBuilder.GetReference(this);
+        }
+
         public IDSharpAttributeData[] GetAttributes() => [.. Attributes];
 
         #endregion
 
         #region Extra
 
-        protected T CreateMember<T>(DSharpMetadataTokenType tokenType, Func<DSharpTypeToken, T> fabric)
+        protected T CreateMember<T>(Func<T> fabric)
+            where T : IDSharpMemberInfo
         {
-            var token = Assembly.AllocateMetadataToken(tokenType);
-            var member = fabric(token);
-            return member;
+            return Assembly.CreateMember(fabric);
         }
-        protected T CreateMember<T>(DSharpMetadataTokenType tokenType, IList<T> members, Func<DSharpTypeToken, T> fabric)
+        protected T CreateMember<T>(IList<T> members, Func<T> fabric)
+            where T : IDSharpMemberInfo
         {
-            var member = CreateMember(tokenType, fabric);
+            var member = CreateMember(fabric);
             members.Add(member);
 
             return member;

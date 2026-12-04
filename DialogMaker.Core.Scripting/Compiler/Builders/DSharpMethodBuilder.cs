@@ -1,33 +1,32 @@
 ﻿using DialogMaker.Core.Scripting.Runtime;
 using System.Collections.ObjectModel;
 using System.Diagnostics.CodeAnalysis;
-using System.Globalization;
 
 namespace DialogMaker.Core.Scripting.Compiler.Builders
 {
-    public class DSharpMethodBuilder(DSharpAssemblyBuilder assembly, IDSharpType? declaringType, string name, DSharpTypeToken metadataToken)
-        : DSharpVirtualizedMemberInfoBuilder(assembly, name, metadataToken), IDSharpMethodInfo
+    public class DSharpMethodBuilder(DSharpAssemblyBuilder assembly, IDSharpType? declaringType, string name)
+        : DSharpVirtualizedMemberInfoBuilder(assembly, name), IDSharpMethodInfo
     {
-        private DSharpMethodBuilder(DSharpPropertyBuilder property, bool isSetter, string name, DSharpTypeToken metadataToken)
-            : this(property.Assembly, property.DeclaringType, name, metadataToken)
+        private DSharpMethodBuilder(DSharpPropertyBuilder property, bool isSetter, string name)
+            : this(property.Assembly, property.DeclaringType, name)
         {
             LinkedProperty = property;
             MethodType = isSetter ? DSharpMethodType.Setter : DSharpMethodType.Getter;
         }
-        private DSharpMethodBuilder(DSharpEventBuilder @event, bool isAdd, string name, DSharpTypeToken metadataToken)
-            : this(@event.Assembly, @event.DeclaringType, name, metadataToken)
+        private DSharpMethodBuilder(DSharpEventBuilder @event, bool isAdd, string name)
+            : this(@event.Assembly, @event.DeclaringType, name)
         {
             LinkedEvent = @event;
             MethodType = isAdd ? DSharpMethodType.EventAdd : DSharpMethodType.EventRemove;
         }
-        private DSharpMethodBuilder(DSharpOperatorBuilder @operator, DSharpTypeToken metadataToken)
-            : this(@operator.Assembly, @operator.DeclaringType, @operator.Name, metadataToken)
+        private DSharpMethodBuilder(DSharpOperatorBuilder @operator)
+            : this(@operator.Assembly, @operator.DeclaringType, @operator.Name)
         {
             LinkedOperator = @operator;
             MethodType = DSharpMethodType.Operator;
         }
-        private DSharpMethodBuilder(DSharpMethodType methodType, string name, DSharpTypeBuilder type, DSharpTypeToken metadataToken)
-            : this(type.Assembly, type, name, metadataToken)
+        private DSharpMethodBuilder(DSharpMethodType methodType, string name, DSharpTypeBuilder type)
+            : this(type.Assembly, type, name)
         {
             LinkedType = type;
             MethodType = methodType;
@@ -43,6 +42,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
             _parametersValidator?.Dispose();
         }
 
+        public override DSharpMetadataTokenType MemberType => DSharpMetadataTokenType.Method;
         public DSharpMethodType MethodType { get; } = DSharpMethodType.Default;
         /// <summary>
         /// This method is getter or setter only if this property not null 
@@ -399,6 +399,8 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
         bool IDSharpCallableMember.CanBeCalledDirectly => true;
         IDSharpCallableMember? IDSharpCallableMember.OverridenCallable => OverrideMethod;
         IDSharpOverridableMember? IDSharpOverridableMember.OverridenMember => OverrideMethod;
+        IReadOnlyList<IDSharpParameterInfo> IDSharpCallableMember.Parameters => Parameters;
+        IReadOnlyList<IDSharpType> IDSharpCallableMember.GenericParameters => GenericParameters;
 
         private readonly List<DSharpTypeBuilder> _genericParameters = [];
         private readonly List<IDSharpMethodInfo> _implementedMethods = [];
@@ -420,7 +422,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
 
         public void AddImplementedMethod(IDSharpMethodInfo method)
         {
-            if (method.DeclaringType.ObjectType != DSharpObjectType.Interface)
+            if (method.DeclaringType?.ObjectType != DSharpObjectType.Interface)
             {
                 throw new ArgumentException($"Method should be declared in interface: {method}", nameof(method));
             }
@@ -669,9 +671,9 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
         /// <param name="type">Type for constructing</param>
         /// <param name="metadataToken">Token for new method</param>
         /// <returns>Constructor method</returns>
-        public static DSharpMethodBuilder CreateConstructor(DSharpTypeBuilder type, DSharpTypeToken metadataToken)
+        public static DSharpMethodBuilder CreateConstructor(DSharpTypeBuilder type)
         {
-            return new(DSharpMethodType.Constructor, DSharpTypeBuilder.ConstructorName, type, metadataToken);
+            return new(DSharpMethodType.Constructor, DSharpTypeBuilder.ConstructorName, type);
         }
         /// <summary>
         /// Create finalize method
@@ -679,9 +681,9 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
         /// <param name="type">Type for finalizing</param>
         /// <param name="metadataToken">Token for new method</param>
         /// <returns>Finalize method</returns>
-        public static DSharpMethodBuilder CreateFinalizer(DSharpTypeBuilder type, DSharpTypeToken metadataToken)
+        public static DSharpMethodBuilder CreateFinalizer(DSharpTypeBuilder type)
         {
-            return new(DSharpMethodType.Finalizer, DSharpTypeBuilder.FinalizerName, type, metadataToken);
+            return new(DSharpMethodType.Finalizer, DSharpTypeBuilder.FinalizerName, type);
         }
         /// <summary>
         /// Create initialize method
@@ -689,9 +691,9 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
         /// <param name="type">Type for initializing</param>
         /// <param name="metadataToken">Token for new method</param>
         /// <returns>Initialize method</returns>
-        public static DSharpMethodBuilder CreateInitializer(DSharpTypeBuilder type, DSharpTypeToken metadataToken)
+        public static DSharpMethodBuilder CreateInitializer(DSharpTypeBuilder type)
         {
-            return new(DSharpMethodType.Initializer, DSharpTypeBuilder.InitializerName, type, metadataToken);
+            return new(DSharpMethodType.Initializer, DSharpTypeBuilder.InitializerName, type);
         }
         /// <summary>
         /// Create getter method
@@ -699,9 +701,9 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
         /// <param name="property">Property that must contains getter</param>
         /// <param name="metadataToken">Token for new method</param>
         /// <returns>Getter method</returns>
-        public static DSharpMethodBuilder CreateGetter(DSharpPropertyBuilder property, string name, DSharpTypeToken metadataToken)
+        public static DSharpMethodBuilder CreateGetter(DSharpPropertyBuilder property, string name)
         {
-            return new(property, false, name, metadataToken);
+            return new(property, false, name);
         }
         /// <summary>
         /// Create setter method
@@ -709,9 +711,9 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
         /// <param name="property">Property that must contains setter</param>
         /// <param name="metadataToken">Token for new method</param>
         /// <returns>Setter method</returns>
-        public static DSharpMethodBuilder CreateSetter(DSharpPropertyBuilder property, string name, DSharpTypeToken metadataToken)
+        public static DSharpMethodBuilder CreateSetter(DSharpPropertyBuilder property, string name)
         {
-            return new(property, true, name, metadataToken);
+            return new(property, true, name);
         }
         /// <summary>
         /// Create event add method
@@ -719,9 +721,9 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
         /// <param name="event">Event that must contains add</param>
         /// <param name="metadataToken">Token for new method</param>
         /// <returns>Add method</returns>
-        public static DSharpMethodBuilder CreateEventAdd(DSharpEventBuilder @event, string name, DSharpTypeToken metadataToken)
+        public static DSharpMethodBuilder CreateEventAdd(DSharpEventBuilder @event, string name)
         {
-            return new(@event, true, name, metadataToken)
+            return new(@event, true, name)
             {
                 Access = DSharpAccessModifier.Public
             };
@@ -732,9 +734,9 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
         /// <param name="event">Event that must contains remove</param>
         /// <param name="metadataToken">Token for new method</param>
         /// <returns>Remove method</returns>
-        public static DSharpMethodBuilder CreateEventRemove(DSharpEventBuilder @event, string name, DSharpTypeToken metadataToken)
+        public static DSharpMethodBuilder CreateEventRemove(DSharpEventBuilder @event, string name)
         {
-            return new(@event, false, name, metadataToken)
+            return new(@event, false, name)
             {
                 Access = DSharpAccessModifier.Public
             };
@@ -745,9 +747,9 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
         /// <param name="operator">Operator that must contains method</param>
         /// <param name="metadataToken">Token for new method</param>
         /// <returns>Operator method</returns>
-        public static DSharpMethodBuilder CreateOperator(DSharpOperatorBuilder @operator, DSharpTypeToken metadataToken)
+        public static DSharpMethodBuilder CreateOperator(DSharpOperatorBuilder @operator)
         {
-            return new(@operator, metadataToken);
+            return new(@operator);
         }
 
 

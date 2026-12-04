@@ -11,9 +11,10 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
     /// <param name="declaringType">Type that declaring this operator</param>
     /// <param name="name">Name of operator</param>
     /// <param name="metadataToken">Member token</param>
-    public class DSharpOperatorBuilder(DSharpTypeBuilder declaringType, string name, DSharpTypeToken metadataToken)
-        : DSharpMemberInfoBuilder(declaringType.Assembly, name, metadataToken), IDSharpOperatorInfo
+    public class DSharpOperatorBuilder(DSharpTypeBuilder declaringType, string name)
+        : DSharpMemberInfoBuilder(declaringType.Assembly, name), IDSharpOperatorInfo
     {
+        public override DSharpMetadataTokenType MemberType => DSharpMetadataTokenType.Operator;
         public override IDSharpType DeclaringType { get; } = declaringType;
         public override bool IsDeclaration => false;
         public DSharpTypeToken? ReturnType
@@ -45,7 +46,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
                         throw new InvalidOperationException("Unable to create operator when declaring type is not builder");
                     }
 
-                    field = declaringTypeBuilder.CreateMethod(t => DSharpMethodBuilder.CreateOperator(this, t));
+                    field = declaringTypeBuilder.CreateMethod(() => DSharpMethodBuilder.CreateOperator(this));
                     OnMethodCreated(field);
                 }
 
@@ -90,10 +91,19 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
         int IDSharpCallableMember.GenericParametersCount => 0;
         bool IDSharpCallableMember.CanBeCalledDirectly => true;
         IDSharpCallableMember? IDSharpCallableMember.OverridenCallable => Method.OverrideMethod;
+        IReadOnlyList<IDSharpType> IDSharpCallableMember.GenericParameters => Method.GenericParameters;
+        IReadOnlyList<IDSharpParameterInfo> IDSharpCallableMember.Parameters
+        {
+            get
+            {
+                field ??= new CastList<DSharpMethodBuilderParameter, IDSharpParameterInfo>(Parameters, p => p);
+                return field;
+            }
+        }
 
         private bool _skipMethodCreateEvent;
 
-        #region Управление
+        #region Controls
 
         internal override void Update()
         {
@@ -175,7 +185,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
 
         #endregion
 
-        #region События
+        #region Events
 
         private void OnMethodCreated(DSharpMethodBuilder method)
         {

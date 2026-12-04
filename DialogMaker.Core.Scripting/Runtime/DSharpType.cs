@@ -45,6 +45,10 @@ namespace DialogMaker.Core.Scripting.Runtime
 
         public DSharpAttributeUsageFlags AttributeUsageFlags => throw new NotImplementedException();
 
+        public IReadOnlyList<IDSharpType> GenericTypes => throw new NotImplementedException();
+
+        public IReadOnlyList<IDSharpType> GenericParameters => throw new NotImplementedException();
+
         #region Controls
 
         IDSharpType IDSharpTypeProvider.GetType(DSharpCompilerContext context, params object?[] parameters)

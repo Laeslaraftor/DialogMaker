@@ -18,26 +18,17 @@ namespace DialogMaker.Core.Scripting.Runtime
 
         public IDSharpType ObjectType => throw new NotImplementedException();
 
+        public IReadOnlyList<IDSharpAssembly> Dependencies => throw new NotImplementedException();
+
+        public IDSharpAssemblyMembersInfoProvider MembersInfoProvider => throw new NotImplementedException();
+
         private readonly Dictionary<string, DSharpAssembly> _references = [];
 
         #region Управление
 
         public DSharpMemberInfo GetType(DSharpMetadataToken metadataToken)
         {
-            DSharpAssembly assembly = this;
-
-            if (metadataToken.AssemblyIndex > 0)
-            {
-                var referencesAssemblyName = RequiredAssembliesReferenceName[metadataToken.AssemblyIndex - 1];
-                metadataToken = new(metadataToken, 0);
-
-                if (!_references.TryGetValue(referencesAssemblyName, out assembly))
-                {
-                    throw new InvalidOperationException($"Unable to load reference {referencesAssemblyName}, please load all references before start executing something");
-                }
-            }
-
-            return GetMember(assembly, metadataToken);
+            throw new NotImplementedException();
         }
         public DSharpType GetType(string fullName)
         {
@@ -75,58 +66,6 @@ namespace DialogMaker.Core.Scripting.Runtime
         {
             result = GlobalFunctions.FirstOrDefault(f => f.Name == name);
             return result != null;
-        }
-
-        private DSharpMemberInfo GetMember(DSharpAssembly assembly, DSharpMetadataToken metadataToken)
-        {
-            DSharpMemberInfo Find(Func<DSharpType, IEnumerable<DSharpMemberInfo>> selector)
-            {
-                foreach (var type in assembly.Types)
-                {
-                    foreach (var member in selector(type))
-                    {
-                        if (member.MetadataToken == metadataToken)
-                        {
-                            return member;
-                        }
-                    }
-                }
-
-                throw new ArgumentException($"Unknown member with token: {metadataToken}", nameof(metadataToken));
-            }
-
-            if (metadataToken.Type == DSharpMetadataTokenType.TypeDefinition)
-            {
-                return assembly.Types.First(t => t.MetadataToken == metadataToken);
-            }
-            else if (metadataToken.Type == DSharpMetadataTokenType.Property)
-            {
-                return Find(t => t.Properties);
-            }
-            else if (metadataToken.Type == DSharpMetadataTokenType.Field)
-            {
-                var result = assembly.GlobalVariables.FirstOrDefault(v => v.MetadataToken == metadataToken);
-
-                if (result != null)
-                {
-                    return result;
-                }
-
-                return Find(t => t.Fields);
-            }
-            else if (metadataToken.Type == DSharpMetadataTokenType.Method)
-            {
-                var result = assembly.GlobalFunctions.FirstOrDefault(f => f.MetadataToken == metadataToken);
-
-                if (result != null)
-                {
-                    return result;
-                }
-
-                return Find(t => t.Methods);
-            }
-
-            throw new ArgumentException($"Invalid token type: {metadataToken.Type}", nameof(metadataToken));
         }
 
         IDSharpMemberInfo IDSharpAssembly.GetType(DSharpMetadataToken metadataToken)

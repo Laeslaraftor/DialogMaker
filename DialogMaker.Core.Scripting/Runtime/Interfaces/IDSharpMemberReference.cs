@@ -9,5 +9,11 @@
         /// Name of referenced type or member
         /// </summary>
         public string Name { get; }
+
+        /// <summary>
+        /// Resolve D# member by current reference
+        /// </summary>
+        /// <returns>Member that referenced</returns>
+        public IDSharpMemberInfo Resolve();
     }
 }

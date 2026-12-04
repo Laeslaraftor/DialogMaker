@@ -400,7 +400,8 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.TypesInfo
             {
                 return (DSharpMetadataToken*)GetMethod(metadataToken);
             }
-            else if (metadataToken.Type == DSharpMetadataTokenType.Property)
+            else if (metadataToken.Type == DSharpMetadataTokenType.Property ||
+                     metadataToken.Type == DSharpMetadataTokenType.Indexer)
             {
                 return (DSharpMetadataToken*)GetProperty(metadataToken);
             }
@@ -426,6 +427,10 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.TypesInfo
             {
                 throw new ArgumentException($"Specified metadata token return invalid member: \"{member}\"");
             }
+            if (member.DeclaringType == null)
+            {
+                throw new NotSupportedException($"Members without declaring type not supported: {member}");
+            }
 
             var typeInfo = GetRuntimeInfo(member.DeclaringType);
             var unmanagedMembers = membersSelector(typeInfo);
@@ -450,10 +455,10 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.TypesInfo
         private DSharpRuntimeTypeInfo* CreateTypeInfo(IDSharpType type, DSharpRuntimeTypeInfo** reference)
         {
             var constructors = type.GetConstructors();
-            var genericParameters = type.GetGenericParameters();
-            var genericTypes = type.GetGenericTypes();
-            IDSharpType[] generics;
-            IDSharpType[] interfaces = [.. type.GetInterfaces()];
+            var genericParameters = type.GenericParameters;
+            var genericTypes = type.GenericTypes;
+            IReadOnlyList<IDSharpType> generics;
+            IReadOnlyList<IDSharpType> interfaces = [.. type.GetInterfaces()];
             IDSharpType? baseType = type.GetBaseTypes().FirstOrDefault(t => t.ObjectType == DSharpObjectType.Class) ?? type.Assembly.ObjectType;
 
             if (type == type.Assembly.ObjectType)
@@ -471,11 +476,11 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.TypesInfo
             Dictionary<IDSharpMethodInfo, IDSharpMethodInfo> overridenMethods = [];
             Dictionary<IDSharpPropertyInfo, IDSharpPropertyInfo> overridenProperties = [];
 
-            if (genericParameters.Length > 0)
+            if (genericParameters.Count > 0)
             {
                 generics = genericParameters;
             }
-            else if (genericTypes.Length > 0)
+            else if (genericTypes.Count > 0)
             {
                 generics = genericTypes;
             }
@@ -566,8 +571,8 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.TypesInfo
 
             var layout = DSharpTypeLayout.Create(type);
             int infoSize = layout.StaticSize +
-                           generics.Length * sizeof(Pointer<DSharpRuntimeTypeInfo>) +
-                           interfaces.Length * sizeof(Pointer<DSharpRuntimeTypeInfo>) +
+                           generics.Count * sizeof(Pointer<DSharpRuntimeTypeInfo>) +
+                           interfaces.Count * sizeof(Pointer<DSharpRuntimeTypeInfo>) +
                            overridenMethods.Count * sizeof(UnmanagedPair<Pointer<DSharpRuntimeMethodInfo>, Pointer<DSharpRuntimeMethodInfo>>) +
                            overridenProperties.Count * sizeof(UnmanagedPair<Pointer<DSharpRuntimePropertyInfo>, Pointer<DSharpRuntimePropertyInfo>>) +
                            memberInfoSize.Values.Sum() +
@@ -853,16 +858,16 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.TypesInfo
                 WaitThread(thread);
             }
         }
-        private Pointer<DSharpRuntimeTypeInfo>[] CreateTypes(IDSharpType[] types)
+        private Pointer<DSharpRuntimeTypeInfo>[] CreateTypes(IReadOnlyList<IDSharpType> types)
         {
-            if (types.Length == 0)
+            if (types.Count == 0)
             {
                 return [];
             }
 
-            var result = new Pointer<DSharpRuntimeTypeInfo>[types.Length];
+            var result = new Pointer<DSharpRuntimeTypeInfo>[types.Count];
 
-            for (int i = 0; i < types.Length; i++)
+            for (int i = 0; i < types.Count; i++)
             {
                 result[i] = GetRuntimeInfo(types[i]);
             }

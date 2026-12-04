@@ -5,51 +5,21 @@ namespace DialogMaker.Core.Scripting.Runtime
     /// <summary>
     /// Metadata token of D# type
     /// </summary>
-    /// <param name="value">Metadata token value</param>
-    /// <param name="assemblyIndex">Assembly index in references table. 0 means that type stores in current assembly</param>
+    /// <param name="index">Metadata token value</param>
     [StructLayout(LayoutKind.Sequential)]
-    public readonly struct DSharpMetadataToken(int value, int assemblyIndex) : IEquatable<DSharpMetadataToken>
+    public readonly struct DSharpMetadataToken(DSharpMetadataTokenType type, int index) : IEquatable<DSharpMetadataToken>
     {
         /// <summary>
-        /// Create new metadata token based on other
+        /// Type of referenced member
         /// </summary>
-        /// <param name="type">Metadata token type</param>
-        /// <param name="index">Metadata token index</param>
-        /// <param name="assemblyIndex">Assembly index in references table. 0 means that type stores in current assembly</param>
-        public DSharpMetadataToken(DSharpMetadataTokenType type, int index, int assemblyIndex)
-            : this((int)type | index, assemblyIndex)
-        {
-
-        }
-        /// <summary>
-        /// Create new metadata token based on other
-        /// </summary>
-        /// <param name="token">Original metadata token</param>
-        /// <param name="assemblyIndex">Assembly index in references table. 0 means that type stores in current assembly</param>
-        public DSharpMetadataToken(DSharpMetadataToken token, int assemblyIndex)
-            : this(token.Type, token.Index, assemblyIndex)
-        {
-        }
-
-        /// <summary>
-        /// Value of this token
-        /// </summary>
-        public int Value => _value;
-        /// <summary>
-        /// Assembly index in references table. 0 means that type stores in current assembly
-        /// </summary>
-        public int AssemblyIndex => _assemblyIndex;
+        public DSharpMetadataTokenType Type => _type;
         /// <summary>
         /// Index of this token
         /// </summary>
-        public int Index => _value & 0x00FFFFFF;
-        /// <summary>
-        /// Type of this token
-        /// </summary>
-        public DSharpMetadataTokenType Type => (DSharpMetadataTokenType)(_value & 0xFF000000);
+        public int Index => _index;
 
-        private readonly int _value = value;
-        private readonly int _assemblyIndex = assemblyIndex;
+        private readonly DSharpMetadataTokenType _type = type;
+        private readonly int _index = index;
 
         #region Controls
 
@@ -69,7 +39,8 @@ namespace DialogMaker.Core.Scripting.Runtime
         /// <returns><inheritdoc/></returns>
         public bool Equals(DSharpMetadataToken other)
         {
-            return Value == other.Value;
+            return _index == other._index &&
+                   _type == other._type;
         }
         /// <summary>
         /// <inheritdoc/>
@@ -77,14 +48,14 @@ namespace DialogMaker.Core.Scripting.Runtime
         /// <returns><inheritdoc/></returns>
         public override int GetHashCode()
         {
-            return HashCode.Combine(Value);
+            return HashCode.Combine(_type, _index);
         }
         /// <summary>
         /// <inheritdoc/>
         /// </summary>
         /// <param name="obj"><inheritdoc/></param>
         /// <returns><inheritdoc/></returns>
-        public override bool Equals(object obj)
+        public override bool Equals(object? obj)
         {
             return obj is DSharpMetadataToken other &&
                    Equals(other);
@@ -93,25 +64,13 @@ namespace DialogMaker.Core.Scripting.Runtime
         /// <inheritdoc/>
         /// </summary>
         /// <returns><inheritdoc/></returns>
-        public override string ToString() => $"{Type}:0x{Value:X8}";
+        public override string ToString() => $"{Type}: {_index}";
 
         #endregion
 
         #region Operators
 
-        /// <summary>
-        /// <inheritdoc/>
-        /// </summary>
-        /// <param name="l"><inheritdoc/></param>
-        /// <param name="r"><inheritdoc/></param>
-        /// <returns><inheritdoc/></returns>
         public static bool operator ==(DSharpMetadataToken l, DSharpMetadataToken r) => l.Equals(r);
-        /// <summary>
-        /// <inheritdoc/>
-        /// </summary>
-        /// <param name="l"><inheritdoc/></param>
-        /// <param name="r"><inheritdoc/></param>
-        /// <returns><inheritdoc/></returns>
         public static bool operator !=(DSharpMetadataToken l, DSharpMetadataToken r) => !l.Equals(r);
 
         #endregion

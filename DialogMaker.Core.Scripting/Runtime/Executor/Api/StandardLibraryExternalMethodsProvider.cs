@@ -109,9 +109,9 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Api
                             return null;
                         }
 
-                        var genericParameters = parameters[0].Type.GetGenericParameters();
+                        var genericParameters = parameters[0].Type.GenericParameters;
 
-                        if (genericParameters.Length != 1)
+                        if (genericParameters.Count != 1)
                         {
                             return null;
                         }

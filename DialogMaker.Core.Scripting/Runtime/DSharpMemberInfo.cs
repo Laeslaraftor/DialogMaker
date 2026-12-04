@@ -18,6 +18,8 @@ namespace DialogMaker.Core.Scripting.Runtime
 
         public int AttributesCount => throw new NotImplementedException();
 
+        public DSharpMetadataTokenType MemberType => throw new NotImplementedException();
+
         IDSharpType? IDSharpMemberInfo.DeclaringType => DeclaringType;
         IDSharpAssembly IDSharpMemberInfo.Assembly => Assembly;
 

@@ -8,6 +8,10 @@ namespace DialogMaker.Core.Scripting.Runtime
     public interface IDSharpAssembly
     {
         /// <summary>
+        /// List of assemblies from which current dependencies
+        /// </summary>
+        public IReadOnlyList<IDSharpAssembly> Dependencies { get; }
+        /// <summary>
         /// Name of assembly
         /// </summary>
         public string Name { get; }
@@ -19,6 +23,10 @@ namespace DialogMaker.Core.Scripting.Runtime
         /// Root type of all D# object (<see cref="DSharpBuildInTypes.Object"/>)
         /// </summary>
         public IDSharpType ObjectType { get; }
+        /// <summary>
+        /// Information about members that contains in current assembly provider
+        /// </summary>
+        public IDSharpAssemblyMembersInfoProvider MembersInfoProvider { get; }
 
         /// <summary>
         /// Get assembly global variables

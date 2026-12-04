@@ -2,7 +2,8 @@
 
 namespace DialogMaker.Core.Scripting.Compiler.Builders.References
 {
-    internal abstract class DSharpMemberReferenceBuilder<T>(DSharpAssemblyReferencesBuilder builder, T memberInfo) : IDSharpTypeContainedMemberReference
+    internal abstract class DSharpMemberReferenceBuilder<T>(DSharpAssemblyReferencesBuilder builder, T memberInfo) 
+        : IDSharpTypeContainedMemberReference
         where T : IDSharpMemberInfo
     {
         public DSharpAssemblyReferencesBuilder Builder { get; } = builder;
@@ -20,10 +21,12 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders.References
                     return null;
                 }
 
-                field ??= new DSharpTypeReferenceBuilder(declaringType);
+                field ??= new DSharpTypeReferenceBuilder(Builder, declaringType);
 
                 return field;
             }
         }
+
+        public IDSharpMemberInfo Resolve() => Member;
     }
 }

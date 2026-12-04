@@ -3,9 +3,10 @@ using System.Collections.ObjectModel;
 
 namespace DialogMaker.Core.Scripting.Compiler.Builders
 {
-    public class DSharpPropertyBuilder(DSharpAssemblyBuilder assembly, DSharpTypeBuilder declaringType, string name, DSharpTypeToken metadataToken)
-        : DSharpVirtualizedMemberInfoBuilder(assembly, name, metadataToken), IDSharpPropertyInfo
+    public class DSharpPropertyBuilder(DSharpAssemblyBuilder assembly, DSharpTypeBuilder declaringType, string name)
+        : DSharpVirtualizedMemberInfoBuilder(assembly, name), IDSharpPropertyInfo
     {
+        public override DSharpMetadataTokenType MemberType => DSharpMetadataTokenType.Property;
         public override IDSharpType DeclaringType { get; } = declaringType;
         public DSharpTypeToken? PropertyType
         {
@@ -194,6 +195,10 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
 
         public void AddImplementedProperty(IDSharpPropertyInfo property)
         {
+            if (property.DeclaringType == null)
+            {
+                throw new ArgumentException($"Property cannot exists without declaring type: {property}", nameof(property));
+            }
             if (property.DeclaringType.ObjectType != DSharpObjectType.Interface)
             {
                 throw new ArgumentException($"Property should be declared in interface: {property}", nameof(property));
@@ -220,7 +225,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
                 throw new InvalidOperationException("Unable to create getter for property when in declared not in builder");
             }
 
-            var getter = declaringTypeBuilder.CreateMethod(t => DSharpMethodBuilder.CreateGetter(this, GetterMethodName, t));
+            var getter = declaringTypeBuilder.CreateMethod(() => DSharpMethodBuilder.CreateGetter(this, GetterMethodName));
             OnGetterCreated(getter);
 
             return getter;
@@ -236,7 +241,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
                 throw new InvalidOperationException("Unable to create setter for property when in declared not in builder");
             }
 
-            var setter = declaringTypeBuilder.CreateMethod(t => DSharpMethodBuilder.CreateSetter(this, SetterMethodName, t));
+            var setter = declaringTypeBuilder.CreateMethod(() => DSharpMethodBuilder.CreateSetter(this, SetterMethodName));
             OnSetterCreated(setter);
 
             return setter;
