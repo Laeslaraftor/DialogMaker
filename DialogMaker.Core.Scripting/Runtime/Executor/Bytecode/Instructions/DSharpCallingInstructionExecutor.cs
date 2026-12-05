@@ -75,30 +75,30 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Bytecode.Instructions
 
             return replacesCount + 2;
         }
-        public override void ReadArguments(DSharpRuntimeInformationProvider typesProvider, UnmanagedStream* stream, UnmanagedArray<nint> arguments)
+        public override void ReadArguments(DSharpRuntimeInformationProvider typesProvider, in DSharpInstructionArgumentsParseArgs args)
         {
-            var methodToken = stream->Read<DSharpMetadataToken>();
-            var callingType = stream->Read<DSharpMethodCallingType>();
-            bool hasGenerics = stream->Read<bool>();
+            var methodToken = args.Stream->Read<DSharpMetadataToken>();
+            var callingType = args.Stream->Read<DSharpMethodCallingType>();
+            bool hasGenerics = args.Stream->Read<bool>();
 
-            arguments[0] = (nint)GetMember(typesProvider, methodToken);
-            arguments[1] = (nint)callingType;
+            args.Arguments[0] = (nint)GetMember(typesProvider, args, methodToken);
+            args.Arguments[1] = (nint)callingType;
 
             if (hasGenerics)
             {
-                var replacesCount = stream->Read<int>() * 2;
+                var replacesCount = args.Stream->Read<int>() * 2;
 
                 for (int i = 2; i < replacesCount + 2; i++)
                 {
-                    var typeToken = stream->Read<DSharpMetadataToken>();
-                    arguments[i] = (nint)typesProvider.GetMember(typeToken);
+                    var typeToken = args.Stream->Read<DSharpMetadataToken>();
+                    args.Arguments[i] = (nint)typesProvider.GetMember(args.Assembly, typeToken);
                 }
             }
         }
 
         protected abstract void Execute(DSharpRuntimeInstruction* instruction, ref DSharpExecutionContext context, CallingExecutionParameters parameters);
 
-        protected abstract T* GetMember(DSharpRuntimeInformationProvider typesProvider, DSharpMetadataToken metadataToken);
+        protected abstract T* GetMember(DSharpRuntimeInformationProvider typesProvider, in DSharpInstructionArgumentsParseArgs args, DSharpMetadataToken metadataToken);
         protected abstract T* ReplaceMember(DSharpRuntimeInstruction* instruction, ref DSharpExecutionContext context, T* member);
         protected abstract bool IsStatic(T* member);
         protected virtual int GetArgumentsCount(T* member)

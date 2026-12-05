@@ -25,12 +25,12 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Bytecode.Instructions
             stream->Read<DSharpMetadataToken>();
             return 2;
         }
-        public override void ReadArguments(DSharpRuntimeInformationProvider typesProvider, UnmanagedStream* stream, UnmanagedArray<nint> arguments)
+        public override void ReadArguments(DSharpRuntimeInformationProvider typesProvider, in DSharpInstructionArgumentsParseArgs args)
         {
-            arguments[0] = stream->ReadSafePointer<int>();
-            var typeToken = stream->Read<DSharpMetadataToken>();
+            args.Arguments[0] = args.Stream->ReadSafePointer<int>();
+            var typeToken = args.Stream->Read<DSharpMetadataToken>();
 
-            arguments[1] = (nint)typesProvider.GetRuntimeInfo(typeToken);
+            args.Arguments[1] = (nint)typesProvider.GetRuntimeInfo(args.Assembly, typeToken);
         }
 
         #endregion

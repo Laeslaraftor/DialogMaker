@@ -53,8 +53,26 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Bytecode
         /// <returns>Arguments count of current instruction</returns>
         public static int GetArgumentsCount(DSharpRuntimeInformationProvider typesProvider, UnmanagedStream* stream)
         {
-            MemoryBuilder memoryBuilder = new(0, 0);
-            return Create(typesProvider, ref memoryBuilder, stream).Arguments.Length;
+            var operation = stream->Read<DSharpBytecodeOperation>();
+
+            if (!DSharpOperationExecutorInfos.Operations.TryGetValue(operation, out var executorInfo))
+            {
+                throw new DSharpException($"Executor for \"{operation}\" not found");
+            }
+
+#if DEBUG
+            var result = executorInfo.ExecutorInstance.GetArgumentsCount(typesProvider, stream);
+
+            if (DSharpBytecodeOperationHelper.Values.TryGetValue(operation, out var info) &&
+                info.ArgsCount != null && info.ArgsCount.Count == 0 && result != 0)
+            {
+                throw new DSharpException($"Operation executor for \"{operation}\" returned {result} arguments when 0 is required");
+            }
+
+            return result;
+#else
+            return executorInfo.ExecutorInstance.GetArgumentsCount(typesProvider, stream);
+#endif
         }
         /// <summary>
         /// Create base runtime information about instruction.
@@ -63,7 +81,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Bytecode
         /// <param name="stream">Bytecode stream from which instruction will be read</param>
         /// <returns></returns>
         /// <exception cref="InvalidOperationException"></exception>
-        public static DSharpRuntimeInstruction Create(DSharpRuntimeInformationProvider typesProvider, ref MemoryBuilder memoryBuilder, UnmanagedStream* stream)
+        public static DSharpRuntimeInstruction Create(DSharpRuntimeInformationProvider typesProvider, IDSharpMethodInfo methodInfo, DSharpRuntimeMethodInfo* runtimeMethodInfo, ref MemoryBuilder memoryBuilder, UnmanagedStream* stream)
         {
             var operation = stream->Read<DSharpBytecodeOperation>();
             int argumentsCount = 0;
@@ -100,7 +118,8 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Bytecode
             if (argumentsCount != 0 && memoryBuilder.Pointer != 0)
             {
                 instruction.Arguments = memoryBuilder.AllocateArray<nint>(argumentsCount);
-                executor.ReadArguments(typesProvider, stream, instruction.Arguments);
+                DSharpInstructionArgumentsParseArgs args = new(stream, instruction.Arguments, runtimeMethodInfo, methodInfo);
+                executor.ReadArguments(typesProvider, args);
             }
             else
             {

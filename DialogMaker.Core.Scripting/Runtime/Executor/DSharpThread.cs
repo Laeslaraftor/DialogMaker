@@ -1,5 +1,6 @@
 ﻿using DialogMaker.Core.Scripting.Runtime.Executor.TypesInfo;
 using System.Runtime.CompilerServices;
+using System.Runtime.ExceptionServices;
 
 namespace DialogMaker.Core.Scripting.Runtime.Executor
 {
@@ -31,7 +32,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor
         /// <summary>
         /// Last exception that was thrown
         /// </summary>
-        public Exception? LastException { get; private set; }
+        public ExceptionDispatchInfo? LastException { get; private set; }
         /// <summary>
         /// Current thread state
         /// </summary>
@@ -42,8 +43,14 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor
             {
                 if (field != value)
                 {
-                    var oldValue = field;
-                    field = value;
+                    DSharpThreadState oldValue;
+
+                    lock (_lock)
+                    {
+                        oldValue = field;
+                        field = value;
+                    }
+
                     StateChanged?.Invoke(this, new(oldValue, value));
                 }
             }
@@ -109,6 +116,19 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor
         #region Controls
 
         /// <summary>
+        /// Wait for method completing execution.
+        /// This method stops current thread and resumes it when
+        /// thread state not <see cref="DSharpThreadState.Started"/>
+        /// </summary>
+        public void Wait()
+        {
+            while (!IsDisposed && IsExecuting)
+            {
+                Thread.Yield();
+            }
+        }
+
+        /// <summary>
         /// Force stop thread
         /// </summary>
         public void Stop()
@@ -149,7 +169,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor
 
             if (methodInfo.IsStatic)
             {
-                var method = Executor.RuntimeTypesProvider.GetMethod(methodInfo.MetadataToken);
+                var method = Executor.RuntimeTypesProvider.GetMethod(methodInfo);
             }
             else
             {
@@ -221,7 +241,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor
         {
             if (methodInfo.IsStatic)
             {
-                var method = Executor.RuntimeTypesProvider.GetMethod(methodInfo.MetadataToken);
+                var method = Executor.RuntimeTypesProvider.GetMethod(methodInfo);
                 Start(null, default, default, method);
                 return;
             }
@@ -695,15 +715,18 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor
 #if DEBUG
                 Console.WriteLine(error);
 #endif
-                LastException = error;
+                LastException = ExceptionDispatchInfo.Capture(error);
             }
             finally
             {
-                State = DSharpThreadState.Stopped;
-
-                if (_isStopping)
+                lock (_lock)
                 {
-                    _isStopping = false;
+                    State = DSharpThreadState.Stopped;
+
+                    if (_isStopping)
+                    {
+                        _isStopping = false;
+                    }
                 }
             }
         }
@@ -717,6 +740,8 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor
         /// 1KB per frame
         /// </summary>
         public const int DefaultStackCapacity = 1024;
+        internal const int MulticoreWaitIterations = 10;
+        internal const int WaitIterations = 1;
 
         #endregion
     }

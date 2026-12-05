@@ -12,9 +12,9 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Bytecode.Instructions
             stream->Read<uint>();
             return 1;
         }
-        public override void ReadArguments(DSharpRuntimeInformationProvider typesProvider, UnmanagedStream* stream, UnmanagedArray<nint> arguments)
+        public override void ReadArguments(DSharpRuntimeInformationProvider typesProvider, in DSharpInstructionArgumentsParseArgs args)
         {
-            arguments[0] = (int)stream->Read<uint>();
+            args.Arguments[0] = (int)args.Stream->Read<uint>();
         }
     }
 }

@@ -78,9 +78,9 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Bytecode.Instructions
             newInstance->IsInitialized = true;
         }
 
-        protected override DSharpMetadataToken* GetRuntimeInformation(DSharpRuntimeInformationProvider typesProvider, DSharpMetadataToken metadataToken)
+        protected override DSharpMetadataToken* GetRuntimeInformation(DSharpRuntimeInformationProvider typesProvider, in DSharpInstructionArgumentsParseArgs args, DSharpMetadataToken metadataToken)
         {
-            return typesProvider.GetMember(metadataToken);
+            return typesProvider.GetMember(args.Assembly, metadataToken);
         }
 
         protected override DSharpMetadataToken* RuntimeInformationHandler(DSharpRuntimeInstruction* instruction, ref DSharpExecutionContext context, DSharpMetadataToken* runtimeInfo)

@@ -1,5 +1,4 @@
-﻿using DialogMaker.Core.Scripting.Runtime.Executor.Bytecode;
-using DialogMaker.Core.Scripting.Runtime.Executor.Bytecode.Instructions;
+﻿using DialogMaker.Core.Scripting.Runtime.Executor.Bytecode.Instructions;
 using DialogMaker.Core.Scripting.Runtime.Executor.TypesInfo;
 #if DEBUG
 using System.Diagnostics;
@@ -10,12 +9,20 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor
     /// <summary>
     /// D# execution context
     /// </summary>
-    public readonly unsafe struct DSharpExecutionContext(DSharpObjectsContainer objectsContainer, DSharpThread thread, DSharpRuntimeMethodInfo* currentMethod, DSharpMethodExecutor* executor, DSharpMethodExecutionCallback* callback)
+    public unsafe struct DSharpExecutionContext(DSharpObjectsContainer objectsContainer, DSharpThread thread, DSharpRuntimeMethodInfo* currentMethod, DSharpMethodExecutor* executor, DSharpMethodExecutionCallback* callback)
     {
         /// <summary>
         /// Runtime types provider
         /// </summary>
         public DSharpRuntimeInformationProvider TypesProvider { get; } = thread.Executor.RuntimeTypesProvider;
+        public IDSharpAssembly Assembly
+        {
+            get
+            {
+                _assembly ??= TypesProvider.GetManagedMember(CurrentMethod).Assembly;
+                return _assembly;
+            }
+        }
         /// <summary>
         /// Current executing thread
         /// </summary>
@@ -23,7 +30,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor
         /// <summary>
         /// Current instruction index
         /// </summary>
-        public uint InstructionIndex
+        public readonly uint InstructionIndex
         {
             get => _executor->InstructionIndex;
             set => _executor->InstructionIndex = value;
@@ -31,46 +38,47 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor
         /// <summary>
         /// Container of all created object
         /// </summary>
-        public DSharpObjectsContainer ObjectsContainer { get; } = objectsContainer;
+        public readonly DSharpObjectsContainer ObjectsContainer { get; } = objectsContainer;
         /// <summary>
         /// Current object instance. 
         /// It's property null when current member is static
         /// </summary>
-        public DSharpObject* ObjectInstance => _executor->ObjectInstance;
+        public readonly DSharpObject* ObjectInstance => _executor->ObjectInstance;
         /// <summary>
         /// Runtime information about current executing method
         /// </summary>
-        public DSharpRuntimeMethodInfo* CurrentMethod { get; } = currentMethod;
+        public readonly DSharpRuntimeMethodInfo* CurrentMethod { get; } = currentMethod;
         /// <summary>
         /// Current method local variables
         /// </summary>
-        public UnmanagedArray<DSharpExecutionLocalVariable>* LocalVariables => &_executor->LocalVariables;
+        public readonly UnmanagedArray<DSharpExecutionLocalVariable>* LocalVariables => &_executor->LocalVariables;
         /// <summary>
         /// <inheritdoc cref="DSharpMethodExecutor.CurrentTryCatchFinallyId"/>
         /// </summary>
-        public int CurrentTryCatchFinallyId => _executor->CurrentTryCatchFinallyId;
+        public readonly int CurrentTryCatchFinallyId => _executor->CurrentTryCatchFinallyId;
         /// <summary>
         /// <inheritdoc cref="DSharpMethodExecutor.NextReturnInstructions"/>
         /// </summary>
-        public UnmanagedList<uint>* NextReturnInstructions => &_executor->NextReturnInstructions;
+        public readonly UnmanagedList<uint>* NextReturnInstructions => &_executor->NextReturnInstructions;
         /// <summary>
         /// <inheritdoc cref="DSharpMethodExecutor.NowClosingTryCatchFinallyBlock"/>
         /// </summary>
-        public bool NowClosingTryCatchFinallyBlock => _executor->NowClosingTryCatchFinallyBlock;
+        public readonly bool NowClosingTryCatchFinallyBlock => _executor->NowClosingTryCatchFinallyBlock;
         /// <summary>
         /// <inheritdoc cref="DSharpMethodExecutor.HaveUnhandledException"/>
         /// </summary>
-        public bool HaveUnhandledException => _executor->HaveUnhandledException;
+        public readonly bool HaveUnhandledException => _executor->HaveUnhandledException;
         /// <summary>
         /// <inheritdoc cref="DSharpMethodExecutor.UnhandledException"/>
         /// </summary>
-        public DSharpObject* UnhandledException => _executor->UnhandledException;
+        public readonly DSharpObject* UnhandledException => _executor->UnhandledException;
         /// <summary>
         /// Pointer to current operation executor callback
         /// </summary>
         public readonly DSharpMethodExecutionCallback* Callback = callback;
 
         private readonly DSharpMethodExecutor* _executor = executor;
+        private IDSharpAssembly? _assembly;
 
         #region Controls
 
@@ -79,7 +87,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor
         /// </summary>
         /// <returns>Started scope</returns>
         /// <exception cref="InvalidOperationException">Unable to get next scope because all allocated scopes already used</exception>
-        public DSharpStack.Scope StartScope()
+        public readonly DSharpStack.Scope StartScope()
         {
             var scopes = &_executor->LocalScopes;
 
@@ -96,7 +104,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor
         /// <summary>
         /// Close current scope and remove all it values from stack
         /// </summary>
-        public void CloseCurrentScope()
+        public readonly void CloseCurrentScope()
         {
             var scopes = &_executor->LocalScopes;
 
@@ -115,7 +123,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor
         /// Start new try-catch-finally block
         /// </summary>
         /// <returns>Identifier of started try-catch-finally block</returns>
-        public int StartTryCatchFinally()
+        public readonly int StartTryCatchFinally()
         {
             return _executor->CurrentTryCatchFinallyId++;
         }
@@ -123,7 +131,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor
         /// End current try-catch-finally block
         /// </summary>
         /// <returns>Is try-catch-finally block ended</returns>
-        public bool EndTryCatchFinally() => EndTryCatchFinally(_executor);
+        public readonly bool EndTryCatchFinally() => EndTryCatchFinally(_executor);
 
         /// <summary>
         /// Add finally block start instruction index for current try-catch-finally block
@@ -160,7 +168,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor
         /// <param name="exceptionType">Type of exception that specified catch block should handling</param>
         /// <param name="instructionIndex">Index of instruction that represents start of catch block</param>
         /// <returns>Is catch block added</returns>
-        public bool AddCatchBlock(DSharpRuntimeTypeInfo* exceptionType, int instructionIndex)
+        public readonly bool AddCatchBlock(DSharpRuntimeTypeInfo* exceptionType, int instructionIndex)
         {
             int currentId = _executor->CurrentTryCatchFinallyId;
 
@@ -191,7 +199,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor
         /// </summary>
         /// <param name="result">Instruction index of start finally block</param>
         /// <returns>Is instruction index successfully found</returns>
-        public bool TryGetCurrentFinallyBlockInstructionIndex(out uint result)
+        public readonly bool TryGetCurrentFinallyBlockInstructionIndex(out uint result)
         {
             int currentId = _executor->CurrentTryCatchFinallyId;
 
@@ -219,7 +227,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor
         public DSharpMethodExecutionCallback ThrowExecutionException(string message)
         {
             var throwMethod = TypesProvider.RuntimeHelperType.ThrowExecutionEngineExceptionMethod;
-            var runtimeThrowMethod = TypesProvider.GetMethod(throwMethod.MetadataToken);
+            var runtimeThrowMethod = TypesProvider.GetMethod(Assembly, throwMethod.MetadataToken);
 
             var messageInstance = ObjectsContainer.CreateString(message);
             Stack.PushReference(messageInstance);
@@ -245,7 +253,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor
         public DSharpMethodExecutionCallback ThrowDivideByZeroException()
         {
             var throwMethod = TypesProvider.RuntimeHelperType.ThrowDivideByZeroExceptionMethod;
-            var runtimeThrowMethod = TypesProvider.GetMethod(throwMethod.MetadataToken);
+            var runtimeThrowMethod = TypesProvider.GetMethod(Assembly, throwMethod.MetadataToken);
             var args = DSharpCallInstructionExecutor.CreateArguments(this, runtimeThrowMethod);
 
             return DSharpMethodExecutionCallback.Call(null, runtimeThrowMethod, args);
@@ -274,7 +282,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor
                 }
             }            
 
-            return TypesProvider.GetRuntimeInfo(metadataToken);
+            return TypesProvider.GetRuntimeInfo(Assembly, metadataToken);
         }
         /// <summary>
         /// Replace specified type with generic parameter.
@@ -282,7 +290,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor
         /// </summary>
         /// <param name="type">Type for replacing</param>
         /// <returns>Replaced type</returns>
-        public DSharpRuntimeTypeInfo* ReplaceType(DSharpRuntimeTypeInfo* type)
+        public readonly DSharpRuntimeTypeInfo* ReplaceType(DSharpRuntimeTypeInfo* type)
         {
             if (_executor->GenericParameters.TryGetValue((DSharpMetadataToken*)type, out var result))
             {
@@ -297,7 +305,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor
         /// </summary>
         /// <param name="method">Method for replacing</param>
         /// <returns>Replaced method</returns>
-        public DSharpRuntimeMethodInfo* ReplaceMethod(DSharpRuntimeMethodInfo* method)
+        public readonly DSharpRuntimeMethodInfo* ReplaceMethod(DSharpRuntimeMethodInfo* method)
         {
             if (_executor->GenericParameters.TryGetValue((DSharpMetadataToken*)method, out var result))
             {
@@ -312,7 +320,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor
         /// </summary>
         /// <param name="property">Property for replacing</param>
         /// <returns>Replaced property</returns>
-        public DSharpRuntimePropertyInfo* ReplaceProperty(DSharpRuntimePropertyInfo* property)
+        public readonly DSharpRuntimePropertyInfo* ReplaceProperty(DSharpRuntimePropertyInfo* property)
         {
             if (_executor->GenericParameters.TryGetValue((DSharpMetadataToken*)property, out var result))
             {
@@ -327,7 +335,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor
         /// </summary>
         /// <param name="memberToken">Member token for replacing</param>
         /// <returns>Replaced member</returns>
-        public DSharpMetadataToken* ReplaceMember(DSharpMetadataToken* memberToken)
+        public readonly DSharpMetadataToken* ReplaceMember(DSharpMetadataToken* memberToken)
         {
             if (_executor->GenericParameters.TryGetValue(memberToken, out var result))
             {

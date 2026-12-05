@@ -37,19 +37,20 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Bytecode
         /// </summary>
         /// <param name="memoryManager">Memory manager for allocating memory for bytecode</param>
         /// <param name="typesProvider">Types provider for getting runtime type information</param>
-        /// <param name="bytecode">Raw bytecode data</param>
         /// <returns>Runtime bytecode</returns>
-        public static DSharpRuntimeBytecode* Parse(DSharpVmMemoryManager memoryManager, DSharpRuntimeInformationProvider typesProvider, UnmanagedArray<byte> bytecode)
+        public static DSharpRuntimeBytecode* Parse(DSharpVmMemoryManager memoryManager, DSharpRuntimeInformationProvider typesProvider, IDSharpMethodInfo methodInfo, DSharpRuntimeMethodInfo* runtimeMethodInfo)
         {
+            UnmanagedArray<byte> bytecode = runtimeMethodInfo->Bytecode;
             UnmanagedStream stream = bytecode.ToStream();
             int variablesCount = stream.Read<int>();
             Span<DSharpRuntimeParameterInfo> variables = stackalloc DSharpRuntimeParameterInfo[variablesCount];
             int parametersCount = 0;
             var streamPointer = &stream;
+            DSharpInstructionArgumentsParseArgs variableParseArgs = new(streamPointer, default, runtimeMethodInfo, methodInfo);
 
             for (int i = 0; i < variablesCount; i++)
             {
-                variables[i] = DSharpRuntimeParameterInfo.Read(typesProvider, streamPointer);
+                variables[i] = DSharpRuntimeParameterInfo.Read(typesProvider, variableParseArgs);
             }
 
             int instructionsCount = stream.Read<int>();
@@ -83,7 +84,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Bytecode
 
             for (int i = 0; i < instructionsCount; i++)
             {
-                var instruction = DSharpRuntimeInstruction.Create(typesProvider, ref builder, streamPointer);
+                var instruction = DSharpRuntimeInstruction.Create(typesProvider, methodInfo, runtimeMethodInfo, ref builder, streamPointer);
                 runtimeBytecode->Instructions[i] = instruction;
 
                 if (instruction.Operation == DSharpBytecodeOperation.RegisterFinally)

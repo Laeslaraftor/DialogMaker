@@ -34,19 +34,19 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Bytecode.Instructions
 
             return 2;
         }
-        public override void ReadArguments(DSharpRuntimeInformationProvider typesProvider, UnmanagedStream* stream, UnmanagedArray<nint> arguments)
+        public override void ReadArguments(DSharpRuntimeInformationProvider typesProvider, in DSharpInstructionArgumentsParseArgs args)
         {
-            var member = stream->Read<DSharpGetAddressMember>();
-            arguments[0] = (int)member;
+            var member = args.Stream->Read<DSharpGetAddressMember>();
+            args.Arguments[0] = (int)member;
 
             if (member == DSharpGetAddressMember.Variable)
             {
-                arguments[1] = stream->Read<int>();
+                args.Arguments[1] = args.Stream->Read<int>();
             }
             else if (member == DSharpGetAddressMember.Field)
             {
-                var fieldToken = stream->Read<DSharpMetadataToken>();
-                arguments[1] = (nint)typesProvider.GetField(fieldToken);
+                var fieldToken = args.Stream->Read<DSharpMetadataToken>();
+                args.Arguments[1] = (nint)typesProvider.GetField(args.Assembly, fieldToken);
             }
         }
 

@@ -9,9 +9,9 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Bytecode.Instructions
     {
         #region Controls
 
-        protected override unsafe DSharpRuntimeFieldInfo* GetRuntimeInformation(DSharpRuntimeInformationProvider typesProvider, DSharpMetadataToken metadataToken)
+        protected override unsafe DSharpRuntimeFieldInfo* GetRuntimeInformation(DSharpRuntimeInformationProvider typesProvider, in DSharpInstructionArgumentsParseArgs args, DSharpMetadataToken metadataToken)
         {
-            return typesProvider.GetField(metadataToken);
+            return typesProvider.GetField(args.Assembly, metadataToken);
         }
 
         #endregion

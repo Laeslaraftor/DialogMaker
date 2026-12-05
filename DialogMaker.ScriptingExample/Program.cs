@@ -50,10 +50,7 @@ try
         await Task.Delay(50);
     }
 
-    if (thread.LastException != null)
-    {
-        throw thread.LastException;
-    }
+    thread.LastException?.Throw();
 }
 catch (DSharpException exception)
 {

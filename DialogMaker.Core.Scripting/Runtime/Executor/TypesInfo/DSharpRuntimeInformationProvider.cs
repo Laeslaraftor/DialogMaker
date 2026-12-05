@@ -1,4 +1,6 @@
 ﻿using DialogMaker.Core.Scripting.Runtime.Executor.Bytecode;
+using System.ComponentModel;
+using System.Reflection;
 using System.Runtime.CompilerServices;
 
 namespace DialogMaker.Core.Scripting.Runtime.Executor.TypesInfo
@@ -239,11 +241,8 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.TypesInfo
             }
         }
 
-        // DSharpRuntimeTypeInfo**
-        private readonly Dictionary<DSharpMetadataToken, Pointer<Pointer<DSharpRuntimeTypeInfo>>> _types = [];
-        private readonly Dictionary<DSharpMetadataToken, Pointer<DSharpRuntimeMethodInfo>> _methods = [];
-        private readonly Dictionary<DSharpMetadataToken, Pointer<DSharpRuntimePropertyInfo>> _properties = [];
-        private readonly Dictionary<DSharpMetadataToken, Pointer<DSharpRuntimeFieldInfo>> _fields = [];
+        private readonly Dictionary<IDSharpAssembly, CachedRuntimeInformation> _cachedInformation = [];
+        private readonly Dictionary<nint, IDSharpMemberInfo> _runtimeInformationMembers = [];
         private readonly DSharpVmMemoryManager _memoryManager = memoryManager;
         private readonly DSharpRuntimeTypeInfo*[] _literalTypes = new DSharpRuntimeTypeInfo*[DSharpLiteralTypeHelper.Values.Length];
 
@@ -296,33 +295,34 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.TypesInfo
         /// <exception cref="ObjectDisposedException"></exception>
         public DSharpRuntimeTypeInfo* GetRuntimeInfo(IDSharpType type)
         {
-            if (IsDisposed)
-            {
-                throw new ObjectDisposedException(nameof(DSharpRuntimeInformationProvider));
-            }
-            if (!_types.TryGetValue(type.MetadataToken, out var typeReference))
+            ObjectDisposedException.ThrowIf(IsDisposed, this);
+
+            if (!TryGetType(type, out var typeReference))
             {
                 var pointer = (DSharpRuntimeTypeInfo**)_memoryManager.Allocate(DSharpMemoryBlockType.TypeInformation, sizeof(nint));
-                typeReference = pointer;
-                _types.Add(type.MetadataToken, typeReference);
+                AddType(type, pointer);
 
-                var info = CreateTypeInfo(type, pointer);
-                *pointer = info;
+                typeReference = CreateTypeInfo(type, pointer);
+                *pointer = typeReference;
 
-                Initialize(info);
+                _runtimeInformationMembers.Add((nint)typeReference, type);
+
+                Initialize(typeReference);
             }
 
-            return *typeReference.AsPointer();
+            return typeReference;
         }
         /// <summary>
         /// Get runtime information about specified type
         /// </summary>
+        /// <param name="assembly">Assembly that contains reference to which points provided metadata token</param>
         /// <param name="metadataToken">Metadata token of type for getting runtime information</param>
         /// <returns>Runtime information about specified type</returns>
         /// <exception cref="ObjectDisposedException"></exception>
-        public DSharpRuntimeTypeInfo* GetRuntimeInfo(DSharpMetadataToken metadataToken)
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public DSharpRuntimeTypeInfo* GetRuntimeInfo(IDSharpAssembly assembly, DSharpMetadataToken metadataToken)
         {
-            var member = Assembly.GetType(metadataToken);
+            var member = assembly.GetType(metadataToken);
 
             if (member is not IDSharpType type)
             {
@@ -337,6 +337,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.TypesInfo
         /// <param name="buildInTypeInfo">Information about build-in type</param>
         /// <returns>Runtime information about specified type</returns>
         /// <exception cref="ObjectDisposedException"></exception>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public DSharpRuntimeTypeInfo* GetRuntimeInfo(DSharpBuildInTypeInfo buildInTypeInfo)
         {
             var type = Assembly.GetType(buildInTypeInfo);
@@ -345,83 +346,176 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.TypesInfo
         /// <summary>
         /// Get runtime bytecode for specified method
         /// </summary>
-        /// <param name="methodInfo">Method for finding and parsing bytecode</param>
+        /// <param name="runtimeMethodInfo">Method for finding and parsing bytecode</param>
         /// <returns>Runtime bytecode</returns>
         /// <exception cref="InvalidOperationException">Unable to get bytecode for extern method</exception>
-        public DSharpRuntimeBytecode* GetRuntimeBytecode(DSharpRuntimeMethodInfo* methodInfo)
+        public DSharpRuntimeBytecode* GetRuntimeBytecode(DSharpRuntimeMethodInfo* runtimeMethodInfo)
         {
-            if (methodInfo->ParsedBytecode != null)
+            if (runtimeMethodInfo->ParsedBytecode != null)
             {
-                return methodInfo->ParsedBytecode;
+                return runtimeMethodInfo->ParsedBytecode;
             }
-            if (methodInfo->IsExtern)
+            if (runtimeMethodInfo->IsExtern)
             {
                 throw new InvalidOperationException("Unable to get bytecode for extern method");
             }
 
-            //if (Assembly.GetType(methodInfo->MetadataToken) is DSharpMethodBuilder m)
-            //{
-            //    var b = m.GetBytecodeBuilder();
-            //    Console.WriteLine($"Parsing method bytecode \"{m}\":");
-            //    Console.WriteLine(b.ToString());
-            //    Console.WriteLine();
-            //}
+            var methodInfo = (IDSharpMethodInfo)_runtimeInformationMembers[(nint)runtimeMethodInfo];
+            runtimeMethodInfo->ParsedBytecode = DSharpRuntimeBytecode.Parse(_memoryManager, this, methodInfo, runtimeMethodInfo);
 
-            methodInfo->ParsedBytecode = DSharpRuntimeBytecode.Parse(_memoryManager, this, methodInfo->Bytecode);
-
-            return methodInfo->ParsedBytecode;
+            return runtimeMethodInfo->ParsedBytecode;
         }
-        public DSharpRuntimeMethodInfo* GetMethod(DSharpMetadataToken metadataToken)
+        /// <summary>
+        /// Get runtime information about provided method
+        /// </summary>
+        /// <param name="methodInfo">Method for which need to get runtime information</param>
+        /// <returns>Runtime information about provided method</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public DSharpRuntimeMethodInfo* GetMethod(IDSharpMethodInfo methodInfo)
         {
-            var result = GetMember(metadataToken, _methods, t => t.AsPointer()->Methods, false);
+            var cachedInfo = GetCachedRuntimeInfo(methodInfo.Assembly);
+            var result = GetMember(methodInfo, cachedInfo.Methods, static t => t.AsPointer()->Methods, false);
 
             if (result == null)
             {
-                result = GetMember(metadataToken, _methods, t => t.AsPointer()->Constructors);
+                result = GetMember(methodInfo, cachedInfo.Methods, t => t.AsPointer()->Constructors);
             }
 
             return result;
         }
-        public DSharpRuntimePropertyInfo* GetProperty(DSharpMetadataToken metadataToken)
+        /// <summary>
+        /// Get runtime information about method in provided assembly with specified metadata token
+        /// </summary>
+        /// <param name="assembly">Assembly that contains required method</param>
+        /// <param name="metadataToken">Metadata token for searching required method</param>
+        /// <returns>Runtime information about provided method</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public DSharpRuntimeMethodInfo* GetMethod(IDSharpAssembly assembly, DSharpMetadataToken metadataToken)
         {
-            return GetMember(metadataToken, _properties, t => t.AsPointer()->Properties);
+            return GetMethod(assembly.GetMember<IDSharpMethodInfo>(metadataToken));
         }
-        public DSharpRuntimeFieldInfo* GetField(DSharpMetadataToken metadataToken)
+        /// <summary>
+        /// Get runtime information about provided property
+        /// </summary>
+        /// <param name="propertyInfo">Property for which need to get runtime information</param>
+        /// <returns>Runtime information about provided property</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public DSharpRuntimePropertyInfo* GetProperty(IDSharpPropertyInfo propertyInfo)
         {
-            return GetMember(metadataToken, _fields, t => t.AsPointer()->Fields);
+            var cachedInfo = GetCachedRuntimeInfo(propertyInfo.Assembly);
+            return GetMember(propertyInfo, cachedInfo.Properties, static t => t.AsPointer()->Properties);
         }
-        public DSharpMetadataToken* GetMember(DSharpMetadataToken metadataToken)
+        /// <summary>
+        /// Get runtime information about provided property
+        /// </summary>
+        /// <param name="assembly">Assembly that contains required property</param>
+        /// <param name="metadataToken">Metadata token for searching required property</param>
+        /// <returns>Runtime information about provided property</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public DSharpRuntimePropertyInfo* GetProperty(IDSharpAssembly assembly, DSharpMetadataToken metadataToken)
         {
-            if (metadataToken.Type == DSharpMetadataTokenType.TypeDefinition)
+            return GetProperty(assembly.GetMember<IDSharpPropertyInfo>(metadataToken));
+        }
+        /// <summary>
+        /// Get runtime information about provided field
+        /// </summary>
+        /// <param name="fieldInfo">Field for which need to get runtime information</param>
+        /// <returns>Runtime information about provided field</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public DSharpRuntimeFieldInfo* GetField(IDSharpFieldInfo fieldInfo)
+        {
+            var cachedInfo = GetCachedRuntimeInfo(fieldInfo.Assembly);
+            return GetMember(fieldInfo, cachedInfo.Fields, static t => t.AsPointer()->Fields);
+        }
+        /// <summary>
+        /// Get runtime information about provided field
+        /// </summary>
+        /// <param name="assembly">Assembly that contains required field</param>
+        /// <param name="metadataToken">Metadata token for searching required field</param>
+        /// <returns>Runtime information about provided field</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public DSharpRuntimeFieldInfo* GetField(IDSharpAssembly assembly, DSharpMetadataToken metadataToken)
+        {
+            return GetField(assembly.GetMember<IDSharpFieldInfo>(metadataToken));
+        }
+        /// <summary>
+        /// Get runtime information for provided member.
+        /// Runtime information available for types, fields, properties and methods
+        /// </summary>
+        /// <param name="memberInfo">Member for which need to get runtime information</param>
+        /// <returns>Runtime information about provided member</returns>
+        /// <exception cref="ArgumentException">Member not supports runtime information</exception>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public DSharpMetadataToken* GetMember(IDSharpMemberInfo memberInfo)
+        {
+            return memberInfo.MetadataToken.Type switch
             {
-                return (DSharpMetadataToken*)GetRuntimeInfo(metadataToken);
-            }
-            else if (metadataToken.Type == DSharpMetadataTokenType.Method)
+                DSharpMetadataTokenType.TypeDefinition => (DSharpMetadataToken*)GetRuntimeInfo((IDSharpType)memberInfo),
+                DSharpMetadataTokenType.Field => (DSharpMetadataToken*)GetField((IDSharpFieldInfo)memberInfo),
+                DSharpMetadataTokenType.Method => (DSharpMetadataToken*)GetMethod((IDSharpMethodInfo)memberInfo),
+                DSharpMetadataTokenType.Property => (DSharpMetadataToken*)GetProperty((IDSharpPropertyInfo)memberInfo),
+                DSharpMetadataTokenType.Indexer => (DSharpMetadataToken*)GetProperty((IDSharpPropertyInfo)memberInfo),
+                _ => throw new ArgumentException($"Member \"{memberInfo}\" not supports runtime information", nameof(memberInfo))
+            };
+        }
+        /// <summary>
+        /// Get runtime information for provided member.
+        /// Runtime information available for types, fields, properties and methods
+        /// </summary>
+        /// <param name="assembly">Assembly that contains required member</param>
+        /// <param name="metadataToken">Metadata token for searching required member</param>
+        /// <returns>Runtime information about provided member</returns>
+        /// <exception cref="ArgumentException">Member not supports runtime information</exception>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public DSharpMetadataToken* GetMember(IDSharpAssembly assembly, DSharpMetadataToken metadataToken)
+        {
+            return GetMember(assembly.GetType(metadataToken));
+        }
+        /// <summary>
+        /// Get member by runtime information about it
+        /// </summary>
+        /// <param name="runtimeInformation">Runtime information about member</param>
+        /// <returns>Member for which purposed provided runtime information</returns>
+        /// <exception cref="ArgumentException">Unable to find member for runtime information</exception>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public IDSharpMemberInfo GetManagedMember(void* runtimeInformation)
+        {
+            if (_runtimeInformationMembers.TryGetValue((nint)runtimeInformation, out var memberInfo))
             {
-                return (DSharpMetadataToken*)GetMethod(metadataToken);
-            }
-            else if (metadataToken.Type == DSharpMetadataTokenType.Property ||
-                     metadataToken.Type == DSharpMetadataTokenType.Indexer)
-            {
-                return (DSharpMetadataToken*)GetProperty(metadataToken);
-            }
-            else if (metadataToken.Type == DSharpMetadataTokenType.Field)
-            {
-                return (DSharpMetadataToken*)GetField(metadataToken);
+                return memberInfo;
             }
 
-            throw new ArgumentException($"Invalid metadata token: {metadataToken}");
+            throw new ArgumentException("Unable to find member for runtime information", nameof(runtimeInformation));
+        }
+        /// <summary>
+        /// Get member by runtime information about it
+        /// </summary>
+        /// <param name="runtimeInformation">Runtime information about member</param>
+        /// <returns>Member for which purposed provided runtime information</returns>
+        /// <exception cref="ArgumentException">Member not match to required type</exception>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public T GetManagedMember<T>(void* runtimeInformation)
+            where T : IDSharpMemberInfo
+        {
+            var memberInfo = GetManagedMember(runtimeInformation);
+
+            if (memberInfo is T typedMember)
+            {
+                return typedMember;
+            }
+
+            throw new ArgumentException($"Member \"{memberInfo}\" not match to required type", nameof(runtimeInformation));
         }
 
-        private T* GetMember<T>(DSharpMetadataToken metadataToken, Dictionary<DSharpMetadataToken, Pointer<T>> members, Func<Pointer<DSharpRuntimeTypeInfo>, UnmanagedArray<T>> membersSelector, bool throwOnNotFound = true)
+        private T* GetMember<T>(IDSharpMemberInfo member, Dictionary<DSharpMetadataToken, Pointer<T>> members, Func<Pointer<DSharpRuntimeTypeInfo>, UnmanagedArray<T>> membersSelector, bool throwOnNotFound = true)
             where T : unmanaged
         {
+            var metadataToken = member.MetadataToken;
+
             if (members.TryGetValue(metadataToken, out var memberPointer))
             {
                 return memberPointer;
             }
-
-            var member = Assembly.GetType(metadataToken);
 
             if (member is IDSharpType typeMember)
             {
@@ -678,11 +772,11 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.TypesInfo
 
                 for (int m = 0; m < implementations.Length; m++)
                 {
-                    implementedProperties[m] = GetProperty(implementations[m].MetadataToken);
+                    implementedProperties[m] = GetProperty(implementations[m]);
                 }
                 if (property.OverrideProperty != null)
                 {
-                    propertyInfo->Overrides = GetProperty(property.OverrideProperty.MetadataToken);
+                    propertyInfo->Overrides = GetProperty(property.OverrideProperty);
                 }
             }
             for (int i = 0; i < methods.Count; i++)
@@ -698,7 +792,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.TypesInfo
 
                 if (method.OverrideMethod != null)
                 {
-                    methodInfo->Overrides = GetMethod(method.OverrideMethod.MetadataToken);
+                    methodInfo->Overrides = GetMethod(method.OverrideMethod);
                 }
             }
             for (int i = 0; i < constructors.Length; i++)
@@ -713,11 +807,11 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.TypesInfo
 
             foreach (var pair in overridenMethods)
             {
-                info->OverridenMethods.Add(GetMethod(pair.Key.MetadataToken), GetMethod(pair.Value.MetadataToken), true);
+                info->OverridenMethods.Add(GetMethod(pair.Key), GetMethod(pair.Value), true);
             }
             foreach (var pair in overridenProperties)
             {
-                info->OverridenProperties.Add(GetProperty(pair.Key.MetadataToken), GetProperty(pair.Value.MetadataToken), true);
+                info->OverridenProperties.Add(GetProperty(pair.Key), GetProperty(pair.Value), true);
             }
 
             return info;
@@ -764,7 +858,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.TypesInfo
                 type->Finalizer = info;
             }
 
-            _methods.Add(method.MetadataToken, info);
+            AddMethod(method, info);
         }
         private void CreatePropertyInfo(DSharpRuntimeTypeInfo* type, IDSharpPropertyInfo property, DSharpRuntimePropertyInfo* info, ref MemoryBuilder builder)
         {
@@ -788,7 +882,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.TypesInfo
                 info->SetterParametersCount = (uint)property.Setter.GetParameters().Length;
             }
 
-            _properties.Add(property.MetadataToken, info);
+            AddProperty(property, info);
         }
         private void CreateFieldInfo(DSharpRuntimeTypeInfo* type, IDSharpFieldInfo field, DSharpRuntimeFieldInfo* info, ref MemoryBuilder builder)
         {
@@ -799,7 +893,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.TypesInfo
             info->DeclaringType = type;
             info->FieldType = GetRuntimeInfo(field.FieldType);
 
-            _fields.Add(field.MetadataToken, info);
+            AddField(field, info);
         }
 
         private void Initialize(DSharpRuntimeTypeInfo* type)
@@ -813,16 +907,10 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.TypesInfo
                 throw new InvalidOperationException($"Unable to initialize \"{type->ToString()}\" because virtual machine not provided");
             }
 
-            void WaitThread(DSharpThread thread)
+            static void WaitThread(DSharpThread thread)
             {
-                while (thread.IsExecuting)
-                {
-                    Thread.Sleep(50);
-                }
-                if (thread.LastException != null)
-                {
-                    throw thread.LastException;
-                }
+                thread.Wait();
+                thread.LastException?.Throw();
             }
 
             var vm = Vm;
@@ -875,6 +963,49 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.TypesInfo
             return result;
         }
 
+        private void AddType(IDSharpType type, DSharpRuntimeTypeInfo** runtimeTypeInfo)
+        {
+            GetCachedRuntimeInfo(type.Assembly).Types.Add(type.MetadataToken, runtimeTypeInfo);
+        }
+        private bool TryGetType(IDSharpType type, out DSharpRuntimeTypeInfo* result)
+        {
+            if (_cachedInformation.TryGetValue(type.Assembly, out var cachedInfo) &&
+                cachedInfo.Types.TryGetValue(type.MetadataToken, out var pointer))
+            {
+                result = *pointer.AsPointer();
+                return true;
+            }
+
+            result = null;
+            return false;
+        }
+        private void AddMethod(IDSharpMethodInfo methodInfo, DSharpRuntimeMethodInfo* runtimeMethodInfo)
+        {
+            GetCachedRuntimeInfo(methodInfo.Assembly).Methods.Add(methodInfo.MetadataToken, runtimeMethodInfo);
+            _runtimeInformationMembers.Add((nint)runtimeMethodInfo, methodInfo);
+        }
+        private void AddField(IDSharpFieldInfo fieldInfo, DSharpRuntimeFieldInfo* runtimeFieldInfo)
+        {
+            GetCachedRuntimeInfo(fieldInfo.Assembly).Fields.Add(fieldInfo.MetadataToken, runtimeFieldInfo);
+            _runtimeInformationMembers.Add((nint)runtimeFieldInfo, fieldInfo);
+        }
+        private void AddProperty(IDSharpPropertyInfo propertyInfo, DSharpRuntimePropertyInfo* runtimePropertyInfo)
+        {
+            GetCachedRuntimeInfo(propertyInfo.Assembly).Properties.Add(propertyInfo.MetadataToken, runtimePropertyInfo);
+            _runtimeInformationMembers.Add((nint)runtimePropertyInfo, propertyInfo);
+        }
+
+        private CachedRuntimeInformation GetCachedRuntimeInfo(IDSharpAssembly assembly)
+        {
+            if (!_cachedInformation.TryGetValue(assembly, out var cachedInfo))
+            {
+                cachedInfo = new(_memoryManager, assembly);
+                _cachedInformation.Add(assembly, cachedInfo);
+            }
+
+            return cachedInfo;
+        }
+
         #endregion
 
         #region Disposing
@@ -883,31 +1014,59 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.TypesInfo
         {
             base.Dispose(isDisposing);
 
-            if (!_memoryManager.IsDisposed)
+            foreach (var cachedInfo in _cachedInformation.Values)
             {
-                foreach (var typeReference in _types.Values)
-                {
-                    var typeInfo = (DSharpRuntimeTypeInfo*)*typeReference.AsPointer();
-
-                    for (int i = 0; i < typeInfo->Methods.Length; i++)
-                    {
-                        var method = typeInfo->Methods[i];
-
-                        if (method.ParsedBytecode != null)
-                        {
-                            _memoryManager.Free(method.ParsedBytecode);
-                        }
-                    }
-
-                    _memoryManager.Free(typeInfo);
-                    _memoryManager.Free(typeReference);
-                }
+                cachedInfo.Dispose();
             }
 
-            _types.Clear();
-            _methods.Clear();
-            _properties.Clear();
-            _fields.Clear();
+            _cachedInformation.Clear();
+            _runtimeInformationMembers.Clear();
+        }
+
+        #endregion
+
+        #region Classes
+
+        private class CachedRuntimeInformation(DSharpVmMemoryManager memoryManager, IDSharpAssembly assembly) : DSharpDisposable
+        {
+            public readonly IDSharpAssembly Assembly = assembly;
+            public readonly Dictionary<DSharpMetadataToken, Pointer<Pointer<DSharpRuntimeTypeInfo>>> Types = [];
+            public readonly Dictionary<DSharpMetadataToken, Pointer<DSharpRuntimeMethodInfo>> Methods = [];
+            public readonly Dictionary<DSharpMetadataToken, Pointer<DSharpRuntimePropertyInfo>> Properties = [];
+            public readonly Dictionary<DSharpMetadataToken, Pointer<DSharpRuntimeFieldInfo>> Fields = [];
+
+            private readonly DSharpVmMemoryManager _memoryManager = memoryManager;
+
+            protected override void Dispose(bool disposing)
+            {
+                base.Dispose(disposing);
+
+                if (!_memoryManager.IsDisposed)
+                {
+                    foreach (var typeReference in Types.Values)
+                    {
+                        var typeInfo = (DSharpRuntimeTypeInfo*)*typeReference.AsPointer();
+
+                        for (int i = 0; i < typeInfo->Methods.Length; i++)
+                        {
+                            var method = typeInfo->Methods[i];
+
+                            if (method.ParsedBytecode != null)
+                            {
+                                _memoryManager.Free(method.ParsedBytecode);
+                            }
+                        }
+
+                        _memoryManager.Free(typeInfo);
+                        _memoryManager.Free(typeReference);
+                    }
+                }
+
+                Types.Clear();
+                Methods.Clear();
+                Properties.Clear();
+                Fields.Clear();
+            }
         }
 
         #endregion

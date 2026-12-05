@@ -54,9 +54,9 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Bytecode.Instructions
         {
             return context.ReplaceProperty(member);
         }
-        protected override DSharpRuntimePropertyInfo* GetMember(DSharpRuntimeInformationProvider typesProvider, DSharpMetadataToken metadataToken)
+        protected override DSharpRuntimePropertyInfo* GetMember(DSharpRuntimeInformationProvider typesProvider, in DSharpInstructionArgumentsParseArgs args, DSharpMetadataToken metadataToken)
         {
-            return typesProvider.GetProperty(metadataToken);
+            return typesProvider.GetProperty(args.Assembly, metadataToken);
         }
         protected override bool IsStatic(DSharpRuntimePropertyInfo* member)
         {

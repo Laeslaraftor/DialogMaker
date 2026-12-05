@@ -35,9 +35,8 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Bytecode
         /// Read arguments from stream and write it to arguments array
         /// </summary>
         /// <param name="typesProvider">Runtime types provider for finding parameter type by metadata token</param>
-        /// <param name="stream">Unmanaged stream for reading parameter information</param>
-        /// <param name="arguments">Array for writing arguments</param>
-        public abstract void ReadArguments(DSharpRuntimeInformationProvider typesProvider, UnmanagedStream* stream, UnmanagedArray<nint> arguments);
+        /// <param name="args">Arguments for reading arguments</param>
+        public abstract void ReadArguments(DSharpRuntimeInformationProvider typesProvider, in DSharpInstructionArgumentsParseArgs args);
 
 #if DEBUG
         /// <summary>

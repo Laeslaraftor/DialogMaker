@@ -5,16 +5,16 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Bytecode.Instructions
     /// <summary>
     /// Base implementation of instruction executor that have type metadata token as single argument
     /// </summary>
-    public abstract class DSharpTypeInstructionExecutor : DSharpMetadataTokenInstructionExecutor<DSharpRuntimeTypeInfo>
+    public abstract unsafe class DSharpTypeInstructionExecutor : DSharpMetadataTokenInstructionExecutor<DSharpRuntimeTypeInfo>
     {
         #region Controls
 
-        protected override unsafe DSharpRuntimeTypeInfo* GetRuntimeInformation(DSharpRuntimeInformationProvider typesProvider, DSharpMetadataToken metadataToken)
+        protected override DSharpRuntimeTypeInfo* GetRuntimeInformation(DSharpRuntimeInformationProvider typesProvider, in DSharpInstructionArgumentsParseArgs args, DSharpMetadataToken metadataToken)
         {
-            return typesProvider.GetRuntimeInfo(metadataToken);
+            return typesProvider.GetRuntimeInfo(args.Assembly, metadataToken);
         }
 
-        protected override unsafe DSharpRuntimeTypeInfo* RuntimeInformationHandler(DSharpRuntimeInstruction* instruction, ref DSharpExecutionContext context, DSharpRuntimeTypeInfo* runtimeInfo)
+        protected override DSharpRuntimeTypeInfo* RuntimeInformationHandler(DSharpRuntimeInstruction* instruction, ref DSharpExecutionContext context, DSharpRuntimeTypeInfo* runtimeInfo)
         {
             return context.ReplaceType(runtimeInfo);
         }

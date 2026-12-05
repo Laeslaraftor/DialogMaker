@@ -23,9 +23,9 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Bytecode.Instructions
         {
             return context.ReplaceMethod(member);
         }
-        protected override DSharpRuntimeMethodInfo* GetMember(DSharpRuntimeInformationProvider typesProvider, DSharpMetadataToken metadataToken)
+        protected override DSharpRuntimeMethodInfo* GetMember(DSharpRuntimeInformationProvider typesProvider, in DSharpInstructionArgumentsParseArgs args, DSharpMetadataToken metadataToken)
         {
-            return typesProvider.GetMethod(metadataToken);
+            return typesProvider.GetMethod(args.Assembly, metadataToken);
         }
 
         protected override int GetArgumentsCount(DSharpRuntimeMethodInfo* member)

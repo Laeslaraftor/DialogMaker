@@ -19,9 +19,9 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Bytecode.Instructions
         {
             context.Stack.Push(runtimeInfo);
         }
-        protected override DSharpRuntimeMethodInfo* GetRuntimeInformation(DSharpRuntimeInformationProvider typesProvider, DSharpMetadataToken metadataToken)
+        protected override DSharpRuntimeMethodInfo* GetRuntimeInformation(DSharpRuntimeInformationProvider typesProvider, in DSharpInstructionArgumentsParseArgs args, DSharpMetadataToken metadataToken)
         {
-            return typesProvider.GetMethod(metadataToken);
+            return typesProvider.GetMethod(args.Assembly, metadataToken);
         }
 
         #endregion

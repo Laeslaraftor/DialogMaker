@@ -1,4 +1,5 @@
-﻿using System.Runtime.InteropServices;
+﻿using DialogMaker.Core.Scripting.Runtime.Executor.Bytecode;
+using System.Runtime.InteropServices;
 
 namespace DialogMaker.Core.Scripting.Runtime.Executor.TypesInfo
 {
@@ -29,17 +30,17 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.TypesInfo
         /// <param name="typesProvider">Runtime types provider for finding parameter type by metadata token</param>
         /// <param name="stream">Unmanaged stream for reading parameter information</param>
         /// <returns>Runtime parameter information from stream</returns>
-        public static DSharpRuntimeParameterInfo Read(DSharpRuntimeInformationProvider typesProvider, UnmanagedStream* stream)
+        public static DSharpRuntimeParameterInfo Read(DSharpRuntimeInformationProvider typesProvider, in DSharpInstructionArgumentsParseArgs args)
         {
-            var nameLength = stream->Read<int>();
-            var name = stream->ReadArray<char>(nameLength);
-            var typeToken = stream->Read<DSharpMetadataToken>();
-            var mode = stream->Read<DSharpMethodParameterMode>();
+            var nameLength = args.Stream->Read<int>();
+            var name = args.Stream->ReadArray<char>(nameLength);
+            var typeToken = args.Stream->Read<DSharpMetadataToken>();
+            var mode = args.Stream->Read<DSharpMethodParameterMode>();
 
             return new()
             {
                 Name = name,
-                Type = typesProvider.GetRuntimeInfo(typeToken),
+                Type = typesProvider.GetRuntimeInfo(args.Assembly, typeToken),
                 Mode = mode
             };
         }

@@ -21,10 +21,10 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Bytecode.Instructions
 
             return 2;
         }
-        public override void ReadArguments(DSharpRuntimeInformationProvider typesProvider, UnmanagedStream* stream, UnmanagedArray<nint> arguments)
+        public override void ReadArguments(DSharpRuntimeInformationProvider typesProvider, in DSharpInstructionArgumentsParseArgs args)
         {
-            base.ReadArguments(typesProvider, stream, arguments);
-            arguments[1] = (nint)stream->Read<DSharpLoadTypeSizeMode>();
+            base.ReadArguments(typesProvider, args);
+            args.Arguments[1] = (nint)args.Stream->Read<DSharpLoadTypeSizeMode>();
         }
 
         protected override void Execute(DSharpRuntimeInstruction* instruction, ref DSharpExecutionContext context, DSharpRuntimeTypeInfo* runtimeInfo)

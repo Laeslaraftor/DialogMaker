@@ -6,10 +6,10 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Bytecode.Instructions
     /// <summary>
     /// Base executor for instruction that requires metadata token in arguments
     /// </summary>
-    public abstract class DSharpMetadataTokenInstructionExecutor<T> : DSharpInstructionExecutor
+    public abstract unsafe class DSharpMetadataTokenInstructionExecutor<T> : DSharpInstructionExecutor
         where T : unmanaged
     {
-        public override unsafe void Execute(DSharpRuntimeInstruction* instruction, ref DSharpExecutionContext context)
+        public override void Execute(DSharpRuntimeInstruction* instruction, ref DSharpExecutionContext context)
         {
 #if DEBUG
             if (1 > instruction->Arguments.Length)
@@ -25,15 +25,15 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Bytecode.Instructions
             Execute(instruction, ref context, runtimeInfo);
         }
 
-        public unsafe override int GetArgumentsCount(DSharpRuntimeInformationProvider typesProvider, UnmanagedStream* stream)
+        public override int GetArgumentsCount(DSharpRuntimeInformationProvider typesProvider, UnmanagedStream* stream)
         {
             stream->Read<DSharpMetadataToken>();
             return 1;
         }
-        public unsafe override void ReadArguments(DSharpRuntimeInformationProvider typesProvider, UnmanagedStream* stream, UnmanagedArray<nint> arguments)
+        public override void ReadArguments(DSharpRuntimeInformationProvider typesProvider, in DSharpInstructionArgumentsParseArgs args)
         {
-            var metadataToken = stream->Read<DSharpMetadataToken>();
-            arguments[0] = (nint)GetRuntimeInformation(typesProvider, metadataToken);
+            var metadataToken = args.Stream->Read<DSharpMetadataToken>();
+            args.Arguments[0] = (nint)GetRuntimeInformation(typesProvider, args, metadataToken);
         }
 
         /// <summary>
@@ -44,7 +44,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Bytecode.Instructions
         /// <param name="runtimeInfo">Runtime information with metadata token from instruction arguments</param>
         /// <returns>Is successfully executed</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        protected abstract unsafe void Execute(DSharpRuntimeInstruction* instruction, ref DSharpExecutionContext context, T* runtimeInfo);
+        protected abstract void Execute(DSharpRuntimeInstruction* instruction, ref DSharpExecutionContext context, T* runtimeInfo);
         /// <summary>
         /// Get runtime information with specified metadata token
         /// </summary>
@@ -52,7 +52,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Bytecode.Instructions
         /// <param name="metadataToken">Metadata token for getting runtime information</param>
         /// <returns>Runtime information with specified metadata token</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        protected abstract unsafe T* GetRuntimeInformation(DSharpRuntimeInformationProvider typesProvider, DSharpMetadataToken metadataToken);
+        protected abstract T* GetRuntimeInformation(DSharpRuntimeInformationProvider typesProvider, in DSharpInstructionArgumentsParseArgs args, DSharpMetadataToken metadataToken);
 
         /// <summary>
         /// Runtime information handler
@@ -62,14 +62,14 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Bytecode.Instructions
         /// <param name="runtimeInfo"></param>
         /// <returns>New runtime information</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        protected virtual unsafe T* RuntimeInformationHandler(DSharpRuntimeInstruction* instruction, ref DSharpExecutionContext context, T* runtimeInfo)
+        protected virtual T* RuntimeInformationHandler(DSharpRuntimeInstruction* instruction, ref DSharpExecutionContext context, T* runtimeInfo)
         {
             return runtimeInfo;
         }
 
         #region Static
 
-        internal static unsafe void CallAccessor(DSharpRuntimeInstruction instruction, ref DSharpExecutionContext context, DSharpRuntimePropertyInfo* property, DSharpPropertyAccessor accessorType, bool isInstance, bool isBase)
+        internal static void CallAccessor(DSharpRuntimeInstruction instruction, ref DSharpExecutionContext context, DSharpRuntimePropertyInfo* property, DSharpPropertyAccessor accessorType, bool isInstance, bool isBase)
         {
             property = context.ReplaceProperty(property);
             DSharpObject* instance = null;

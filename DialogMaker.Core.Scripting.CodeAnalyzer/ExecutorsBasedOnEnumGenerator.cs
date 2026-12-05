@@ -112,7 +112,7 @@ namespace DialogMaker.Core.Scripting.CodeAnalyzer
                 builder.AppendLine($"{indent2}{{");
                 builder.AppendLine($"{indent3}return 0;");
                 builder.AppendLine($"{indent2}}}");
-                builder.AppendLine($"{indent2}public override void ReadArguments(DSharpRuntimeInformationProvider typesProvider, UnmanagedStream* stream, UnmanagedArray<nint> arguments)");
+                builder.AppendLine($"{indent2}public override void ReadArguments(DSharpRuntimeInformationProvider typesProvider, in DSharpInstructionArgumentsParseArgs args)");
                 builder.AppendLine($"{indent2}{{");
                 builder.AppendLine($"{indent2}}}");
             }

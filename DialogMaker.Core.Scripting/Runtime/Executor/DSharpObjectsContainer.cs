@@ -521,7 +521,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor
             }
 
             bool isMulticore = Environment.IsMulticoreProcessor;
-            int iterationsCount = isMulticore ? MulticoreWaitIterations : WaitIterations;
+            int iterationsCount = isMulticore ? DSharpThread.MulticoreWaitIterations : DSharpThread.WaitIterations;
             AutoResetEvent? resetEvent = null;
 
             while (true)
@@ -681,13 +681,6 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor
                 _dotnetObjects.Remove(wrapper.Id);
             }
         }
-
-        #endregion
-
-        #region Constants
-
-        private const int MulticoreWaitIterations = 10;
-        private const int WaitIterations = 1;
 
         #endregion
 

@@ -3,6 +3,7 @@ using DialogMaker.Core.Scripting.Compiler.Builders;
 using DialogMaker.Core.Scripting.Runtime.Executor;
 using System.Collections.ObjectModel;
 using System.Diagnostics.CodeAnalysis;
+using System.Runtime.CompilerServices;
 
 namespace DialogMaker.Core.Scripting.Runtime
 {
@@ -1261,6 +1262,27 @@ namespace DialogMaker.Core.Scripting.Runtime
         }
         extension(IDSharpAssembly assembly)
         {
+            /// <summary>
+            /// Get D# member from assembly by metadata token
+            /// </summary>
+            /// <typeparam name="T">Required member type</typeparam>
+            /// <param name="metadataToken">Member metadata token</param>
+            /// <returns>Member that was found by token</returns>
+            /// <exception cref="DSharpException">Member not match to required type</exception>
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            public T GetMember<T>(DSharpMetadataToken metadataToken)
+                where T : IDSharpMemberInfo
+            {
+                var member = assembly.GetType(metadataToken);
+
+                if (member is T typedMember)
+                {
+                    return typedMember;
+                }
+
+                throw new DSharpException($"Member \"{member}\" not match to required type");
+            }
+
             /// <summary>
             /// Try to find type that implementing provided generic type with given types
             /// </summary>

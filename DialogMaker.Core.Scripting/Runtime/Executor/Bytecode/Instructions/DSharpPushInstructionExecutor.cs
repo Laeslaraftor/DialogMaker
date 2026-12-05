@@ -24,11 +24,11 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Bytecode.Instructions
             DSharpLiteralValue.Read(stream);
             return 1;
         }
-        public override void ReadArguments(DSharpRuntimeInformationProvider typesProvider, UnmanagedStream* stream, UnmanagedArray<nint> arguments)
+        public override void ReadArguments(DSharpRuntimeInformationProvider typesProvider, in DSharpInstructionArgumentsParseArgs args)
         {
-            arguments[0] = stream->ReadSafePointer<DSharpLiteralType>();
-            stream->Position -= sizeof(DSharpLiteralType);
-            DSharpLiteralValue.Read(stream);
+            args.Arguments[0] = args.Stream->ReadSafePointer<DSharpLiteralType>();
+            args.Stream->Position -= sizeof(DSharpLiteralType);
+            DSharpLiteralValue.Read(args.Stream);
         }
 
         #endregion

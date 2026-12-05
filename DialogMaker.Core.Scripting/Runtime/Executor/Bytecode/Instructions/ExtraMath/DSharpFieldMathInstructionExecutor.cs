@@ -14,10 +14,10 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Bytecode.Instructions
             stream->Read<bool>();
             return 2;
         }
-        public override void ReadArguments(DSharpRuntimeInformationProvider typesProvider, UnmanagedStream* stream, UnmanagedArray<nint> arguments)
+        public override void ReadArguments(DSharpRuntimeInformationProvider typesProvider, in DSharpInstructionArgumentsParseArgs args)
         {
-            arguments[0] = (nint)typesProvider.GetField(stream->Read<DSharpMetadataToken>());
-            arguments[1] = stream->Read<bool>() ? 1 : 0;
+            args.Arguments[0] = (nint)typesProvider.GetField(args.Assembly, args.Stream->Read<DSharpMetadataToken>());
+            args.Arguments[1] = args.Stream->Read<bool>() ? 1 : 0;
         }
     }
 }
