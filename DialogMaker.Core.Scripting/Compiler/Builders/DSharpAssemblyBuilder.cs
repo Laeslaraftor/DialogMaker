@@ -50,6 +50,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
         IReadOnlyCollection<IDSharpType> IDSharpAssembly.Types => Types;
         IDSharpAssemblyMembersInfoProvider IDSharpAssembly.MembersInfoProvider => this;
         IReadOnlyList<IDSharpAssembly> IDSharpAssembly.Dependencies => References;
+        IReadOnlyList<IDSharpMemberReference> IDSharpAssembly.MemberReferences => [.. ReferencesBuilder.Select(i => i.Reference)];
 
         #region Build-in types
 
@@ -787,13 +788,6 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
 
         private readonly List<DSharpFieldBuilder> _globalVariables = [];
         private readonly List<DSharpMethodBuilder> _globalFunctions = [];
-        private readonly List<DSharpTypeToken> _typeDefinitions = [];
-        private readonly List<DSharpTypeToken> _methodsDefinitions = [];
-        private readonly List<DSharpTypeToken> _fieldsDefinitions = [];
-        private readonly List<DSharpTypeToken> _propertiesDefinitions = [];
-        private readonly List<DSharpTypeToken> _indexersDefinitions = [];
-        private readonly List<DSharpTypeToken> _operatorsDefinitions = [];
-        private readonly List<DSharpTypeToken> _eventsDefinitions = [];
         private readonly Dictionary<int, DSharpCustomDelegateType> _actionTypes = [];
         private readonly Dictionary<int, DSharpCustomDelegateType> _funcTypes = [];
         private readonly Dictionary<IDSharpType, Dictionary<IDSharpMemberInfo, IDSharpMemberInfo>> _typesReplacedMembers = [];
@@ -995,6 +989,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
             newType.IsSealed = genericType.IsSealed;
             newType.Namespace = genericType.Namespace;
             newType.GenericTemplate = genericType.GenericTemplate ?? genericType;
+            newType.Attributes.AddRange(genericType.GetAttributes());
 
             if (parent != null)
             {
@@ -1002,7 +997,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
             }
 
             int i = 0;
-            var genericTypes = genericType.GenericTemplate == null ? genericType.GetGenericTypes() : genericType.GetGenericParameters();
+            var genericTypes = genericType.GenericTemplate == null ? genericType.GenericTypes : genericType.GenericParameters;
 
             try
             {
@@ -1033,11 +1028,10 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
                 {
                     var newField = newType.CreateField(field.Name);
                     newField.IsReadOnly = field.IsReadOnly;
-                    newField.IsStatic = field.IsStatic;
-                    newField.Access = field.Access;
                     newField.RawValue = field.RawValue;
                     newField.OriginalField = field;
 
+                    SetupMember(newField, field);
                     replacedMembers.Add(field, newField);
                 }
                 foreach (var property in genericType.GetProperties())
@@ -1237,10 +1231,13 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
                 newMember.Access = member.Access;
                 newMember.IsStatic = member.IsStatic;
                 newMember.IsUnsafe = member.IsUnsafe;
+
+                newMember.Attributes.AddRange(member.GetAttributes());
             }
             void SetupOperator(DSharpOperatorBuilder newOperator, IDSharpOperatorInfo @operator)
             {
-                newOperator.Access = @operator.Access;
+                SetupMember(newOperator, @operator);
+
                 newOperator.Type = @operator.Type;
                 newOperator.BinaryOperator = @operator.BinaryOperator;
                 newOperator.UnaryOperator = @operator.UnaryOperator;
@@ -1300,8 +1297,8 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
             }
             void ProcessMethod(DSharpMethodBuilder newMethod, IDSharpMethodInfo method)
             {
-                newMethod.Access = method.Access;
-                newMethod.IsStatic = method.IsStatic;
+                SetupMember(newMethod, method);
+
                 newMethod.IsAbstract = method.IsAbstract;
                 newMethod.IsVirtual = method.IsVirtual;
                 newMethod.IsExtern = method.IsExtern;
@@ -1850,6 +1847,11 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
                 DSharpMetadataTokenType.Event => _events,
                 _ => throw new ArgumentException($"Unknown member type: {type}", nameof(type))
             };
+        }
+
+        public DSharpMetadataToken CreateToken(IDSharpMemberInfo memberInfo)
+        {
+            return ReferencesBuilder.GetReference(memberInfo).ReferenceToken;
         }
 
         #endregion

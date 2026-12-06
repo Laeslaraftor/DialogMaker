@@ -43,7 +43,10 @@ namespace DialogMaker.Core.Scripting.Compiler
             {
                 foreach (var data in attributeTypeBuilder.Attributes)
                 {
-                    data.CompileRequest?.Invoke();
+                    if (data is DSharpAttributeDataBuilder dataBuilder)
+                    {
+                        dataBuilder.CompileRequest?.Invoke();
+                    }
                 }
             }
             if (node.Arguments.Count > 0)

@@ -1,0 +1,97 @@
+﻿using DialogMaker.Core.Scripting.Runtime;
+
+namespace DialogMaker.Core.Scripting.Compiler.Formatter
+{
+    internal static class DSharpDataFormatter
+    {
+        public static void WritePresetValue(IDSharpAssembly assembly, DSharpPresetValue presetValue, Stream stream)
+        {
+            if (presetValue.LiteralValue != null)
+            {
+                stream.Write(DSharpPresetValueType.LiteralValue);
+                presetValue.LiteralValue.Value.Write(stream);
+            }
+            else if (presetValue.Member != null)
+            {
+                if (presetValue.IsEnumValue)
+                {
+                    stream.Write(DSharpPresetValueType.EnumField);
+                }
+                else if (presetValue.IsMethodAsDelegate)
+                {
+                    stream.Write(DSharpPresetValueType.MethodAsDelegate);
+                }
+                else
+                {
+                    throw new ArgumentException($"Invalid preset value: {presetValue}", nameof(presetValue));
+                }
+
+                var token = assembly.CreateToken(presetValue.Member);
+                token.Write(stream);
+            }
+            else if (presetValue.CallingInfo != null)
+            {
+                stream.Write(DSharpPresetValueType.CallingInfo);
+                presetValue.CallingInfo.Write(assembly, stream);
+            }
+            else
+            {
+                throw new ArgumentException($"Invalid preset value: {presetValue}", nameof(presetValue));
+            }
+        }
+        public static DSharpPresetValue ReadPresetValue(IDSharpAssembly assembly, Stream stream)
+        {
+            var type = stream.Read<DSharpPresetValueType>();
+
+            if (type == DSharpPresetValueType.LiteralValue)
+            {
+                return new(DSharpLiteralValue.Read(stream));
+            }
+            else if (type == DSharpPresetValueType.EnumField)
+            {
+                var memberToken = DSharpMetadataToken.Read(stream);
+                return new(assembly.GetMember<IDSharpFieldInfo>(memberToken));
+            }
+            else if (type == DSharpPresetValueType.MethodAsDelegate)
+            {
+                var memberToken = DSharpMetadataToken.Read(stream);
+                return new(assembly.GetMember<IDSharpCallableMember>(memberToken), true);
+            }
+            else if (type == DSharpPresetValueType.MethodAsDelegate)
+            {
+                return new(DSharpMethodCallingInfo.Read(assembly, stream));
+            }
+
+            throw new InvalidDataException($"Invalid preset value type: {type}");
+        }
+
+        public static void WriteParameterInfo(IDSharpAssembly assembly, IDSharpParameterInfo parameter, Stream stream)
+        {
+            assembly.CreateToken(parameter.Type).Write(stream);
+            stream.Write(parameter.Mode);
+            stream.Write(parameter.DefaultValue != null);
+
+            if (parameter.DefaultValue != null)
+            {
+                WritePresetValue(assembly, parameter.DefaultValue.Value, stream);
+            }
+
+            stream.WriteString(parameter.Name);
+        }
+        public static DSharpLazyParameterInfo ReadParameterInfo(IDSharpAssembly assembly, Stream stream)
+        {
+            var typeToken = DSharpMetadataToken.Read(stream);
+            var mode = stream.Read<DSharpMethodParameterMode>();
+            DSharpPresetValue? defaultValue = null;
+
+            if (stream.Read<bool>())
+            {
+                defaultValue = ReadPresetValue(assembly, stream);
+            }
+
+            var name = stream.ReadString();
+
+            return new(assembly, name, typeToken, mode, defaultValue);
+        }
+    }
+}

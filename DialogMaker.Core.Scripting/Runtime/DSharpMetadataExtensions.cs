@@ -1,8 +1,10 @@
 ﻿using DialogMaker.Core.Scripting.Compiler;
 using DialogMaker.Core.Scripting.Compiler.Builders;
+using DialogMaker.Core.Scripting.Compiler.Formatter;
 using DialogMaker.Core.Scripting.Runtime.Executor;
 using System.Collections.ObjectModel;
 using System.Diagnostics.CodeAnalysis;
+using System.Reflection.Metadata;
 using System.Runtime.CompilerServices;
 
 namespace DialogMaker.Core.Scripting.Runtime
@@ -1338,13 +1340,37 @@ namespace DialogMaker.Core.Scripting.Runtime
 
                 return result;
             }
+
+            /// <summary>
+            /// Get all dependencies that current assembly have
+            /// </summary>
+            /// <returns>Dependency enumeration</returns>
+            public IEnumerable<IDSharpAssembly> GetAllDependencies()
+            {
+                foreach (var dependency in assembly.Dependencies)
+                {
+                    yield return dependency;
+
+                    foreach (var inner in GetAllDependencies(dependency))
+                    {
+                        yield return inner;
+                    }
+                }
+            }
         }
         extension(IDSharpCallableMember callable)
         {
             /// <summary>
             /// Is extension callable
             /// </summary>
-            public bool IsExtension => callable.ParametersCount != 0 && callable.GetParameters().FirstOrDefault()?.Mode == DSharpMethodParameterMode.This;
+            public bool IsExtension
+            {
+                get
+                {
+                    var parameter = callable.Parameters;
+                    return parameter.Count != 0 && parameter[0].Mode == DSharpMethodParameterMode.This;
+                }
+            }
             /// <summary>
             /// Is this callable has params
             /// </summary>
@@ -1352,14 +1378,14 @@ namespace DialogMaker.Core.Scripting.Runtime
             {
                 get
                 {
-                    if (callable.ParametersCount == 0)
+                    var parameters = callable.Parameters;
+
+                    if (parameters.Count == 0)
                     {
                         return false;
                     }
 
-                    var parameters = callable.GetParameters();
-
-                    return parameters.Length != 0 && parameters[^1].Mode == DSharpMethodParameterMode.Params;
+                    return parameters.Count != 0 && parameters[^1].Mode == DSharpMethodParameterMode.Params;
                 }
             }
             /// <summary>
@@ -1442,10 +1468,10 @@ namespace DialogMaker.Core.Scripting.Runtime
                     result = ReplaceType(callable.ReturnType) + result;
                 }
 
-                var parameters = callable.GetParameters();
-                var genericParameters = callable.GetGenericParameters();
+                var parameters = callable.Parameters;
+                var genericParameters = callable.GenericParameters;
 
-                if (genericParameters.Length > 0)
+                if (genericParameters.Count > 0)
                 {
                     result += '<';
                     bool isFirst = true;
@@ -1466,7 +1492,7 @@ namespace DialogMaker.Core.Scripting.Runtime
 
                 result += '(';
 
-                if (parameters.Length > 0)
+                if (parameters.Count > 0)
                 {
                     bool isFirst = true;
 
@@ -1535,6 +1561,28 @@ namespace DialogMaker.Core.Scripting.Runtime
                 result += " " + parameter.Name;
 
                 return result;
+            }
+
+            /// <summary>
+            /// Write D# parameter to stream
+            /// </summary>
+            /// <param name="assembly">Assembly for creating references to types</param>
+            /// <param name="stream">Stream for writing parameter to it</param>
+            public void Write(IDSharpAssembly assembly, Stream stream)
+            {
+                DSharpDataFormatter.WriteParameterInfo(assembly, parameter, stream);
+            }
+        }
+        extension(IDSharpAttributeData attributeData)
+        {
+            /// <summary>
+            /// Write D# attribute data to stream
+            /// </summary>
+            /// <param name="assembly">Assembly for creating references to types</param>
+            /// <param name="stream">Stream for writing attribute data to it</param>
+            public void Write(IDSharpAssembly assembly, Stream stream)
+            {
+                DSharpAttributeDataFormatter.Write(assembly, attributeData, stream);
             }
         }
         extension(IDSharpMemberInfo member)

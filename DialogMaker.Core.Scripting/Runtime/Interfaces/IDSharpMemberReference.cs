@@ -15,5 +15,10 @@
         /// </summary>
         /// <returns>Member that referenced</returns>
         public IDSharpMemberInfo Resolve();
+        /// <summary>
+        /// Write reference to stream
+        /// </summary>
+        /// <param name="stream">Stream for writing current reference</param>
+        public void Write(Stream stream);
     }
 }

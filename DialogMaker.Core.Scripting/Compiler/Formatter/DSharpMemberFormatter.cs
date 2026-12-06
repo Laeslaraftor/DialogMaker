@@ -1,0 +1,108 @@
+﻿using DialogMaker.Core.Scripting.Runtime;
+
+namespace DialogMaker.Core.Scripting.Compiler.Formatter
+{
+    internal static class DSharpMemberFormatter
+    {
+        public static void WriteAll(IDSharpAssembly assembly, IReadOnlyList<IDSharpMemberInfo> members, Stream stream)
+        {
+            stream.Write(members.Count);
+
+            if (members.Count > 0)
+            {
+                foreach (var member in members)
+                {
+                    assembly.CreateToken(member).Write(stream);
+                }
+            }
+        }
+        public static DSharpMetadataToken[] ReadAll(Stream stream)
+        {
+            var tokensCount = stream.Read<int>();
+
+            if (tokensCount == 0)
+            {
+                return [];
+            }
+
+            var tokens = new DSharpMetadataToken[tokensCount];
+
+            for (int i = 0; i < tokensCount; i++)
+            {
+                tokens[i] = DSharpMetadataToken.Read(stream);
+            }
+
+            return tokens;
+        }
+
+        public static void WriteNullableToken(IDSharpAssembly assembly, IDSharpMemberInfo? memberInfo, Stream stream)
+        {
+            stream.Write(memberInfo != null);
+
+            if (memberInfo != null)
+            {
+                assembly.CreateToken(memberInfo).Write(stream);
+            }
+        }
+        public static DSharpMetadataToken? ReadNullableToken(IDSharpAssembly assembly, Stream stream)
+        {
+            if (stream.Read<bool>())
+            {
+                return DSharpMetadataToken.Read(stream);
+            }
+
+            return null;
+        }
+
+        public static void Write(IDSharpAssembly assembly, IDSharpMemberInfo memberInfo, Stream stream)
+        {
+            stream.Write(memberInfo.MemberType);
+            stream.Write(memberInfo.Access);
+            stream.WriteString(memberInfo.Name);
+
+            DSharpMemberFlags flags = DSharpMemberFlags.None;
+
+            if (memberInfo.IsStatic)
+            {
+                flags |= DSharpMemberFlags.Static;
+            }
+            if (memberInfo.IsDeclaration)
+            {
+                flags |= DSharpMemberFlags.Declaration;
+            }
+            if (memberInfo.IsUnsafe)
+            {
+                flags |= DSharpMemberFlags.Unsafe;
+            }
+
+            stream.Write(flags);
+            stream.Write(memberInfo.Attributes.Count);
+
+            foreach (var attributeData in memberInfo.Attributes)
+            {
+                DSharpAttributeDataFormatter.Write(assembly, attributeData, stream);
+            }
+        }
+        public static DSharpMemberFormattedInfo Read(IDSharpAssembly assembly, Stream stream)
+        {
+            var memberType = stream.Read<DSharpMetadataTokenType>();
+            var access = stream.Read<DSharpAccessModifier>();
+            var name = stream.ReadString();
+            var flags = stream.Read<DSharpMemberFlags>();
+            var attributesCount = stream.Read<int>();
+            DSharpAttributeData[] attributes = [];
+
+            if (attributesCount > 0)
+            {
+                attributes = new DSharpAttributeData[attributesCount];
+
+                for (int i = 0; i < attributesCount; i++)
+                {
+                    attributes[i] = DSharpAttributeDataFormatter.Read(assembly, stream);
+                }
+            }
+
+            return new(memberType, access, name, flags, attributes);
+        }
+    }
+}

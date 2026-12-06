@@ -3,7 +3,7 @@
     /// <summary>
     /// Type of type metadata token
     /// </summary>
-    public enum DSharpMetadataTokenType : int
+    public enum DSharpMetadataTokenType : byte
     {
         /// <summary>
         /// Type definition metadata

@@ -44,7 +44,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
         /// <summary>
         /// List of member attributes
         /// </summary>
-        public List<DSharpAttributeDataBuilder> Attributes { get; } = [];
+        public List<IDSharpAttributeData> Attributes { get; } = [];
         /// <summary>
         /// Static flag. This flag means that member can be accessed without object instance
         /// </summary>
@@ -65,7 +65,10 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
         {
             foreach (var attribute in Attributes)
             {
-                attribute.Update();
+                if (attribute is DSharpAttributeDataBuilder attributeBuilder)
+                {
+                    attributeBuilder.Update();
+                }
             }
         }
 

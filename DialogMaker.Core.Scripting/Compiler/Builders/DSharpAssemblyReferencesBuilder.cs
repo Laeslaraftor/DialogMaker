@@ -1,5 +1,7 @@
 ﻿using DialogMaker.Core.Scripting.Compiler.Builders.References;
 using DialogMaker.Core.Scripting.Runtime;
+using System.Collections;
+using static DialogMaker.Core.Scripting.Compiler.Builders.DSharpAssemblyReferencesBuilder;
 
 /*
 
@@ -20,12 +22,13 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
     /// Member references inside assembly builder
     /// </summary>
     /// <param name="owner">Assembly that should owns references</param>
-    public sealed class DSharpAssemblyReferencesBuilder(IDSharpAssembly owner)
+    public sealed class DSharpAssemblyReferencesBuilder(IDSharpAssembly owner) : IReadOnlyCollection<ReferenceInfo>
     {
         /// <summary>
         /// Assembly that owns references
         /// </summary>
         public IDSharpAssembly Owner { get; } = owner;
+        public int Count => _memberReferences.Count;
 
         private readonly Dictionary<IDSharpMemberInfo, ReferenceInfo> _memberReferences = [];
 
@@ -180,6 +183,16 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
             }
 
             return new(reference, new(this, reference));
+        }
+
+        #endregion
+
+        #region Enumerable
+
+        public IEnumerator<ReferenceInfo> GetEnumerator() => _memberReferences.Values.GetEnumerator();
+        IEnumerator IEnumerable.GetEnumerator()
+        {
+            return GetEnumerator();
         }
 
         #endregion

@@ -27,6 +27,10 @@ namespace DialogMaker.Core.Scripting.Runtime
         /// Information about members that contains in current assembly provider
         /// </summary>
         public IDSharpAssemblyMembersInfoProvider MembersInfoProvider { get; }
+        /// <summary>
+        /// List of references to member. Metadata tokens points to current list
+        /// </summary>
+        public IReadOnlyList<IDSharpMemberReference> MemberReferences { get; }
 
         /// <summary>
         /// Get assembly global variables
@@ -60,5 +64,12 @@ namespace DialogMaker.Core.Scripting.Runtime
         /// <param name="result">Type with equals full name</param>
         /// <returns>Is type was successfully found</returns>
         public bool TryGetType(string fullName, [NotNullWhen(true)] out IDSharpType? result);
+
+        /// <summary>
+        /// Create token for D# member
+        /// </summary>
+        /// <param name="memberInfo">D# member for referencing to it through token</param>
+        /// <returns>Token that points to reference to provided member</returns>
+        public DSharpMetadataToken CreateToken(IDSharpMemberInfo memberInfo);
     }
 }

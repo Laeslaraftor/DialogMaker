@@ -1,6 +1,7 @@
 ﻿using DialogMaker.Core.Scripting.Compiler;
 using DialogMaker.Core.Scripting.Compiler.Ast;
 using DialogMaker.Core.Scripting.Compiler.Builders;
+using DialogMaker.Core.Scripting.Compiler.Formatter;
 
 namespace DialogMaker.Core.Scripting.Runtime
 {
@@ -89,6 +90,27 @@ namespace DialogMaker.Core.Scripting.Runtime
             }
 
             throw new DSharpException("Unable to get return type");
+        }
+
+        /// <summary>
+        /// Write current preset value to provided stream
+        /// </summary>
+        /// <param name="assembly">Assembly for creating references to types</param>
+        /// <param name="stream">Stream for writing preset value to it</param>
+        public readonly void Write(IDSharpAssembly assembly, Stream stream)
+        {
+            DSharpDataFormatter.WritePresetValue(assembly, this, stream);
+        }
+
+        /// <summary>
+        /// Read preset value from provided stream
+        /// </summary>
+        /// <param name="assembly">Assembly for resolving types</param>
+        /// <param name="stream">Stream from which preset value will be read</param>
+        /// <returns>Preset value from stream</returns>
+        public static DSharpPresetValue Read(IDSharpAssembly assembly, Stream stream)
+        {
+            return DSharpDataFormatter.ReadPresetValue(assembly, stream);
         }
     }
 }

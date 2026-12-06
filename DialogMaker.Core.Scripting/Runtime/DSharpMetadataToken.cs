@@ -6,7 +6,7 @@ namespace DialogMaker.Core.Scripting.Runtime
     /// Metadata token of D# type
     /// </summary>
     /// <param name="index">Metadata token value</param>
-    [StructLayout(LayoutKind.Sequential)]
+    [StructLayout(LayoutKind.Explicit)]
     public readonly struct DSharpMetadataToken(DSharpMetadataTokenType type, int index) : IEquatable<DSharpMetadataToken>
     {
         /// <summary>
@@ -18,7 +18,9 @@ namespace DialogMaker.Core.Scripting.Runtime
         /// </summary>
         public int Index => _index;
 
+        [FieldOffset(0)]
         private readonly DSharpMetadataTokenType _type = type;
+        [FieldOffset(4)]
         private readonly int _index = index;
 
         #region Controls

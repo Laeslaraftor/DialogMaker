@@ -10,7 +10,7 @@ namespace DialogMaker.Core.Scripting.Compiler
     public class DSharpMethodCallingInfo(IDSharpCallableMember callable, IList<IDSharpType> parameters, IDictionary<IDSharpType, IDSharpType> genericParameters)
     {
         public DSharpMethodCallingInfo(IDSharpCallableMember callable)
-            : this(callable, [.. callable.GetParameters().Select(p => p.Type)], _emptyGenericParameters)
+            : this(callable, [.. callable.Parameters.Select(p => p.Type)], _emptyGenericParameters)
         {
         }
         public DSharpMethodCallingInfo(IDSharpCallableMember callable, DSharpMethodCallingInfo callingInfo)
@@ -32,6 +32,30 @@ namespace DialogMaker.Core.Scripting.Compiler
         public ReadOnlyDictionary<IDSharpType, IDSharpType> GenericParameters { get; } = new(genericParameters);
 
         #region Controls
+
+        /// <summary>
+        /// Write callable calling info to provided stream
+        /// </summary>
+        /// <param name="assembly">Assembly for creating references to types</param>
+        /// <param name="stream">Stream for writing to it</param>
+        public void Write(IDSharpAssembly assembly, Stream stream)
+        {
+            assembly.CreateToken(Callable).Write(stream);
+            stream.Write(Parameters.Count);
+
+            foreach (var parameter in Parameters)
+            {
+                assembly.CreateToken(parameter).Write(stream);
+            }
+
+            stream.Write(GenericParameters.Count);
+
+            foreach (var info in GenericParameters)
+            {
+                assembly.CreateToken(info.Key).Write(stream);
+                assembly.CreateToken(info.Value).Write(stream);
+            }
+        }
 
         /// <summary>
         /// Replace types and create new method calling information.
@@ -90,8 +114,8 @@ namespace DialogMaker.Core.Scripting.Compiler
         /// <returns>Array of parameter types with replaced generics</returns>
         public IDSharpType[] GetCallingParameterTypes()
         {
-            IDSharpType[] parameters = new IDSharpType[Callable.ParametersCount];
-            var callableParameters = Callable.GetParameters();
+            var callableParameters = Callable.Parameters;
+            IDSharpType[] parameters = new IDSharpType[callableParameters.Count];
 
             for (int i = 0; i < parameters.Length; i++)
             {
@@ -160,6 +184,41 @@ namespace DialogMaker.Core.Scripting.Compiler
         private static readonly ReadOnlyDictionary<IDSharpType, IDSharpType> _emptyGenericParameters = new(new Dictionary<IDSharpType, IDSharpType>());
 
         /// <summary>
+        /// Read callable calling information from provided stream
+        /// </summary>
+        /// <param name="assembly">Assembly for resolving types</param>
+        /// <param name="stream">Stream from which information will be read</param>
+        /// <returns>Information about callable calling</returns>
+        public static DSharpMethodCallingInfo Read(IDSharpAssembly assembly, Stream stream)
+        {
+            var callableToken = DSharpMetadataToken.Read(stream);
+            var member = assembly.GetMember<IDSharpCallableMember>(callableToken);
+            int parametersCount = stream.Read<int>();
+            List<IDSharpType> parameterTypes = new(parametersCount);
+
+            for (int i = 0; i < parametersCount; i++)
+            {
+                var typeToken = DSharpMetadataToken.Read(stream);
+                parameterTypes[i] = assembly.GetMember<IDSharpType>(typeToken);
+            }
+
+            var genericsCount = stream.Read<int>();
+            Dictionary<IDSharpType, IDSharpType> generics = new(genericsCount);
+
+            for (int i = 0; i < genericsCount; i++)
+            {
+                var genericTypeToken = DSharpMetadataToken.Read(stream);
+                var newTypeToken = DSharpMetadataToken.Read(stream);
+                var genericType = assembly.GetMember<IDSharpType>(genericTypeToken);
+                var newType = assembly.GetMember<IDSharpType>(newTypeToken);
+
+                generics.Add(genericType, newType);
+            }
+
+            return new(member, parameterTypes, generics);
+        }
+
+        /// <summary>
         /// Create method calling information. It automatically detects generic parameter if it possible
         /// </summary>
         /// <param name="callable">Calling method</param>
@@ -170,8 +229,8 @@ namespace DialogMaker.Core.Scripting.Compiler
         /// <exception cref="InvalidOperationException">Type can not replace generic</exception>
         public static DSharpMethodCallingInfo Create(DSharpAssemblyBuilder assembly, IDSharpCallableMember callable, IDSharpType[] parameters, IDSharpType[]? genericParameters)
         {
-            var callableParameters = callable.GetParameters();
-            var genericTypes = callable.GetGenericParameters();
+            var callableParameters = callable.Parameters;
+            var genericTypes = callable.GenericParameters;
             Dictionary<IDSharpParameterInfo, IDSharpType> parametersType = [];
             Dictionary<IDSharpType, IDSharpType> replacedTypes = [];
 
@@ -182,12 +241,12 @@ namespace DialogMaker.Core.Scripting.Compiler
 
             if (genericParameters != null)
             {
-                if (genericParameters.Length != genericTypes.Length)
+                if (genericParameters.Length != genericTypes.Count)
                 {
-                    throw new InvalidOperationException($"Generic parameters amount not matching. Method \"{callable}\" have {genericTypes.Length} generic parameters, but got {genericParameters.Length}");
+                    throw new InvalidOperationException($"Generic parameters amount not matching. Method \"{callable}\" have {genericTypes.Count} generic parameters, but got {genericParameters.Length}");
                 }
 
-                for (int i = 0; i < genericTypes.Length; i++)
+                for (int i = 0; i < genericTypes.Count; i++)
                 {
                     var genericType = genericTypes[i];
                     var genericParameter = genericParameters[i];
@@ -208,11 +267,11 @@ namespace DialogMaker.Core.Scripting.Compiler
                     }
                 }
             }
-            else if (genericParameters == null && genericTypes.Length > 0)
+            else if (genericParameters == null && genericTypes.Count > 0)
             {
                 replacedTypes = DetectReplacedGenerics(assembly, callable, parameters, parametersType);
 
-                if (genericTypes.Length != replacedTypes.Count)
+                if (genericTypes.Count != replacedTypes.Count)
                 {
                     throw new InvalidOperationException($"Unable to automatically detect types for replacing generic types at \"{callable}\"");
                 }
@@ -230,7 +289,7 @@ namespace DialogMaker.Core.Scripting.Compiler
                 }
                 if (index >= newParameters.Length)
                 {
-                    for (int p = index; p < callableParameters.Length; p++)
+                    for (int p = index; p < callableParameters.Count; p++)
                     {
                         var callableParameter = callableParameters[p];
 
@@ -254,15 +313,15 @@ namespace DialogMaker.Core.Scripting.Compiler
 
                 if (parameterInfo.Key.Mode == DSharpMethodParameterMode.Params)
                 {
-                    var parameterTypeGenericParameters = parameterInfo.Value.GetGenericParameters();
-                    var parameterGenericParameters = parameter?.GetGenericParameters();
+                    var parameterTypeGenericParameters = parameterInfo.Value.GenericParameters;
+                    var parameterGenericParameters = parameter?.GenericParameters;
 
-                    if (parameterTypeGenericParameters.Length == 1)
+                    if (parameterTypeGenericParameters.Count == 1)
                     {
                         typeForAssignment = parameterTypeGenericParameters[0];
                     }
                     if (parameterGenericParameters != null &&
-                        parameterGenericParameters.Length == 1)
+                        parameterGenericParameters.Count == 1)
                     {
                         parameter = parameterGenericParameters[0];
                     }
@@ -289,21 +348,21 @@ namespace DialogMaker.Core.Scripting.Compiler
         public static Dictionary<IDSharpType, IDSharpType> DetectReplacedGenerics(DSharpAssemblyBuilder assembly, IDSharpCallableMember callable, IDSharpType?[] parameters, Dictionary<IDSharpParameterInfo, IDSharpType>? parameterTypes = null)
         {
             Dictionary<IDSharpType, IDSharpType> result = [];
-            var callableParameters = callable.GetParameters();
+            var callableParameters = callable.Parameters;
 
-            if (callableParameters.Length == 0)
+            if (callableParameters.Count == 0)
             {
                 return result;
             }
 
-            var callableGenerics = callable.GetGenericParameters();
+            var callableGenerics = callable.GenericParameters;
 
-            if (callableGenerics.Length == 0)
+            if (callableGenerics.Count == 0)
             {
                 return result;
             }
 
-            int minParametersLength = Math.Min(parameters.Length, callableParameters.Length);
+            int minParametersLength = Math.Min(parameters.Length, callableParameters.Count);
             int genericIndex = 0;
 
             bool TryAdd(IDSharpParameterInfo parameter, IDSharpType genericType, IDSharpType replacedType, IDSharpType newParameterType)
@@ -428,9 +487,9 @@ namespace DialogMaker.Core.Scripting.Compiler
                     else if (i == callingTypes.Length - 1 && callingParams != null)
                     {
                         var commonType = callingParams!.GetNearestCommonType();
-                        var parameterGenericParameters = callingType.GetGenericParameters();
+                        var parameterGenericParameters = callingType.GenericParameters;
 
-                        if (parameterGenericParameters.Length == 1)
+                        if (parameterGenericParameters.Count == 1)
                         {
                             var genericParameter = parameterGenericParameters[0];
 
@@ -484,14 +543,14 @@ namespace DialogMaker.Core.Scripting.Compiler
         }
         public static IDSharpType[]? GetCallingParams(IDSharpCallableMember callable, IEnumerable<IDSharpType> callingParameters)
         {
-            var callableParameters = callable.GetParameters();
+            var callableParameters = callable.Parameters;
 
-            if (callableParameters.Length == 0)
+            if (callableParameters.Count == 0)
             {
                 return null;
             }
 
-            int normalParameters = callableParameters.Length - 1;
+            int normalParameters = callableParameters.Count - 1;
             int delta = callingParameters.Count() - normalParameters;
 
             if (0 > delta)

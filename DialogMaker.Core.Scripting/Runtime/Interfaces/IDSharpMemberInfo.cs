@@ -42,14 +42,8 @@
         /// </summary>
         public bool IsUnsafe { get; }
         /// <summary>
-        /// Amount of attributes that attached to current member
+        /// List of attributes that attached to current member
         /// </summary>
-        public int AttributesCount { get; }
-
-        /// <summary>
-        /// Get array of attributes data that attached to current member
-        /// </summary>
-        /// <returns>Array of attributes data</returns>
-        public IDSharpAttributeData[] GetAttributes();
+        public IReadOnlyList<IDSharpAttributeData> Attributes { get; }
     }
 }

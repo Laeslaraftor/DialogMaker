@@ -130,11 +130,11 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
 
             foreach (var parameter in Method.Parameters)
             {
-                DSharpParameterInfo.Write(stream, parameter);
+                parameter.Write(Method.Assembly, stream);
             }
             foreach (var variable in LocalVariables)
             {
-                DSharpParameterInfo.Write(stream, variable);
+                variable.Write(Method.Assembly, stream);
             }
 
             if (Method.MethodType == DSharpMethodType.Finalizer && overrideMethod != null)
