@@ -57,7 +57,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
         public virtual bool IsUnsafe { get; set; }
 
         IDSharpAssembly IDSharpMemberInfo.Assembly => Assembly;
-        int IDSharpMemberInfo.AttributesCount => Attributes.Count;
+        IReadOnlyList<IDSharpAttributeData> IDSharpMemberInfo.Attributes => Attributes;
 
         #region Controls
 
@@ -80,8 +80,6 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
         {
             return Assembly.ReferencesBuilder.GetReference(this);
         }
-
-        public IDSharpAttributeData[] GetAttributes() => [.. Attributes];
 
         #endregion
 

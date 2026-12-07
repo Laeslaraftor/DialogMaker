@@ -1,117 +1,58 @@
 ﻿using DialogMaker.Core.Scripting.Compiler;
-using System.Collections.ObjectModel;
+using DialogMaker.Core.Scripting.Compiler.Formatter;
 
 namespace DialogMaker.Core.Scripting.Runtime
 {
-    public abstract class DSharpType : DSharpMemberInfo, IDSharpType
+    public abstract class DSharpType(IDSharpAssembly assembly, DSharpMemberFormattedInfo memberInfo)
+        : DSharpMemberInfo(assembly, memberInfo), IDSharpType
     {
-        public string? Namespace { get; }
-        public override string FullName
-        {
-            get
-            {
-                field ??= string.IsNullOrEmpty(Namespace) ? Name : $"{Namespace}.{Name}";
-                return field;
-            }
-        }
-        public ReadOnlyCollection<DSharpType> BaseTypes { get; }
-        public ReadOnlyCollection<DSharpPropertyInfo> Properties { get; }
-        public ReadOnlyCollection<DSharpFieldInfo> Fields { get; }
-        public ReadOnlyCollection<DSharpMethodInfo> Methods { get; }
-
-        public int ArrayDimensions => throw new NotImplementedException();
-
-        public DSharpObjectType ObjectType => throw new NotImplementedException();
-
-        public bool IsGeneric => throw new NotImplementedException();
-
-        public bool IsAbstract => throw new NotImplementedException();
-
-        public bool IsSealed => throw new NotImplementedException();
-
-        public IDSharpType? GenericTemplate => throw new NotImplementedException();
-
-        public IDSharpMethodInfo? Finalizer => throw new NotImplementedException();
-
-        public int Size => throw new NotImplementedException();
-
-        public DSharpGenericTypeAttributes GenericAttributes => throw new NotImplementedException();
-
-        public IDSharpMethodInfo? Initializer => throw new NotImplementedException();
-
-        public IDSharpMethodInfo? StaticInitializer => throw new NotImplementedException();
-
-        public IDSharpMethodInfo? StaticConstructor => throw new NotImplementedException();
-
-        public DSharpAttributeUsageFlags AttributeUsageFlags => throw new NotImplementedException();
-
-        public IReadOnlyList<IDSharpType> GenericTypes => throw new NotImplementedException();
-
-        public IReadOnlyList<IDSharpType> GenericParameters => throw new NotImplementedException();
+        public abstract bool IsGeneric { get; }
+        public abstract string? Namespace { get; }
+        public abstract DSharpObjectType ObjectType { get; }
+        public abstract bool IsAbstract { get; }
+        public abstract bool IsSealed { get; }
+        public abstract IDSharpMethodInfo? Finalizer { get; }
+        public abstract IDSharpMethodInfo? Initializer { get; }
+        public abstract IDSharpMethodInfo? StaticInitializer { get; }
+        public abstract IDSharpMethodInfo? StaticConstructor { get; }
+        public abstract IDSharpType? GenericTemplate { get; }
+        public abstract DSharpGenericTypeAttributes GenericAttributes { get; }
+        public abstract DSharpAttributeUsageFlags AttributeUsageFlags { get; }
+        public abstract IReadOnlyList<IDSharpType> GenericTypes { get; }
+        public abstract IReadOnlyList<IDSharpType> GenericParameters { get; }
+        public abstract IReadOnlyList<IDSharpType> BaseTypes { get; }
+        public abstract IReadOnlyList<IDSharpType> ChildrenTypes { get; }
+        public abstract IReadOnlyList<IDSharpMethodInfo> Constructors { get; }
+        public abstract IReadOnlyList<IDSharpMethodInfo> Methods { get; }
+        public abstract IReadOnlyList<IDSharpPropertyInfo> Properties { get; }
+        public abstract IReadOnlyList<IDSharpFieldInfo> Fields { get; }
+        public abstract IReadOnlyList<IDSharpEventInfo> Events { get; }
+        public abstract IReadOnlyList<IDSharpIndexerInfo> Indexers { get; }
+        public abstract IReadOnlyList<IDSharpOperatorInfo> CastOperators { get; }
+        public abstract IReadOnlyList<IDSharpOperatorInfo> Operators { get; }
 
         #region Controls
 
+        IDSharpType[] IDSharpType.GetBaseTypes() => [.. BaseTypes];
+        IDSharpType[] IDSharpType.GetChildrenTypes() => [.. ChildrenTypes];
+        IDSharpMethodInfo[] IDSharpType.GetConstructors(Predicate<IDSharpMethodInfo> predicate) => [.. Constructors.Where(c => predicate(c))];
+        IDSharpEventInfo[] IDSharpType.GetEvents(Predicate<IDSharpEventInfo> predicate) => [.. Events.Where(c => predicate(c))];
+        IDSharpFieldInfo[] IDSharpType.GetFields(Predicate<IDSharpFieldInfo> predicate) => [.. Fields.Where(c => predicate(c))];
+        IDSharpType[] IDSharpType.GetGenericParameters() => [.. GenericParameters];
+        IDSharpType[] IDSharpType.GetGenericTypes() => [.. GenericTypes];
+        IDSharpIndexerInfo[] IDSharpType.GetIndexers(Predicate<IDSharpIndexerInfo> predicate) => [.. Indexers.Where(c => predicate(c))];
+        IDSharpMethodInfo[] IDSharpType.GetMethods(Predicate<IDSharpMethodInfo> predicate) => [.. Methods.Where(c => predicate(c))];
+        IDSharpOperatorInfo[] IDSharpType.GetCastOperators() => [.. CastOperators];
+        IDSharpOperatorInfo[] IDSharpType.GetOperators() => [.. Operators];
+        IDSharpPropertyInfo[] IDSharpType.GetProperties(Predicate<IDSharpPropertyInfo> predicate) => [.. Properties.Where(c => predicate(c))];
         IDSharpType IDSharpTypeProvider.GetType(DSharpCompilerContext context, params object?[] parameters)
         {
             return this;
         }
 
-        public IDSharpMethodInfo[] GetMethods() => [.. Methods];
-        public IDSharpMethodInfo[] GetMethods(Predicate<IDSharpMethodInfo> predicate) => [.. Methods.Where(m => predicate(m))];
-        public IDSharpPropertyInfo[] GetProperties() => [.. Properties];
-        public IDSharpPropertyInfo[] GetProperties(Predicate<IDSharpPropertyInfo> predicate) => [.. Properties.Where(p => predicate(p))];
-        public IDSharpFieldInfo[] GetFields() => [.. Fields];
-        public IDSharpFieldInfo[] GetFields(Predicate<IDSharpFieldInfo> predicate) => [.. Fields.Where(f => predicate(f))];
-        public IDSharpType[] GetBaseTypes() => [.. BaseTypes];
-
-        public IDSharpMethodInfo[] GetConstructors()
+        public override string ToString()
         {
-            throw new NotImplementedException();
-        }
-
-        public IDSharpMethodInfo[] GetConstructors(Predicate<IDSharpMethodInfo> predicate)
-        {
-            throw new NotImplementedException();
-        }
-
-        public IDSharpType[] GetGenericParameters()
-        {
-            throw new NotImplementedException();
-        }
-
-        public IDSharpType[] GetGenericTypes()
-        {
-            throw new NotImplementedException();
-        }
-
-        public IDSharpType[] GetChildrenTypes()
-        {
-            throw new NotImplementedException();
-        }
-
-        public IDSharpIndexerInfo[] GetIndexers()
-        {
-            throw new NotImplementedException();
-        }
-
-        public IDSharpIndexerInfo[] GetIndexers(Predicate<IDSharpIndexerInfo> predicate)
-        {
-            throw new NotImplementedException();
-        }
-
-        public IDSharpOperatorInfo[] GetCastOperators()
-        {
-            throw new NotImplementedException();
-        }
-
-        public IDSharpOperatorInfo[] GetOperators()
-        {
-            throw new NotImplementedException();
-        }
-
-        public IDSharpEventInfo[] GetEvents(Predicate<IDSharpEventInfo> predicate)
-        {
-            throw new NotImplementedException();
+            return this.FullName;
         }
 
         #endregion

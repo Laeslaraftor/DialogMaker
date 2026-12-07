@@ -1,31 +1,60 @@
-﻿using DialogMaker.Core.Scripting.Compiler.Ast;
+﻿using DialogMaker.Core.Scripting.Compiler.Formatter;
+using System.Collections.ObjectModel;
+using System.Runtime.CompilerServices;
 
 namespace DialogMaker.Core.Scripting.Runtime
 {
-    public abstract class DSharpMemberInfo : IDSharpMemberInfo
+    public abstract class DSharpMemberInfo(IDSharpAssembly assembly, DSharpMemberFormattedInfo memberInfo) : IDSharpMemberInfo
     {
-        public abstract DSharpAssembly Assembly { get; }
-        public DSharpMetadataToken MetadataToken { get; }
-        public abstract string Name { get; }
-        public abstract string FullName { get; }
-        public abstract DSharpType? DeclaringType { get; }
-        public DSharpAccessModifier Access { get; }
-        public bool IsStatic { get; }
-
-        public bool IsDeclaration => throw new NotImplementedException();
-
-        public bool IsUnsafe => throw new NotImplementedException();
-
-        public int AttributesCount => throw new NotImplementedException();
-
-        public DSharpMetadataTokenType MemberType => throw new NotImplementedException();
-
-        IDSharpType? IDSharpMemberInfo.DeclaringType => DeclaringType;
-        IDSharpAssembly IDSharpMemberInfo.Assembly => Assembly;
-
-        public IDSharpAttributeData[] GetAttributes()
+        public IDSharpAssembly Assembly { get; } = assembly;
+        public DSharpMetadataToken MetadataToken
         {
-            throw new NotImplementedException();
+            get
+            {
+                _metadataToken ??= Assembly.CreateToken(this);
+                return _metadataToken.Value;
+            }
         }
+        public DSharpMetadataTokenType MemberType { get; } = memberInfo.MetadataType;
+        public string Name { get; } = memberInfo.Name;
+        public IDSharpType? DeclaringType => GetMember(memberInfo.DeclaringTypeToken, ref field);
+        public DSharpAccessModifier Access { get; } = memberInfo.Access;
+        public bool IsStatic { get; } = memberInfo.Flags.HasFlag(DSharpMemberFlags.Static);
+        public bool IsDeclaration { get; } = memberInfo.Flags.HasFlag(DSharpMemberFlags.Declaration);
+        public bool IsUnsafe { get; } = memberInfo.Flags.HasFlag(DSharpMemberFlags.Unsafe);
+        public IReadOnlyList<IDSharpAttributeData> Attributes { get; } = memberInfo.Attributes.Length > 0 ? new(memberInfo.Attributes) : _emptyAttributes;
+
+        private DSharpMetadataToken? _metadataToken;
+
+        #region Controls
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        protected IReadOnlyList<T> GetMembers<T>(DSharpMetadataToken[] memberTokens, ref IReadOnlyList<T>? currentValue)
+            where T : IDSharpMemberInfo
+        {
+            currentValue ??= memberTokens.Length > 0 ? new(Assembly, memberTokens) : DSharpLazyMembersReadOnlyList<T>.Empty;
+            return currentValue;
+        }
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        protected T? GetMember<T>(DSharpMetadataToken? memberToken, ref T? currentValue)
+            where T : IDSharpMemberInfo
+        {
+            if (memberToken == null)
+            {
+                return default;
+            }
+
+            currentValue ??= Assembly.GetMember<T>(memberToken.Value);
+
+            return currentValue;
+        }
+
+        #endregion
+
+        #region Static
+
+        private static readonly ReadOnlyCollection<IDSharpAttributeData> _emptyAttributes = new([]);
+
+        #endregion
     }
 }

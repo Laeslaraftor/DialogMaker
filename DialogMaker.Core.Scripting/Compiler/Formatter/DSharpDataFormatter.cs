@@ -4,6 +4,15 @@ namespace DialogMaker.Core.Scripting.Compiler.Formatter
 {
     internal static class DSharpDataFormatter
     {
+        public static void WriteNullablePresetValue(IDSharpAssembly assembly, DSharpPresetValue? presetValue, Stream stream)
+        {
+            stream.Write(presetValue != null);
+
+            if (presetValue != null)
+            {
+                WritePresetValue(assembly, presetValue, stream);
+            }
+        }
         public static void WritePresetValue(IDSharpAssembly assembly, DSharpPresetValue presetValue, Stream stream)
         {
             if (presetValue.LiteralValue != null)
@@ -39,6 +48,15 @@ namespace DialogMaker.Core.Scripting.Compiler.Formatter
                 throw new ArgumentException($"Invalid preset value: {presetValue}", nameof(presetValue));
             }
         }
+        public static DSharpPresetValue? ReadNullablePresetValue(IDSharpAssembly assembly, Stream stream)
+        {
+            if (stream.Read<bool>())
+            {
+                return ReadPresetValue(assembly, stream);
+            }
+
+            return null;
+        }
         public static DSharpPresetValue ReadPresetValue(IDSharpAssembly assembly, Stream stream)
         {
             var type = stream.Read<DSharpPresetValueType>();
@@ -73,7 +91,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Formatter
 
             if (parameter.DefaultValue != null)
             {
-                WritePresetValue(assembly, parameter.DefaultValue.Value, stream);
+                WritePresetValue(assembly, parameter.DefaultValue, stream);
             }
 
             stream.WriteString(parameter.Name);

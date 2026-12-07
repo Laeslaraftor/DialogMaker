@@ -4,7 +4,6 @@ using DialogMaker.Core.Scripting.Compiler.Formatter;
 using DialogMaker.Core.Scripting.Runtime.Executor;
 using System.Collections.ObjectModel;
 using System.Diagnostics.CodeAnalysis;
-using System.Reflection.Metadata;
 using System.Runtime.CompilerServices;
 
 namespace DialogMaker.Core.Scripting.Runtime
@@ -52,6 +51,50 @@ namespace DialogMaker.Core.Scripting.Runtime
         }
         extension(IDSharpType type)
         {
+            /// <summary>
+            /// Type full name that includes namespace and generic types and parameters
+            /// </summary>
+            public string FullName
+            {
+                get
+                {
+                    string result = type.Name;
+
+                    if (type.GenericParameters.Count > 0)
+                    {
+                        result += '<';
+                        bool isFirst = true;
+
+                        foreach (var genericParameterType in type.GenericParameters)
+                        {
+                            if (!isFirst)
+                            {
+                                result += ", ";
+                            }
+
+                            result += genericParameterType.FullName;
+                            isFirst = false;
+                        }
+
+                        result += '>';
+                    }
+                    else if (type.GenericTypes.Count > 0)
+                    {
+                        result += "`" + type.GenericTypes.Count;
+                    }
+                    if (type.DeclaringType != null)
+                    {
+                        result = $"{type.DeclaringType.FullName}.{result}";
+                    }
+                    else if (type.Namespace != null)
+                    {
+                        result = $"{type.Namespace}.{result}";
+                    }
+
+                    return result;
+                }
+            }
+
             /// <summary>
             /// Get all fields in current type
             /// </summary>

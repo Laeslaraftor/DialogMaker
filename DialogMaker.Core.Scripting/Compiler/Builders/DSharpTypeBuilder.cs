@@ -29,48 +29,6 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
             get => DeclaringType != null ? DeclaringType.Namespace : field;
             set;
         }
-        public string FullName
-        {
-            get
-            {
-                string result = Name;
-
-                if (GenericParameters.Count > 0)
-                {
-                    result += '<';
-                    bool isFirst = true;
-
-                    foreach (var typeToken in GenericParameters)
-                    {
-                        var type = Assembly.GetType(typeToken);
-
-                        if (!isFirst)
-                        {
-                            result += ", ";
-                        }
-
-                        result += type;
-                        isFirst = false;
-                    }
-
-                    result += '>';
-                }
-                else if (GenericTypes.Count > 0)
-                {
-                    result += "`" + GenericTypes.Count;
-                }
-                if (DeclaringType != null)
-                {
-                    result = $"{DeclaringType.FullName}.{result}";
-                }
-                else if (Namespace != null)
-                {
-                    result = $"{Namespace}.{result}";
-                }
-
-                return result;
-            }
-        }
         public ReadOnlyCollection<IDSharpType> BaseTypes
         {
             get
@@ -213,6 +171,16 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
                 return field;
             }
         }
+        IReadOnlyList<IDSharpType> IDSharpType.BaseTypes => BaseTypes;
+        IReadOnlyList<IDSharpType> IDSharpType.ChildrenTypes => ChildrenTypes;
+        IReadOnlyList<IDSharpMethodInfo> IDSharpType.Constructors => Constructors;
+        IReadOnlyList<IDSharpMethodInfo> IDSharpType.Methods => Methods;
+        IReadOnlyList<IDSharpPropertyInfo> IDSharpType.Properties => Properties;
+        IReadOnlyList<IDSharpFieldInfo> IDSharpType.Fields => Fields;
+        IReadOnlyList<IDSharpEventInfo> IDSharpType.Events => Events;
+        IReadOnlyList<IDSharpIndexerInfo> IDSharpType.Indexers => Indexers;
+        IReadOnlyList<IDSharpOperatorInfo> IDSharpType.CastOperators => CastOperators;
+        IReadOnlyList<IDSharpOperatorInfo> IDSharpType.Operators => Operators;
 
         private readonly List<IDSharpType> _baseTypes = [];
         private readonly List<DSharpMethodBuilder> _constructors = [];
@@ -554,7 +522,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
 
         public override string ToString()
         {
-            return FullName;
+            return this.FullName;
         }
 
         private void RemoveAllGenericTypes()

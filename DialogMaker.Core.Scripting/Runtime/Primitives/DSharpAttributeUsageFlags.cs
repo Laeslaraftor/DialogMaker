@@ -1,5 +1,8 @@
 ﻿namespace DialogMaker.Core.Scripting.Runtime
 {
+    /// <summary>
+    /// D# attribute usage flags
+    /// </summary>
     [Flags]
     public enum DSharpAttributeUsageFlags
     {

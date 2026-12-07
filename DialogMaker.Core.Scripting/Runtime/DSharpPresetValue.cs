@@ -8,11 +8,12 @@ namespace DialogMaker.Core.Scripting.Runtime
     /// <summary>
     /// D# preset value that can be used for parameters default value or attributes value
     /// </summary>
-    /// <param name="Member">Accessed static member or type</param>
-    /// <param name="CallingInfo">Information about calling method that return value</param>
-    /// <param name="LiteralValue">Constant value</param>
-    /// <param name="IsMethodAsDelegate">Member is delegate and required create delegate</param>
-    public record struct DSharpPresetValue(IDSharpMemberInfo? Member, DSharpMethodCallingInfo? CallingInfo, DSharpLiteralValue? LiteralValue, bool IsMethodAsDelegate, bool IsEnumValue)
+    /// <param name="member">Accessed static member or type</param>
+    /// <param name="callingInfo">Information about calling method that return value</param>
+    /// <param name="literalValue">Constant value</param>
+    /// <param name="isMethodAsDelegate">Member is delegate and required create delegate</param>
+    /// <param name="isEnumValue">Member is enum field</param>
+    public class DSharpPresetValue(IDSharpMemberInfo? member, DSharpMethodCallingInfo? callingInfo, DSharpLiteralValue? literalValue, bool isMethodAsDelegate, bool isEnumValue)
     {
         public DSharpPresetValue(IDSharpFieldInfo enumField)
             : this(enumField, null, null, false, true)
@@ -38,7 +39,27 @@ namespace DialogMaker.Core.Scripting.Runtime
         /// <summary>
         /// Is null preset value
         /// </summary>
-        public readonly bool IsNull => LiteralValue?.IsNull == true;
+        public bool IsNull => LiteralValue?.IsNull == true;
+        /// <summary>
+        /// Accessed static member or type
+        /// </summary>
+        public IDSharpMemberInfo? Member { get; } = member;
+        /// <summary>
+        /// Information about calling method that return value
+        /// </summary>
+        public DSharpMethodCallingInfo? CallingInfo { get; } = callingInfo;
+        /// <summary>
+        /// Constant value
+        /// </summary>
+        public DSharpLiteralValue? LiteralValue { get; } = literalValue;
+        /// <summary>
+        /// Member is delegate and required create delegate
+        /// </summary>
+        public bool IsMethodAsDelegate { get; } = isMethodAsDelegate;
+        /// <summary>
+        /// Member is enum field
+        /// </summary>
+        public bool IsEnumValue { get; } = isEnumValue;
 
         /// <summary>
         /// Get type that returns current preset value
@@ -47,7 +68,7 @@ namespace DialogMaker.Core.Scripting.Runtime
         /// <returns>Type of value that returns by current preset value</returns>
         /// <exception cref="DSharpException">Unable to get type for literal</exception>
         /// <exception cref="DSharpException">Unable to get return type</exception>
-        public readonly IDSharpType GetReturnType(IDSharpAssembly assembly)
+        public IDSharpType GetReturnType(IDSharpAssembly assembly)
         {
             if (Member is IDSharpType)
             {
@@ -97,7 +118,7 @@ namespace DialogMaker.Core.Scripting.Runtime
         /// </summary>
         /// <param name="assembly">Assembly for creating references to types</param>
         /// <param name="stream">Stream for writing preset value to it</param>
-        public readonly void Write(IDSharpAssembly assembly, Stream stream)
+        public void Write(IDSharpAssembly assembly, Stream stream)
         {
             DSharpDataFormatter.WritePresetValue(assembly, this, stream);
         }

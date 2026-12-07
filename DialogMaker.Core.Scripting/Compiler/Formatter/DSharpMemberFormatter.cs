@@ -4,7 +4,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Formatter
 {
     internal static class DSharpMemberFormatter
     {
-        public static void WriteAll(IDSharpAssembly assembly, IReadOnlyList<IDSharpMemberInfo> members, Stream stream)
+        public static void WriteAllTokens(IDSharpAssembly assembly, IReadOnlyList<IDSharpMemberInfo> members, Stream stream)
         {
             stream.Write(members.Count);
 
@@ -16,7 +16,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Formatter
                 }
             }
         }
-        public static DSharpMetadataToken[] ReadAll(Stream stream)
+        public static DSharpMetadataToken[] ReadAllTokens(Stream stream)
         {
             var tokensCount = stream.Read<int>();
 
@@ -44,7 +44,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Formatter
                 assembly.CreateToken(memberInfo).Write(stream);
             }
         }
-        public static DSharpMetadataToken? ReadNullableToken(IDSharpAssembly assembly, Stream stream)
+        public static DSharpMetadataToken? ReadNullableToken(Stream stream)
         {
             if (stream.Read<bool>())
             {
@@ -76,6 +76,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Formatter
             }
 
             stream.Write(flags);
+            WriteNullableToken(assembly, memberInfo.DeclaringType, stream);
             stream.Write(memberInfo.Attributes.Count);
 
             foreach (var attributeData in memberInfo.Attributes)
@@ -89,6 +90,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Formatter
             var access = stream.Read<DSharpAccessModifier>();
             var name = stream.ReadString();
             var flags = stream.Read<DSharpMemberFlags>();
+            var declaringTypeToken = ReadNullableToken(stream);
             var attributesCount = stream.Read<int>();
             DSharpAttributeData[] attributes = [];
 
@@ -102,7 +104,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Formatter
                 }
             }
 
-            return new(memberType, access, name, flags, attributes);
+            return new(memberType, access, name, flags, declaringTypeToken, attributes);
         }
     }
 }

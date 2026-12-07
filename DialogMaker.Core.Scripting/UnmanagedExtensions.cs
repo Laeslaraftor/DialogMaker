@@ -11,6 +11,16 @@ namespace DialogMaker.Core.Scripting
                 DSharpStream dStream = stream;
                 dStream.Write(value);
             }
+            public void WriteNullableString(string? value)
+            {
+                DSharpStream dStream = stream;
+                dStream.Write(value != null);
+
+                if (value != null)
+                {
+                    dStream.WriteString(value);
+                }
+            }
             public void WriteString(string value)
             {
                 DSharpStream dStream = stream;
@@ -21,6 +31,17 @@ namespace DialogMaker.Core.Scripting
             {
                 DSharpStream dStream = stream;
                 return dStream.Read<T>();
+            }
+            public string? ReadNullableString()
+            {
+                DSharpStream dStream = stream;
+
+                if (dStream.Read<bool>())
+                {
+                    return dStream.ReadString();
+                }
+
+                return null;
             }
             public string ReadString()
             {
