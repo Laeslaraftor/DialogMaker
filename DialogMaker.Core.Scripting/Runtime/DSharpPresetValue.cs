@@ -8,34 +8,8 @@ namespace DialogMaker.Core.Scripting.Runtime
     /// <summary>
     /// D# preset value that can be used for parameters default value or attributes value
     /// </summary>
-    /// <param name="member">Accessed static member or type</param>
-    /// <param name="callingInfo">Information about calling method that return value</param>
-    /// <param name="literalValue">Constant value</param>
-    /// <param name="isMethodAsDelegate">Member is delegate and required create delegate</param>
-    /// <param name="isEnumValue">Member is enum field</param>
-    public class DSharpPresetValue(IDSharpMemberInfo? member, DSharpMethodCallingInfo? callingInfo, DSharpLiteralValue? literalValue, bool isMethodAsDelegate, bool isEnumValue)
+    public abstract class DSharpPresetValue
     {
-        public DSharpPresetValue(IDSharpFieldInfo enumField)
-            : this(enumField, null, null, false, true)
-        {
-            if (!enumField.IsStatic && enumField.DeclaringType?.ObjectType != DSharpObjectType.Enum)
-            {
-                throw new DSharpException("Provided field is not enum field");
-            }
-        }
-        public DSharpPresetValue(IDSharpMemberInfo member, bool IsMethodAsDelegate = false)
-            : this(member, null, null, IsMethodAsDelegate, false)
-        {
-        }
-        public DSharpPresetValue(DSharpLiteralValue literalValue)
-            : this(null, null, literalValue, false, false)
-        {
-        }
-        public DSharpPresetValue(DSharpMethodCallingInfo callingInfo)
-            : this(null, callingInfo, null, false, false)
-        {
-        }
-
         /// <summary>
         /// Is null preset value
         /// </summary>
@@ -43,23 +17,23 @@ namespace DialogMaker.Core.Scripting.Runtime
         /// <summary>
         /// Accessed static member or type
         /// </summary>
-        public IDSharpMemberInfo? Member { get; } = member;
+        public abstract IDSharpMemberInfo? Member { get; }
         /// <summary>
         /// Information about calling method that return value
         /// </summary>
-        public DSharpMethodCallingInfo? CallingInfo { get; } = callingInfo;
+        public abstract DSharpMethodCallingInfo? CallingInfo { get; }
         /// <summary>
         /// Constant value
         /// </summary>
-        public DSharpLiteralValue? LiteralValue { get; } = literalValue;
+        public abstract DSharpLiteralValue? LiteralValue { get; }
         /// <summary>
         /// Member is delegate and required create delegate
         /// </summary>
-        public bool IsMethodAsDelegate { get; } = isMethodAsDelegate;
+        public abstract bool IsMethodAsDelegate { get; }
         /// <summary>
         /// Member is enum field
         /// </summary>
-        public bool IsEnumValue { get; } = isEnumValue;
+        public abstract bool IsEnumValue { get; }
 
         /// <summary>
         /// Get type that returns current preset value
@@ -123,6 +97,46 @@ namespace DialogMaker.Core.Scripting.Runtime
             DSharpDataFormatter.WritePresetValue(assembly, this, stream);
         }
 
+        #region Static
+
+        /// <summary>
+        /// Create enum field preset value
+        /// </summary>
+        /// <param name="enumField">Enum field as preset value</param>
+        /// <returns>Enum field preset value</returns>
+        public static DSharpPresetValue Create(IDSharpFieldInfo enumField)
+        {
+            return new DSharpReadOnlyPresetValue(enumField);
+        }
+        /// <summary>
+        /// Create member preset value
+        /// </summary>
+        /// <param name="member">Static member as preset value</param>
+        /// <param name="isMethodAsDelegate">Method is delegate and return it as delegate</param>
+        /// <returns>Static member preset value</returns>
+        public static DSharpPresetValue Create(IDSharpMemberInfo member, bool isMethodAsDelegate = false)
+        {
+            return new DSharpReadOnlyPresetValue(member, isMethodAsDelegate);
+        }
+        /// <summary>
+        /// Create literal value preset value
+        /// </summary>
+        /// <param name="literalValue">Literal value as preset value</param>
+        /// <returns>Literal value preset value</returns>
+        public static DSharpPresetValue Create(DSharpLiteralValue literalValue)
+        {
+            return new DSharpReadOnlyPresetValue(literalValue);
+        }
+        /// <summary>
+        /// Create calling preset value
+        /// </summary>
+        /// <param name="callingIndo">Callable calling as preset value</param>
+        /// <returns>Calling preset value</returns>
+        public static DSharpPresetValue Create(DSharpMethodCallingInfo callingIndo)
+        {
+            return new DSharpReadOnlyPresetValue(callingIndo);
+        }
+
         /// <summary>
         /// Read preset value from provided stream
         /// </summary>
@@ -133,5 +147,7 @@ namespace DialogMaker.Core.Scripting.Runtime
         {
             return DSharpDataFormatter.ReadPresetValue(assembly, stream);
         }
+
+        #endregion
     }
 }

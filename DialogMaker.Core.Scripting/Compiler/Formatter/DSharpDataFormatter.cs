@@ -63,21 +63,21 @@ namespace DialogMaker.Core.Scripting.Compiler.Formatter
 
             if (type == DSharpPresetValueType.LiteralValue)
             {
-                return new(DSharpLiteralValue.Read(stream));
+                return DSharpPresetValue.Create(DSharpLiteralValue.Read(stream));
             }
             else if (type == DSharpPresetValueType.EnumField)
             {
                 var memberToken = DSharpMetadataToken.Read(stream);
-                return new(assembly.GetMember<IDSharpFieldInfo>(memberToken));
+                return new DSharpLazyMemberPresetValue(assembly, memberToken, false, true);
             }
             else if (type == DSharpPresetValueType.MethodAsDelegate)
             {
                 var memberToken = DSharpMetadataToken.Read(stream);
-                return new(assembly.GetMember<IDSharpCallableMember>(memberToken), true);
+                return new DSharpLazyMemberPresetValue(assembly, memberToken, true, false);
             }
             else if (type == DSharpPresetValueType.MethodAsDelegate)
             {
-                return new(DSharpMethodCallingInfo.Read(assembly, stream));
+                return DSharpPresetValue.Create(DSharpMethodCallingInfo.Read(assembly, stream));
             }
 
             throw new InvalidDataException($"Invalid preset value type: {type}");

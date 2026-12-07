@@ -42,5 +42,18 @@ namespace DialogMaker.Core.Scripting
                 return -1;
             }
         }
+        extension<TKey, TValue>(IReadOnlyDictionary<TKey, TValue> dictionary)
+            where TKey : notnull
+        {
+            public IDictionary<TKey, TValue> ToDictionary()
+            {
+                if (dictionary is IDictionary<TKey, TValue> writable)
+                {
+                    return writable;
+                }
+
+                return new Dictionary<TKey, TValue>(dictionary);
+            }
+        }
     }
 }

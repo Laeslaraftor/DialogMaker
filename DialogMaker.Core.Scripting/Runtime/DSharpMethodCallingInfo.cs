@@ -1,35 +1,26 @@
-﻿using DialogMaker.Core.Scripting.Compiler.Builders;
-using DialogMaker.Core.Scripting.Runtime;
+﻿using DialogMaker.Core.Scripting.Compiler;
+using DialogMaker.Core.Scripting.Compiler.Builders;
 using System.Collections.ObjectModel;
 
-namespace DialogMaker.Core.Scripting.Compiler
+namespace DialogMaker.Core.Scripting.Runtime
 {
     /// <summary>
     /// Information about calling a callable member
     /// </summary>
-    public class DSharpMethodCallingInfo(IDSharpCallableMember callable, IList<IDSharpType> parameters, IDictionary<IDSharpType, IDSharpType> genericParameters)
+    public abstract class DSharpMethodCallingInfo
     {
-        public DSharpMethodCallingInfo(IDSharpCallableMember callable)
-            : this(callable, [.. callable.Parameters.Select(p => p.Type)], _emptyGenericParameters)
-        {
-        }
-        public DSharpMethodCallingInfo(IDSharpCallableMember callable, DSharpMethodCallingInfo callingInfo)
-            : this(callable, callingInfo.Parameters, callingInfo.GenericParameters)
-        {
-        }
-
         /// <summary>
         /// Callable member that calling
         /// </summary>
-        public IDSharpCallableMember Callable { get; } = callable;
+        public abstract IDSharpCallableMember Callable { get; }
         /// <summary>
         /// Invocation parameters
         /// </summary>
-        public ReadOnlyCollection<IDSharpType> Parameters { get; } = new(parameters);
+        public abstract IReadOnlyList<IDSharpType> Parameters { get; }
         /// <summary>
         /// Replaced generic parameters. Keys - method generic types, Values - invocation generic parameters.
         /// </summary>
-        public ReadOnlyDictionary<IDSharpType, IDSharpType> GenericParameters { get; } = new(genericParameters);
+        public abstract IReadOnlyDictionary<IDSharpType, IDSharpType> GenericParameters { get; }
 
         #region Controls
 
@@ -105,7 +96,7 @@ namespace DialogMaker.Core.Scripting.Compiler
                 return this;
             }
 
-            return new((IDSharpMethodInfo)replacedMethod, parameters, genericParameters);
+            return Create((IDSharpCallableMember)replacedMethod, parameters, genericParameters);
         }
 
         /// <summary>
@@ -129,7 +120,7 @@ namespace DialogMaker.Core.Scripting.Compiler
 
                     if (parameter.DefaultValue != null)
                     {
-                        parameters[i] = parameter.DefaultValue.Value.GetReturnType(Callable.Assembly);
+                        parameters[i] = parameter.DefaultValue.GetReturnType(Callable.Assembly);
                         continue;
                     }
 
@@ -164,7 +155,7 @@ namespace DialogMaker.Core.Scripting.Compiler
             {
                 return replacedType;
             }
-            if (returnType.TryFillRecursive(assemblyBuilder, GenericParameters, out var filledType))
+            if (returnType.TryFillRecursive(assemblyBuilder, GenericParameters.ToDictionary(), out var filledType))
             {
                 return filledType;
             }
@@ -179,9 +170,10 @@ namespace DialogMaker.Core.Scripting.Compiler
 
         #endregion
 
-        #region Resolving
+        #region Static
 
-        private static readonly ReadOnlyDictionary<IDSharpType, IDSharpType> _emptyGenericParameters = new(new Dictionary<IDSharpType, IDSharpType>());
+        protected static readonly ReadOnlyCollection<IDSharpType> EmptyParameters = new([]);
+        protected static readonly ReadOnlyDictionary<IDSharpType, IDSharpType> EmptyGenericParameters = new(new Dictionary<IDSharpType, IDSharpType>());
 
         /// <summary>
         /// Read callable calling information from provided stream
@@ -218,6 +210,35 @@ namespace DialogMaker.Core.Scripting.Compiler
             return new(member, parameterTypes, generics);
         }
 
+        /// <summary>
+        /// Create D# callable calling information
+        /// </summary>
+        /// <param name="callable">Calling D# callable</param>
+        /// <param name="parameters">Calling parameters</param>
+        /// <param name="genericParameters">Calling generic parameter</param>
+        /// <returns>Information about calling D# callable</returns>
+        public static DSharpMethodCallingInfo Create(IDSharpCallableMember callable, IReadOnlyList<IDSharpType> parameters, IReadOnlyDictionary<IDSharpType, IDSharpType> genericParameters)
+        {
+            return new DSharpReadOnlyMethodCallingInfo(callable, parameters, genericParameters);
+        }
+        /// <summary>
+        /// Create D# callable calling information
+        /// </summary>
+        /// <param name="callable">Calling D# callable</param>
+        /// <returns>Information about calling D# callable</returns>
+        public static DSharpMethodCallingInfo Create(IDSharpCallableMember callable)
+        {
+            return new DSharpReadOnlyMethodCallingInfo(callable);
+        }
+        /// <summary>
+        /// Create D# callable calling information based on other calling
+        /// </summary>
+        /// <param name="callable">Calling D# callable</param>
+        /// <returns>Information about calling D# callable on other calling</returns>
+        public static DSharpMethodCallingInfo Create(IDSharpCallableMember callable, DSharpMethodCallingInfo callingInfo)
+        {
+            return new DSharpReadOnlyMethodCallingInfo(callable, callingInfo);
+        }
         /// <summary>
         /// Create method calling information. It automatically detects generic parameter if it possible
         /// </summary>
@@ -335,7 +356,7 @@ namespace DialogMaker.Core.Scripting.Compiler
                 index++;
             }
 
-            return new(callable, newParameters, replacedTypes);
+            return Create(callable, newParameters, replacedTypes);
         }
         /// <summary>
         /// Find generic types replaces in calling parameter types

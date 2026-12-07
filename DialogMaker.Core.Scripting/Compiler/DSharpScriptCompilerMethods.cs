@@ -252,7 +252,7 @@ namespace DialogMaker.Core.Scripting.Compiler
         {
             if (valueExpression.IsNullExpression())
             {
-                return new(DSharpLiteralValue.Null);
+                return DSharpPresetValue.Create(DSharpLiteralValue.Null);
             }
 
             if (valueExpression.TrySimplifyToLiteral(out var literal))
@@ -263,7 +263,7 @@ namespace DialogMaker.Core.Scripting.Compiler
                     throw new DSharpCompilerException($"\"{literalType}\" can not be casted to \"{requiredType}\"", valueExpression);
                 }
 
-                return new(castedLiteral);
+                return DSharpPresetValue.Create(castedLiteral);
             }
 
             var context = CreateContext(currentMember);
@@ -281,7 +281,7 @@ namespace DialogMaker.Core.Scripting.Compiler
 
                 var type = context.ResolveType(typeofExpression.Value);
 
-                return new((IDSharpType)Assembly.GetType(type));
+                return DSharpPresetValue.Create((IDSharpType)Assembly.GetType(type));
             }
             else if (valueExpression is NameOfExpressionNode nameofExpression)
             {
@@ -292,7 +292,7 @@ namespace DialogMaker.Core.Scripting.Compiler
                     throw new DSharpCompilerException($"\"{Assembly.TypeType}\" can not be assigned to \"{requiredType}\"", valueExpression);
                 }
 
-                return new(value);
+                return DSharpPresetValue.Create(value);
             }
             if (!context.TryResolveMember(valueExpression, requiredType, out var searchResult))
             {
@@ -304,7 +304,7 @@ namespace DialogMaker.Core.Scripting.Compiler
             }
             if (!searchResult.IsMethodAsDelegate &&
                 searchResult.MemberInfo is IDSharpCallableMember callableMember &&
-                callableMember.ParametersCount > 0)
+                callableMember.Parameters.Count > 0)
             {
                 throw new DSharpCompilerException("Calling available only for method without parameters", valueExpression);
             }
@@ -318,15 +318,15 @@ namespace DialogMaker.Core.Scripting.Compiler
             }
             if (searchResult.MethodCallingInfo != null)
             {
-                return new(searchResult.MethodCallingInfo);
+                return DSharpPresetValue.Create(searchResult.MethodCallingInfo);
             }
             if (searchResult.MemberInfo is IDSharpFieldInfo fieldMember &&
                 fieldMember.DeclaringType?.ObjectType == DSharpObjectType.Enum)
             {
-                return new(fieldMember);
+                return DSharpPresetValue.Create(fieldMember);
             }
 
-            return new(searchResult.MemberInfo, searchResult.IsMethodAsDelegate);
+            return DSharpPresetValue.Create(searchResult.MemberInfo, searchResult.IsMethodAsDelegate);
         }
 
         private void CompileConstructor(DSharpMethodBuilder method, ConstructorNode node, DSharpBytecodeBuilder code, ref DSharpMethodCompileSettings settings, DSharpCompilerContext context = default)
@@ -4997,10 +4997,10 @@ namespace DialogMaker.Core.Scripting.Compiler
             var argsContext = GetContext(context, method);
             argsContext.ParentExpression = parent;
             IDSharpType[] replacedParameterTypes = calledMethodInfo.GetCallingParameterTypes();
-            var parameters = calledMethod.GetParameters();
+            var parameters = calledMethod.Parameters;
             int parametersOffset = 0;
 
-            if (parameters.Length - 1 == expressions.Count &&
+            if (parameters.Count - 1 == expressions.Count &&
                 parameters[0].Mode == DSharpMethodParameterMode.This)
             {
                 parametersOffset = 1;
@@ -5012,7 +5012,7 @@ namespace DialogMaker.Core.Scripting.Compiler
 
                 if (expression == null)
                 {
-                    if (index >= parameters.Length)
+                    if (index >= parameters.Count)
                     {
                         throw new DSharpCompilerException("Parameter expression cannot be null for \"params\"", parent);
                     }
@@ -5024,7 +5024,7 @@ namespace DialogMaker.Core.Scripting.Compiler
                         throw new DSharpCompilerException($"Parameter \"{currentParameter}\" requires value", parent);
                     }
 
-                    var defaultValue = currentParameter.DefaultValue.Value;
+                    var defaultValue = currentParameter.DefaultValue;
 
                     if (defaultValue.LiteralValue != null)
                     {
@@ -5215,8 +5215,8 @@ namespace DialogMaker.Core.Scripting.Compiler
             if (calledMethod.HasParams)
             {
                 var paramsParameters = DSharpMethodCallingInfo.GetCallingParams(calledMethod, calledMethodInfo.Parameters);
-                var paramsParam = calledMethod.GetParameters()[^1];
-                var genericParameter = paramsParam.Type.GetGenericParameters().FirstOrDefault()
+                var paramsParam = calledMethod.Parameters[^1];
+                var genericParameter = paramsParam.Type.GenericParameters.FirstOrDefault()
                     ?? throw new DSharpCompilerException("Unable to call method with \"params\" parameter that not array and not span", parent);
                 int normalParametersCount = expressions.Count - (paramsParameters?.Length ?? 0);
 
@@ -5235,9 +5235,7 @@ namespace DialogMaker.Core.Scripting.Compiler
             }
             else
             {
-                var index = parametersOffset;
-
-                for (int i = parametersOffset; i < parameters.Length; i++)
+                for (int i = parametersOffset; i < parameters.Count; i++)
                 {
                     if (parametersOffset > i)
                     {
