@@ -1,6 +1,4 @@
-﻿using DialogMaker.Core.Scripting.Compiler;
-
-namespace DialogMaker.Core.Scripting.Runtime
+﻿namespace DialogMaker.Core.Scripting.Runtime
 {
     internal class DSharpLazyMemberPresetValue(IDSharpAssembly assembly, DSharpMetadataToken memberToken, bool isMethodAsDelegate, bool isEnumValue) : DSharpPresetValue
     {

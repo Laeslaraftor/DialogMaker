@@ -45,6 +45,16 @@ namespace DialogMaker.Core.Scripting.Runtime
 
         public static readonly DSharpLazyMembersReadOnlyList<T> Empty = new(null!, []);
 
+        public static DSharpLazyMembersReadOnlyList<T> Create(IDSharpAssembly assembly, DSharpMetadataToken[] tokens)
+        {
+            if (tokens.Length == 0)
+            {
+                return Empty;
+            }
+
+            return new(assembly, tokens);
+        }
+
         #endregion
     }
 }

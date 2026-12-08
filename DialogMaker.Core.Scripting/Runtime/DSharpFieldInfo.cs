@@ -1,9 +1,17 @@
-﻿namespace DialogMaker.Core.Scripting.Runtime
+﻿using DialogMaker.Core.Scripting.Compiler.Formatter;
+
+namespace DialogMaker.Core.Scripting.Runtime
 {
-    public abstract class DSharpFieldInfo : DSharpMemberInfo, IDSharpFieldInfo
+    /// <summary>
+    /// D# field information
+    /// </summary>
+    /// <param name="assembly">D# assembly that contains current field</param>
+    /// <param name="memberInfo">Information about field as member</param>
+    public abstract class DSharpFieldInfo(IDSharpAssembly assembly, DSharpMemberFormattedInfo memberInfo) 
+        : DSharpMemberInfo(assembly, memberInfo), IDSharpFieldInfo
     {
-        public IDSharpType FieldType => throw new NotImplementedException();
-        public bool IsReadOnly => throw new NotImplementedException();
-        public DSharpPresetValue? RawValue => throw new NotImplementedException();
+        public abstract IDSharpType FieldType { get; }
+        public abstract bool IsReadOnly { get; }
+        public abstract DSharpPresetValue? RawValue { get; }
     }
 }

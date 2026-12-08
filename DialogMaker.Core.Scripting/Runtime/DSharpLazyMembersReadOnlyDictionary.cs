@@ -169,6 +169,22 @@ namespace DialogMaker.Core.Scripting.Runtime
 
         #endregion
 
+        #region Static
+
+        public static readonly DSharpLazyMembersReadOnlyDictionary<TKey, TValue> Empty = new(null!, []);
+
+        public static DSharpLazyMembersReadOnlyDictionary<TKey, TValue> Create(IDSharpAssembly assembly, KeyValuePair<DSharpMetadataToken, DSharpMetadataToken>[] tokens)
+        {
+            if (tokens.Length == 0)
+            {
+                return Empty;
+            }
+
+            return new(assembly, tokens);
+        }
+
+        #endregion
+
         #region Types
 
         private record struct ValuesData(Dictionary<TKey, TValue?> Values, Dictionary<TKey, DSharpMetadataToken> TokensMap);

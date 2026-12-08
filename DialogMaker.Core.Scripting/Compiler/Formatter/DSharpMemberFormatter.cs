@@ -4,6 +4,42 @@ namespace DialogMaker.Core.Scripting.Compiler.Formatter
 {
     internal static class DSharpMemberFormatter
     {
+        public static void WriteAllPairTokens<TKey, TValue>(IDSharpAssembly assembly, IReadOnlyDictionary<TKey, TValue> members, Stream stream)
+            where TKey : notnull, IDSharpMemberInfo
+            where TValue : IDSharpMemberInfo
+        {
+            stream.Write(members.Count);
+
+            if (members.Count > 0)
+            {
+                foreach (var info in members)
+                {
+                    assembly.CreateToken(info.Key).Write(stream);
+                    assembly.CreateToken(info.Value).Write(stream);
+                }
+            }
+        }
+        public static KeyValuePair<DSharpMetadataToken, DSharpMetadataToken>[] ReadAllPairTokens(Stream stream)
+        {
+            var pairsCount = stream.Read<int>();
+
+            if (pairsCount == 0)
+            {
+                return [];
+            }
+
+            var pairs = new KeyValuePair<DSharpMetadataToken, DSharpMetadataToken>[pairsCount];
+
+            for (int i = 0; i < pairsCount; i++)
+            {
+                var key = DSharpMetadataToken.Read(stream);
+                var value = DSharpMetadataToken.Read(stream);
+                pairs[i] = new(key, value);
+            }
+
+            return pairs;
+        }
+
         public static void WriteAllTokens(IDSharpAssembly assembly, IReadOnlyList<IDSharpMemberInfo> members, Stream stream)
         {
             stream.Write(members.Count);

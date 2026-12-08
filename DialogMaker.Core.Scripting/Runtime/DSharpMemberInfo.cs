@@ -22,7 +22,14 @@ namespace DialogMaker.Core.Scripting.Runtime
         public bool IsStatic { get; } = memberInfo.Flags.HasFlag(DSharpMemberFlags.Static);
         public bool IsDeclaration { get; } = memberInfo.Flags.HasFlag(DSharpMemberFlags.Declaration);
         public bool IsUnsafe { get; } = memberInfo.Flags.HasFlag(DSharpMemberFlags.Unsafe);
-        public IReadOnlyList<IDSharpAttributeData> Attributes { get; } = memberInfo.Attributes.Length > 0 ? new(memberInfo.Attributes) : _emptyAttributes;
+        public IReadOnlyList<IDSharpAttributeData> Attributes
+        {
+            get
+            {
+                field ??= memberInfo.Attributes.Length > 0 ? new(memberInfo.Attributes) : _emptyAttributes;
+                return field;
+            }
+        }
 
         private DSharpMetadataToken? _metadataToken;
 
@@ -32,7 +39,7 @@ namespace DialogMaker.Core.Scripting.Runtime
         protected IReadOnlyList<T> GetMembers<T>(DSharpMetadataToken[] memberTokens, ref IReadOnlyList<T>? currentValue)
             where T : IDSharpMemberInfo
         {
-            currentValue ??= memberTokens.Length > 0 ? new(Assembly, memberTokens) : DSharpLazyMembersReadOnlyList<T>.Empty;
+            currentValue ??= DSharpLazyMembersReadOnlyList<T>.Create(Assembly, memberTokens);
             return currentValue;
         }
         [MethodImpl(MethodImplOptions.AggressiveInlining)]

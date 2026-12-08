@@ -13,6 +13,16 @@ namespace DialogMaker.Core.Scripting.Compiler.Formatter
                 WritePresetValue(assembly, presetValue, stream);
             }
         }
+        public static DSharpPresetValue? ReadNullablePresetValue(IDSharpAssembly assembly, Stream stream)
+        {
+            if (stream.Read<bool>())
+            {
+                return ReadPresetValue(assembly, stream);
+            }
+
+            return null;
+        }
+
         public static void WritePresetValue(IDSharpAssembly assembly, DSharpPresetValue presetValue, Stream stream)
         {
             if (presetValue.LiteralValue != null)
@@ -48,15 +58,6 @@ namespace DialogMaker.Core.Scripting.Compiler.Formatter
                 throw new ArgumentException($"Invalid preset value: {presetValue}", nameof(presetValue));
             }
         }
-        public static DSharpPresetValue? ReadNullablePresetValue(IDSharpAssembly assembly, Stream stream)
-        {
-            if (stream.Read<bool>())
-            {
-                return ReadPresetValue(assembly, stream);
-            }
-
-            return null;
-        }
         public static DSharpPresetValue ReadPresetValue(IDSharpAssembly assembly, Stream stream)
         {
             var type = stream.Read<DSharpPresetValueType>();
@@ -83,33 +84,67 @@ namespace DialogMaker.Core.Scripting.Compiler.Formatter
             throw new InvalidDataException($"Invalid preset value type: {type}");
         }
 
+        public static void WriteAllParameterInfo(IDSharpAssembly assembly, IReadOnlyList<IDSharpParameterInfo> parameters, Stream stream)
+        {
+            stream.Write(parameters.Count);
+
+            if (parameters.Count > 0)
+            {
+                foreach (var parameter in parameters)
+                {
+                    WriteParameterInfo(assembly, parameter, stream);
+                }
+            }
+        }
+        public static IDSharpParameterInfo[] ReadAllParameterInfo(IDSharpAssembly assembly, Stream stream)
+        {
+            int count = stream.Read<int>();
+
+            if (count == 0)
+            {
+                return [];
+            }
+
+            var parameters = new IDSharpParameterInfo[count];
+
+            for (int i = 0; i < count; i++)
+            {
+                parameters[i] = ReadParameterInfo(assembly, stream);
+            }
+
+            return parameters;
+        }
+
         public static void WriteParameterInfo(IDSharpAssembly assembly, IDSharpParameterInfo parameter, Stream stream)
         {
             assembly.CreateToken(parameter.Type).Write(stream);
             stream.Write(parameter.Mode);
-            stream.Write(parameter.DefaultValue != null);
-
-            if (parameter.DefaultValue != null)
-            {
-                WritePresetValue(assembly, parameter.DefaultValue, stream);
-            }
-
+            WriteNullablePresetValue(assembly, parameter.DefaultValue, stream);
             stream.WriteString(parameter.Name);
         }
         public static DSharpLazyParameterInfo ReadParameterInfo(IDSharpAssembly assembly, Stream stream)
         {
             var typeToken = DSharpMetadataToken.Read(stream);
             var mode = stream.Read<DSharpMethodParameterMode>();
-            DSharpPresetValue? defaultValue = null;
-
-            if (stream.Read<bool>())
-            {
-                defaultValue = ReadPresetValue(assembly, stream);
-            }
-
+            DSharpPresetValue? defaultValue = ReadNullablePresetValue(assembly, stream);
             var name = stream.ReadString();
 
             return new(assembly, name, typeToken, mode, defaultValue);
+        }
+
+        public static void WriteCallingInfo(IDSharpAssembly assembly, DSharpMethodCallingInfo callingInfo, Stream stream)
+        {
+            assembly.CreateToken(callingInfo.Callable).Write(stream);
+            DSharpMemberFormatter.WriteAllTokens(assembly, callingInfo.Parameters, stream);
+            DSharpMemberFormatter.WriteAllPairTokens(assembly, callingInfo.GenericParameters, stream);
+        }
+        public static DSharpLazyMethodCallingInfo ReadCallingInfo(IDSharpAssembly assembly, Stream stream)
+        {
+            var callableToken = DSharpMetadataToken.Read(stream);
+            var parameterTypeTokens = DSharpMemberFormatter.ReadAllTokens(stream);
+            var genericParameterTokens = DSharpMemberFormatter.ReadAllPairTokens(stream);
+
+            return new DSharpLazyMethodCallingInfo(assembly, callableToken, parameterTypeTokens, genericParameterTokens);
         }
     }
 }

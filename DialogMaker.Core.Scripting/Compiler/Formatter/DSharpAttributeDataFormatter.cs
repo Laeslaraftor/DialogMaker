@@ -7,11 +7,11 @@ namespace DialogMaker.Core.Scripting.Compiler.Formatter
         public static void Write(IDSharpAssembly assembly, IDSharpAttributeData attributeData, Stream stream)
         {
             assembly.CreateToken(attributeData.AttributeType).Write(stream);
-            stream.Write(attributeData.Constructor != null);
+
+            DSharpMemberFormatter.WriteNullableToken(assembly, attributeData.Constructor, stream);
 
             if (attributeData.Constructor != null)
             {
-                assembly.CreateToken(attributeData.Constructor).Write(stream);
                 stream.Write(attributeData.ConstructorParameters.Count);
 
                 foreach (var parameter in attributeData.ConstructorParameters)
@@ -31,12 +31,11 @@ namespace DialogMaker.Core.Scripting.Compiler.Formatter
         public static DSharpLazyAttributeData Read(IDSharpAssembly assembly, Stream stream)
         {
             var typeToken = DSharpMetadataToken.Read(stream);
-            DSharpMetadataToken? constructorToken = null;
+            DSharpMetadataToken? constructorToken = DSharpMemberFormatter.ReadNullableToken(stream);
             DSharpPresetValue[] constructorParameters = [];
 
-            if (stream.Read<bool>())
+            if (constructorToken != null)
             {
-                constructorToken = DSharpMetadataToken.Read(stream);
                 var parametersCount = stream.Read<int>();
                 constructorParameters = new DSharpPresetValue[parametersCount];
 

@@ -1,5 +1,6 @@
 ﻿using DialogMaker.Core.Scripting.Compiler;
 using DialogMaker.Core.Scripting.Compiler.Builders;
+using DialogMaker.Core.Scripting.Compiler.Formatter;
 using System.Collections.ObjectModel;
 
 namespace DialogMaker.Core.Scripting.Runtime
@@ -31,21 +32,7 @@ namespace DialogMaker.Core.Scripting.Runtime
         /// <param name="stream">Stream for writing to it</param>
         public void Write(IDSharpAssembly assembly, Stream stream)
         {
-            assembly.CreateToken(Callable).Write(stream);
-            stream.Write(Parameters.Count);
-
-            foreach (var parameter in Parameters)
-            {
-                assembly.CreateToken(parameter).Write(stream);
-            }
-
-            stream.Write(GenericParameters.Count);
-
-            foreach (var info in GenericParameters)
-            {
-                assembly.CreateToken(info.Key).Write(stream);
-                assembly.CreateToken(info.Value).Write(stream);
-            }
+            DSharpDataFormatter.WriteCallingInfo(assembly, this, stream);
         }
 
         /// <summary>
@@ -183,31 +170,7 @@ namespace DialogMaker.Core.Scripting.Runtime
         /// <returns>Information about callable calling</returns>
         public static DSharpMethodCallingInfo Read(IDSharpAssembly assembly, Stream stream)
         {
-            var callableToken = DSharpMetadataToken.Read(stream);
-            var member = assembly.GetMember<IDSharpCallableMember>(callableToken);
-            int parametersCount = stream.Read<int>();
-            List<IDSharpType> parameterTypes = new(parametersCount);
-
-            for (int i = 0; i < parametersCount; i++)
-            {
-                var typeToken = DSharpMetadataToken.Read(stream);
-                parameterTypes[i] = assembly.GetMember<IDSharpType>(typeToken);
-            }
-
-            var genericsCount = stream.Read<int>();
-            Dictionary<IDSharpType, IDSharpType> generics = new(genericsCount);
-
-            for (int i = 0; i < genericsCount; i++)
-            {
-                var genericTypeToken = DSharpMetadataToken.Read(stream);
-                var newTypeToken = DSharpMetadataToken.Read(stream);
-                var genericType = assembly.GetMember<IDSharpType>(genericTypeToken);
-                var newType = assembly.GetMember<IDSharpType>(newTypeToken);
-
-                generics.Add(genericType, newType);
-            }
-
-            return new(member, parameterTypes, generics);
+            return DSharpDataFormatter.ReadCallingInfo(assembly, stream);
         }
 
         /// <summary>

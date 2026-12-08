@@ -27,5 +27,10 @@ namespace DialogMaker.Core.Scripting.Runtime
         /// </summary>
         /// <param name="byteArray">Unmanaged byte array for copying bytecode</param>
         public void CopyTo(UnmanagedArray<byte> byteArray);
+        /// <summary>
+        /// Write bytecode to provided stream
+        /// </summary>
+        /// <param name="stream">Stream for writing bytecode to it</param>
+        public void Write(Stream stream);
     }
 }
