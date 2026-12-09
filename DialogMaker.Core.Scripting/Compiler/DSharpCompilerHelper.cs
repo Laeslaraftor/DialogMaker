@@ -76,7 +76,7 @@ namespace DialogMaker.Core.Scripting.Compiler
                     {
                         if (skipExisted)
                         {
-                            var indexerParameters = interfaceIndexer.GetParameters();
+                            var indexerParameters = interfaceIndexer.Parameters;
 
                             if (type.GetIndexerOrDefault(indexerParameters) != null)
                             {
@@ -133,7 +133,7 @@ namespace DialogMaker.Core.Scripting.Compiler
                         Dictionary<IDSharpType, IDSharpType>? replacedGenerics = null;
                         int genericParameterIndex = 0;
 
-                        foreach (var genericType in interfaceMethod.GetGenericParameters())
+                        foreach (var genericType in interfaceMethod.GenericParameters)
                         {
                             DSharpTypeBuilder genericParameter;
 
@@ -284,7 +284,7 @@ namespace DialogMaker.Core.Scripting.Compiler
                 }
                 if (member is IDSharpType typeMember)
                 {
-                    result = typeMember.GetBaseTypes().FirstOrDefault(t => t.ObjectType != DSharpObjectType.Interface)
+                    result = typeMember.BaseTypes.FirstOrDefault(t => t.ObjectType != DSharpObjectType.Interface)
                         ?? member.Assembly.ObjectType;
                     return true;
                 }
@@ -298,7 +298,7 @@ namespace DialogMaker.Core.Scripting.Compiler
                 }
                 if (result == null && member.DeclaringType is IDSharpType declaringType)
                 {
-                    result = declaringType.GetBaseTypes().FirstOrDefault(t => t.ObjectType != DSharpObjectType.Interface);
+                    result = declaringType.BaseTypes.FirstOrDefault(t => t.ObjectType != DSharpObjectType.Interface);
                 }
 
                 return result != null;
@@ -351,7 +351,7 @@ namespace DialogMaker.Core.Scripting.Compiler
                 else if (member is IDSharpIndexerInfo currentIndexer && otherMember is IDSharpIndexerInfo otherIndexer)
                 {
                     return currentIndexer.PropertyType.IsAssignableTo(otherIndexer.PropertyType) &&
-                           currentIndexer.GetParameters().SequenceEqual(otherIndexer.GetParameters(), IDSharpParameterInfo.Comparer.Instance);
+                           currentIndexer.Parameters.SequenceEqual(otherIndexer.Parameters, IDSharpParameterInfo.Comparer.Instance);
                 }
                 else if (member is IDSharpMethodInfo currentMethod && otherMember is IDSharpMethodInfo otherMethod)
                 {
@@ -363,8 +363,8 @@ namespace DialogMaker.Core.Scripting.Compiler
 
                     return ((currentMethod.ReturnType == null && otherMethod.ReturnType == null) ||
                            currentMethod.ReturnType!.IsAssignableTo(otherMethod.ReturnType!)) &&
-                           currentMethod.GetParameters().SequenceEqual(otherMethod.GetParameters(), IDSharpParameterInfo.Comparer.Instance) &&
-                           currentMethod.GetGenericParameters().SequenceEqual(otherMethod.GetGenericParameters());
+                           currentMethod.Parameters.SequenceEqual(otherMethod.Parameters, IDSharpParameterInfo.Comparer.Instance) &&
+                           currentMethod.GenericParameters.SequenceEqual(otherMethod.GenericParameters);
                 }
 
                 return false;
@@ -440,7 +440,7 @@ namespace DialogMaker.Core.Scripting.Compiler
                 while (declaringTypes.Count > 0)
                 {
                     var searchType = declaringTypes[^1];
-                    var newType = declaringType.GetChildrenTypes().FirstOrDefault(t => t.Name == searchType.Name)
+                    var newType = declaringType.ChildrenTypes.FirstOrDefault(t => t.Name == searchType.Name)
                         ?? throw new InvalidOperationException($"Unable to find \"{searchType}\" in \"{declaringType}\"");
                     declaringType = newType;
                     declaringTypes.RemoveAt(declaringTypes.Count - 1);
@@ -468,7 +468,7 @@ namespace DialogMaker.Core.Scripting.Compiler
 
                 if (member is IDSharpIndexerInfo indexer)
                 {
-                    var replacedParameterTypes = ReplaceParameterTypes(indexer.GetParameters());
+                    var replacedParameterTypes = ReplaceParameterTypes(indexer.Parameters);
                     return declaringType.GetIndexer(replacedParameterTypes);
                 }
                 else if (member is IDSharpPropertyInfo)
@@ -481,17 +481,17 @@ namespace DialogMaker.Core.Scripting.Compiler
                 }
                 else if (member is IDSharpMethodInfo method)
                 {
-                    var replacedParameterTypes = ReplaceParameterTypes(method.GetParameters());
+                    var replacedParameterTypes = ReplaceParameterTypes(method.Parameters);
 
                     if (method.MethodType == DSharpMethodType.Constructor)
                     {
                         return declaringType.GetConstructors(m => m.Name == member.Name &&
-                                                                  m.GetParameters().Select(p => p.Type).SequenceEqual(replacedParameterTypes)).FirstOrDefault()
+                                                                  m.Parameters.Select(p => p.Type).SequenceEqual(replacedParameterTypes)).FirstOrDefault()
                                                                   ?? throw new InvalidOperationException($"Unable to find constructor \"{method}\" in \"{declaringType}\"");
                     }
 
                     return declaringType.GetMethods(m => m.Name == member.Name &&
-                                                         m.GetParameters().Select(p => p.Type).SequenceEqual(replacedParameterTypes)).FirstOrDefault()
+                                                         m.Parameters.Select(p => p.Type).SequenceEqual(replacedParameterTypes)).FirstOrDefault()
                                                          ?? throw new InvalidOperationException($"Unable to find method \"{method}\" in \"{declaringType}\"");
                 }
 
@@ -540,7 +540,7 @@ namespace DialogMaker.Core.Scripting.Compiler
                     }
                 }
 
-                foreach (var baseType in type.GetBaseTypes().Where(t => t.ObjectType != DSharpObjectType.Interface))
+                foreach (var baseType in type.BaseTypes.Where(t => t.ObjectType != DSharpObjectType.Interface))
                 {
                     foreach (var baseMember in baseType.GetAbstractMembersToImplement())
                     {
@@ -820,7 +820,7 @@ namespace DialogMaker.Core.Scripting.Compiler
 
                 if (type.GenericTemplate == null)
                 {
-                    genericTypes = type.GetGenericTypes();
+                    genericTypes = [.. type.GenericTypes];
 
                     if (genericParameters != null &&
                         genericParameters.Length == genericTypes.Length)
@@ -833,7 +833,7 @@ namespace DialogMaker.Core.Scripting.Compiler
                 }
                 else
                 {
-                    genericTypes = type.GetGenericParameters();
+                    genericTypes = [.. type.GenericParameters];
                 }
 
                 List<IDSharpType> replaced = new(genericTypes.Length);
@@ -909,7 +909,7 @@ namespace DialogMaker.Core.Scripting.Compiler
                     return type;
                 }
 
-                foreach (var parameter in callable.GetParameters())
+                foreach (var parameter in callable.Parameters)
                 {
                     var parameterType = GetReplacedType(parameter.Type);
 
@@ -928,14 +928,14 @@ namespace DialogMaker.Core.Scripting.Compiler
             /// <returns>Delegate type with same signature to current callable</returns>
             public IDSharpType GetDelegateType(DSharpAssemblyBuilder assembly)
             {
-                if (callable.GenericParametersCount > 0)
+                if (callable.GenericParameters.Count > 0)
                 {
                     throw new ArgumentException("Members with generic parameters not supported", nameof(callable));
                 }
 
                 var returnType = callable.ReturnType;
 
-                if (callable.ParametersCount == 0)
+                if (callable.Parameters.Count == 0)
                 {
                     if (returnType != null)
                     {
@@ -945,17 +945,17 @@ namespace DialogMaker.Core.Scripting.Compiler
                     return assembly.ActionType;
                 }
 
-                var parameters = callable.GetParameters();
+                var parameters = callable.Parameters;
 
                 IDSharpType result;
 
                 if (returnType == null)
                 {
-                    result = assembly.FillGeneric(assembly.GetActionType(parameters.Length).Type, parameters.Select(p => p.Type));
+                    result = assembly.FillGeneric(assembly.GetActionType(parameters.Count).Type, parameters.Select(p => p.Type));
                 }
                 else
                 {
-                    result = assembly.FillGeneric(assembly.GetFuncType(parameters.Length).Type, parameters.Select(p => p.Type).Append(returnType));
+                    result = assembly.FillGeneric(assembly.GetFuncType(parameters.Count).Type, parameters.Select(p => p.Type).Append(returnType));
                 }
 
                 return result;
@@ -972,16 +972,16 @@ namespace DialogMaker.Core.Scripting.Compiler
                 var info = DSharpCustomDelegateType.Create(delegateType);
                 var invokeMethod = info.InvokeMethod;
 
-                if (invokeMethod.ParametersCount != callable.ParametersCount ||
+                if (invokeMethod.Parameters.Count != callable.Parameters.Count ||
                     invokeMethod.ReturnType != callable.ReturnType)
                 {
                     return false;
                 }
 
-                var invokeParameters = info.InvokeMethod.GetParameters();
-                var callableParameters = callable.GetParameters();
+                var invokeParameters = info.InvokeMethod.Parameters;
+                var callableParameters = callable.Parameters;
 
-                for (int i = 0; i < callableParameters.Length; i++)
+                for (int i = 0; i < callableParameters.Count; i++)
                 {
                     var invokeParameter = invokeParameters[i];
                     var parameter = callableParameters[i];
@@ -1540,7 +1540,7 @@ namespace DialogMaker.Core.Scripting.Compiler
                         currentType = currentMember.DeclaringType;
                     }
 
-                    var baseTypes = currentType.GetBaseTypes().Where(t => t.ObjectType != DSharpObjectType.Interface);
+                    var baseTypes = currentType.BaseTypes.Where(t => t.ObjectType != DSharpObjectType.Interface);
 
                     foreach (var baseType in baseTypes)
                     {
@@ -1617,16 +1617,16 @@ namespace DialogMaker.Core.Scripting.Compiler
                         }
 
                         requestedDelegateInfo = DSharpCustomDelegateType.Create(directRequiredType);
-                        var invokeMethodParameters = requestedDelegateInfo.InvokeMethod.GetParameters();
+                        var invokeMethodParameters = requestedDelegateInfo.InvokeMethod.Parameters;
 
-                        if (invokeMethodParameters.Length != delegateExpression.Parameters.Count)
+                        if (invokeMethodParameters.Count != delegateExpression.Parameters.Count)
                         {
                             throw new DSharpCompilerException($"Delegate parameters count not match to required delegate \"{directRequiredType}\"", expression);
                         }
 
-                        parameterTypes = new(invokeMethodParameters.Length);
+                        parameterTypes = new(invokeMethodParameters.Count);
 
-                        for (int i = 0; i < invokeMethodParameters.Length; i++)
+                        for (int i = 0; i < invokeMethodParameters.Count; i++)
                         {
                             var parameterExpression = delegateExpression.Parameters[i];
                             var parameter = invokeMethodParameters[i];
@@ -1826,7 +1826,7 @@ namespace DialogMaker.Core.Scripting.Compiler
                             throw new DSharpCompilerException($"Dereference available only for typed pointers, but got type \"{returnType}\"", unaryExpression.Operand);
                         }
 
-                        operandMember = returnType.GetGenericParameters().First();
+                        operandMember = returnType.GenericParameters[0];
                     }
 
                     return operandMember;

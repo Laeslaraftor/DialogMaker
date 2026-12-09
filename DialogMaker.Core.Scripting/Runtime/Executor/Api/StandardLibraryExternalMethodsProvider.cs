@@ -27,6 +27,10 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Api
         {
             var declaringType = methodInfo.DeclaringType;
 
+            if (declaringType == null)
+            {
+                return null;
+            }
             if (declaringType.Namespace == "System")
             {
                 if (declaringType.Name == nameof(Array))
@@ -85,16 +89,16 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Api
                         return null;
                     }
 
-                    var parameters = methodInfo.GetParameters();
+                    var parameters = methodInfo.Parameters;
                     var firstParameter = parameters[0];
 
-                    if (parameters.Length == 2 &&
+                    if (parameters.Count == 2 &&
                         firstParameter.Type.FullName == DSharpBuildInTypes.String &&
                         parameters[1].Type.FullName == DSharpBuildInTypes.String)
                     {
                         return String2StringsCtorValue;
                     }
-                    else if (parameters.Length == 1)
+                    else if (parameters.Count == 1)
                     {
                         if (firstParameter.Type.Namespace != "System")
                         {
@@ -169,13 +173,16 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Api
                 {
                     if (methodInfo.Name == "MemoryCopy")
                     {
-                        if (methodInfo.GetParameters().FirstOrDefault()?.Type.Name == DSharpBuildInTypes.Int64.Name)
+                        if (methodInfo.Parameters.Count != 0)
                         {
-                            return BufferMemoryCopyLong;
-                        }
-                        else
-                        {
-                            return BufferMemoryCopyULong;
+                            if (methodInfo.Parameters[0].Type.Name == DSharpBuildInTypes.Int64.Name)
+                            {
+                                return BufferMemoryCopyLong;
+                            }
+                            else
+                            {
+                                return BufferMemoryCopyULong;
+                            }
                         }
                     }
                     else if (methodInfo.Name == "MemoryCompare")

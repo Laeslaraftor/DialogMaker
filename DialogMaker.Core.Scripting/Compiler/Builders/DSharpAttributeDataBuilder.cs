@@ -228,14 +228,14 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
 
                 return;
             }
-            if (Constructor.ParametersCount != ConstructorParameters.Count)
+            if (Constructor.Parameters.Count != ConstructorParameters.Count)
             {
                 throw new DSharpException("Amount of provided constructor parameters should be equals to constructors parameters count");
             }
 
-            var parameters = Constructor.GetParameters();
+            var parameters = Constructor.Parameters;
 
-            for (int i = 0; i < parameters.Length; i++)
+            for (int i = 0; i < parameters.Count; i++)
             {
                 var providedParameterValue = ConstructorParameters[i];
                 var providedParameterValueType = providedParameterValue.GetReturnType(Assembly);

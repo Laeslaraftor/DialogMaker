@@ -89,11 +89,18 @@ namespace DialogMaker.Core.Scripting.Compiler
         /// </summary>
         /// <param name="node">Current node</param>
         /// <exception cref="DSharpCompilerException">Using pointers available only in unsafe context</exception>
-        public readonly void CheckUnsafe(AstNode node)
+        public readonly void CheckUnsafe(AstNode? node)
         {
+            const string Message = "Using pointers available only in unsafe context";
+
             if (!IsUnsafe)
             {
-                throw new DSharpCompilerException("Using pointers available only in unsafe context", node);
+                if (node == null)
+                {
+                    throw new DSharpException(Message);
+                }
+
+                throw new DSharpCompilerException(Message, node);
             }
         }
 
@@ -126,7 +133,7 @@ namespace DialogMaker.Core.Scripting.Compiler
 
                 bool? ContainsInBaseType(IDSharpType type)
                 {
-                    foreach (var baseType in type.GetBaseTypes())
+                    foreach (var baseType in type.BaseTypes)
                     {
                         var contains = ContainsInType(baseType, false, false);
 
@@ -259,17 +266,17 @@ namespace DialogMaker.Core.Scripting.Compiler
                 ThrowBaseIsUnavailable(expression);
             }
 
-            throw new InvalidOperationException($"Expression is unavailable in current context: {expression}");
+            throw new DSharpCompilerException($"Expression is unavailable in current context", expression);
         }
         [DoesNotReturn]
         public readonly void ThrowThisIsUnavailable(ExpressionNode expression)
         {
-            throw new InvalidOperationException($"\"this\" is unavailable in current context: {expression}");
+            throw new DSharpCompilerException($"\"this\" is unavailable in current context", expression);
         }
         [DoesNotReturn]
         public readonly void ThrowBaseIsUnavailable(ExpressionNode expression)
         {
-            throw new InvalidOperationException($"\"base\" is unavailable in current context: {expression}");
+            throw new DSharpCompilerException($"\"base\" is unavailable in current context", expression);
         }
 
         #endregion
@@ -326,7 +333,7 @@ namespace DialogMaker.Core.Scripting.Compiler
             {
                 if (CurrentMember is IDSharpMethodInfo method)
                 {
-                    var parameters = method.GetParameters();
+                    var parameters = method.Parameters;
                     var parameter = parameters.FirstOrDefault(p => p.Name == identifier.Name);
 
                     if (parameter != null)
@@ -640,7 +647,7 @@ namespace DialogMaker.Core.Scripting.Compiler
                     ThrowBaseIsUnavailable(expression);
                 }
 
-                type = type.GetBaseTypes().FirstOrDefault(t => t.ObjectType != DSharpObjectType.Interface) ?? Assembly.ObjectType;
+                type = type.BaseTypes.FirstOrDefault(t => t.ObjectType != DSharpObjectType.Interface) ?? Assembly.ObjectType;
 
                 result = new(type);
 
@@ -756,7 +763,7 @@ namespace DialogMaker.Core.Scripting.Compiler
                              typeMember.GenericTemplate == assembly.TypedPointerType &&
                              memberAccess.AccessMode == DSharpMemberAccessMode.Pointer)
                     {
-                        member = typeMember.GetGenericParameters().FirstOrDefault();
+                        member = typeMember.GenericParameters.Count > 0 ? typeMember.GenericParameters[0] : null;
                     }
                 }
 

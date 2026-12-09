@@ -33,12 +33,6 @@ namespace DialogMaker.Core.Scripting.Runtime
 
         #region Controls
 
-        IDSharpType[] IDSharpType.GetBaseTypes() => [.. BaseTypes];
-        IDSharpType[] IDSharpType.GetChildrenTypes() => [.. ChildrenTypes];
-        IDSharpType[] IDSharpType.GetGenericParameters() => [.. GenericParameters];
-        IDSharpType[] IDSharpType.GetGenericTypes() => [.. GenericTypes];
-        IDSharpOperatorInfo[] IDSharpType.GetCastOperators() => [.. CastOperators];
-        IDSharpOperatorInfo[] IDSharpType.GetOperators() => [.. Operators];
         IDSharpType IDSharpTypeProvider.GetType(DSharpCompilerContext context, params object?[] parameters)
         {
             return this;

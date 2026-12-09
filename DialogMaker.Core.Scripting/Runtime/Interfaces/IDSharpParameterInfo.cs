@@ -35,10 +35,19 @@
             /// <param name="x"><inheritdoc/></param>
             /// <param name="y"><inheritdoc/></param>
             /// <returns><inheritdoc/></returns>
-            public bool Equals(IDSharpParameterInfo x, IDSharpParameterInfo y)
+            public bool Equals(IDSharpParameterInfo? x, IDSharpParameterInfo? y)
             {
-                return x.Type == y.Type &&
-                       x.Mode == y.Mode;
+                if (x == null && y == null)
+                {
+                    return true;
+                }
+                else if (x != null && y != null)
+                {
+                    return x.Type == y.Type &&
+                           x.Mode == y.Mode;
+                }
+
+                return false;
             }
             /// <summary>
             /// <inheritdoc/>

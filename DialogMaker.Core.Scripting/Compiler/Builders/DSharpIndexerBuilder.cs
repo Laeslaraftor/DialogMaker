@@ -33,8 +33,6 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
             }
         }
 
-        int IDSharpCallableMember.ParametersCount => Parameters.Count;
-        int IDSharpCallableMember.GenericParametersCount => 0;
         IDSharpType? IDSharpCallableMember.ReturnType => ((IDSharpPropertyInfo)this).PropertyType;
         bool IDSharpCallableMember.CanBeCalledDirectly => false;
         IDSharpCallableMember? IDSharpCallableMember.OverridenCallable => OverrideProperty as IDSharpCallableMember;
@@ -69,8 +67,6 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
             }
         }
 
-        public IDSharpParameterInfo[] GetParameters() => [.. Parameters];
-        IDSharpType[] IDSharpCallableMember.GetGenericParameters() => [];
         IEnumerable<IDSharpMethodInfo> IDSharpCallableMember.GetMethods()
         {
             if (Getter != null)

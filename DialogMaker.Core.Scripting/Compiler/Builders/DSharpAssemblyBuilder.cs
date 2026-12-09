@@ -906,11 +906,11 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
             }
 
             var genericsCount = genericParameters.Count();
-            var genericTypes = genericType.GetGenericTypes();
+            var genericTypes = genericType.GenericTypes;
 
-            if (genericTypes.Length != genericsCount)
+            if (genericTypes.Count != genericsCount)
             {
-                throw new ArgumentException($"Generic parameters count must match to amount of generic types in filling type. Required types {genericTypes.Length} for \"{genericType}\", got {genericsCount}.", nameof(genericParameters));
+                throw new ArgumentException($"Generic parameters count must match to amount of generic types in filling type. Required types {genericTypes.Count} for \"{genericType}\", got {genericsCount}.", nameof(genericParameters));
             }
 
             Dictionary<IDSharpType, IDSharpType> replacedTypes = [];
@@ -1059,7 +1059,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
                 {
                     var newIndexer = newType.CreateIndexer();
                     SetupProperty(newIndexer, indexer);
-                    SetupParameters(newIndexer.Parameters, indexer.GetParameters());
+                    SetupParameters(newIndexer.Parameters, indexer.Parameters);
 
                     replacedMembers.Add(newIndexer, indexer);
                 }
@@ -1149,13 +1149,11 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
                 throw;
             }
 
-            void SetupImplementations<T>(T[] implementations, Action<T> addImplementation)
+            void SetupImplementations<T>(IEnumerable<T> implementations, Action<T> addImplementation)
                 where T : IDSharpMemberInfo
             {
-                for (int i = 0; i < implementations.Length; i++)
+                foreach (var implementation in implementations)
                 {
-                    var implementation = implementations[i];
-
                     if (implementation.DeclaringType == null)
                     {
                         continue;
@@ -1251,7 +1249,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
 
                 ProcessMethod(newOperator.Method, @operator.Method);
 
-                foreach (var parameter in @operator.GetParameters())
+                foreach (var parameter in @operator.Parameters)
                 {
                     var newParameterType = ReplaceGenericParameters(parameter.Type, replacedTypes);
                     DSharpMethodBuilderParameter newParameter = new(this)
@@ -1291,7 +1289,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
 
                 SetupImplementations(property.GetImplementedProperties(), newProperty.AddImplementedProperty);
             }
-            void SetupParameters(IList<DSharpMethodBuilderParameter> newParameters, IDSharpParameterInfo[] parameters)
+            void SetupParameters(IList<DSharpMethodBuilderParameter> newParameters, IReadOnlyList<IDSharpParameterInfo> parameters)
             {
                 foreach (var parameter in parameters)
                 {
@@ -1318,7 +1316,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
                 if (newMethod.MethodType != DSharpMethodType.Getter &&
                     newMethod.MethodType != DSharpMethodType.Setter)
                 {
-                    var genericParameters = method.GetGenericParameters();
+                    var genericParameters = method.GenericParameters;
 
                     foreach (var genericParameter in genericParameters)
                     {
@@ -1335,15 +1333,15 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
                         {
                             continue;
                         }
-                        foreach (var baseType in genericParameter.GetBaseTypes())
+                        foreach (var baseType in genericParameter.BaseTypes)
                         {
                             var replacedType = ReplaceGenericParameters(baseType, replacedTypes);
                             parameterBuilder.AddBaseType(replacedType);
                         }
                     }
 
-                    SetupParameters(newMethod.Parameters, method.GetParameters());
-                    SetupImplementations(method.GetImplementedMethods(), newMethod.AddImplementedMethod);
+                    SetupParameters(newMethod.Parameters, method.Parameters);
+                    SetupImplementations(method.ImplementedMethods, newMethod.AddImplementedMethod);
                 }
 
                 newMethod.OverrideMethod = method.OverrideMethod;

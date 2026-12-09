@@ -19,7 +19,7 @@ namespace DialogMaker.Core.Scripting.Compiler
         {
             return HashCode.Combine(Left, Right);
         }
-        public override bool Equals(object obj)
+        public override bool Equals(object? obj)
         {
             return obj is DSharpMathOperationValues other && Equals(other);
         }

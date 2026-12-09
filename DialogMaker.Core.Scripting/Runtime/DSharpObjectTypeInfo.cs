@@ -114,7 +114,7 @@ namespace DialogMaker.Core.Scripting.Runtime
                     return true;
                 }
 
-                var baseType = type.GetBaseTypes().FirstOrDefault(t => t.ObjectType != DSharpObjectType.Interface);
+                var baseType = type.BaseTypes.FirstOrDefault(t => t.ObjectType != DSharpObjectType.Interface);
 
                 if (baseType == type)
                 {

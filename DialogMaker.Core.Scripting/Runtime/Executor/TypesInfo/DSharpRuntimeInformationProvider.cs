@@ -863,12 +863,12 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.TypesInfo
             if (property.Getter != null && type->TryGetMethod(property.Getter.MetadataToken, out var getter))
             {
                 info->Getter = getter;
-                info->GetterParametersCount = (uint)property.Getter.GetParameters().Length;
+                info->GetterParametersCount = (uint)property.Getter.Parameters.Count;
             }
             if (property.Setter != null && type->TryGetMethod(property.Setter.MetadataToken, out var setter))
             {
                 info->Setter = setter;
-                info->SetterParametersCount = (uint)property.Setter.GetParameters().Length;
+                info->SetterParametersCount = (uint)property.Setter.Parameters.Count;
             }
 
             AddProperty(property, info);

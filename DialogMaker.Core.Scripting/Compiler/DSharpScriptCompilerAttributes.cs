@@ -60,16 +60,16 @@ namespace DialogMaker.Core.Scripting.Compiler
                     throw new DSharpCompilerException($"Constructor \"{constructor.Callable}\" is not a method", node);
                 }
 
-                var parameters = constructor.Callable.GetParameters();
+                var parameters = constructor.Callable.Parameters;
 
-                if (parameters.Length != node.Arguments.Count)
+                if (parameters.Count != node.Arguments.Count)
                 {
                     throw new DSharpCompilerException($"Parameters not match to constructor parameters count at \"{constructor.Callable}\"", node);
                 }
 
                 List<DSharpPresetValue> arguments = [];
 
-                for (int i = 0; i < parameters.Length; i++)
+                for (int i = 0; i < parameters.Count; i++)
                 {
                     arguments.Add(CompilePresetValue(member, node.Arguments[0], parameters[0].Type));
                 }

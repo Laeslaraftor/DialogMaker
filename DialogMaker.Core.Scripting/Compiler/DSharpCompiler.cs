@@ -59,7 +59,7 @@ namespace DialogMaker.Core.Scripting.Compiler
             List<DSharpScriptCompiler> scriptToResolveTypes = [.. scriptsToCompile];
             Dictionary<DSharpScriptCompiler, int> failedOnScriptsCount = [];
 
-            void OnScriptTypeToSetupRequested(object sender, TypeSetupRequestEventArgs e)
+            void OnScriptTypeToSetupRequested(object? sender, TypeSetupRequestEventArgs e)
             {
                 if (e.SetupCompleted)
                 {

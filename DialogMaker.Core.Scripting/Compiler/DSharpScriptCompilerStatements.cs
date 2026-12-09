@@ -801,9 +801,9 @@ namespace DialogMaker.Core.Scripting.Compiler
                 }
                 if (member == null && type != Assembly.ObjectType)
                 {
-                    var baseTypes = type.GetBaseTypes();
+                    var baseTypes = type.BaseTypes;
 
-                    if (baseTypes.Length != 0)
+                    if (baseTypes.Count != 0)
                     {
                         foreach (var baseType in baseTypes)
                         {
@@ -1182,8 +1182,8 @@ namespace DialogMaker.Core.Scripting.Compiler
                 var overrideMethod = FindBaseMember(t => t.GetMethod(info.Key.Name), info.Key.DeclaringType, m =>
                 {
                     return m.DeclaringType == info.Key.DeclaringType ||
-                           !m.GetParameters().SequenceEqual(parameters, IDSharpParameterInfo.Comparer.Instance) ||
-                           !m.GetGenericParameters().SequenceEqual(genericParameters);
+                           !m.Parameters.SequenceEqual(parameters, IDSharpParameterInfo.Comparer.Instance) ||
+                           !m.GenericParameters.SequenceEqual(genericParameters);
                 });
 
                 if (overrideMethod == null)

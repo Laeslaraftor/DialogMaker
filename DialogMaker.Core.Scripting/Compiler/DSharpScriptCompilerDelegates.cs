@@ -32,7 +32,7 @@ namespace DialogMaker.Core.Scripting.Compiler
             var existedType = parent?.ChildrenTypes.FirstOrDefault(c => c.Name == identifier.Name)
                 ?? Assembly.GetTypeOrDefault(_currentNamespace != null ? $"{_currentNamespace}.{identifier.GetName(true)}" : identifier.GetName(true));
 
-            if (existedType?.GetGenericTypes().Length == declaration.Identifier.GenericParameters.Count)
+            if (existedType?.GenericTypes.Count == declaration.Identifier.GenericParameters.Count)
             {
                 throw new DSharpCompilerException($"Delegate with same name and generic parameters already exists in \"{GetNamespaceName()}\" namespace", declaration);
             }

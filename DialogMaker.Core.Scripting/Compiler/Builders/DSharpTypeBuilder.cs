@@ -579,24 +579,6 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
 
         #endregion
 
-        #region Providing members
-
-        public IDSharpType[] GetBaseTypes() => [.. _baseTypes];
-        public IDSharpType[] GetChildrenTypes() => [.. ChildrenTypes];
-        public IDSharpType[] GetGenericParameters() => [.. GenericParameters.Select(t => (IDSharpType)Assembly.GetType(t))];
-        public IDSharpType[] GetGenericTypes() => [.. GenericTypes];
-
-        public IDSharpMethodInfo[] GetMethods(Predicate<IDSharpMethodInfo> predicate) => [.. _methods.Where(m => predicate(m))];
-        public IDSharpPropertyInfo[] GetProperties(Predicate<IDSharpPropertyInfo> predicate) => [.. _properties.Where(p => predicate(p))];
-        public IDSharpEventInfo[] GetEvents(Predicate<IDSharpEventInfo> predicate) => [.. _events.Where(p => predicate(p))];
-        public IDSharpIndexerInfo[] GetIndexers(Predicate<IDSharpIndexerInfo> predicate) => [.. _indexers.Where(i => predicate(i))];
-        public IDSharpFieldInfo[] GetFields(Predicate<IDSharpFieldInfo> predicate) => [.. _fields.Where(f => predicate(f))];
-        public IDSharpMethodInfo[] GetConstructors(Predicate<IDSharpMethodInfo> predicate) => [.. _constructors.Where(c => predicate(c))];
-        public IDSharpOperatorInfo[] GetCastOperators() => [.. _castOperators];
-        public IDSharpOperatorInfo[] GetOperators() => [.. _operators];
-
-        #endregion
-
         #region Constants
 
         /// <summary>
@@ -638,7 +620,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
         {
             bool Contains(IDSharpType type)
             {
-                foreach (var bType in type.GetBaseTypes())
+                foreach (var bType in type.BaseTypes)
                 {
                     if (bType == baseType || Contains(bType))
                     {

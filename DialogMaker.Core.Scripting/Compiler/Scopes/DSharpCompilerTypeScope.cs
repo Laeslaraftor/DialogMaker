@@ -22,7 +22,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Scopes
 
             while (declaringType != null)
             {
-                foreach (var child in declaringType.GetChildrenTypes())
+                foreach (var child in declaringType.ChildrenTypes)
                 {
                     if (!child.IsGeneric)
                     {
@@ -42,7 +42,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Scopes
                 yield return Type;
             }
 
-            foreach (var genericType in Type.GetGenericTypes().Where(t => t.Name == name))
+            foreach (var genericType in Type.GenericTypes.Where(t => t.Name == name))
             {
                 yield return genericType;
             }
@@ -68,7 +68,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Scopes
                     yield return declaringType;
                 }
 
-                foreach (var genericType in declaringType.GetGenericTypes().Where(t => t.Name == name))
+                foreach (var genericType in declaringType.GenericTypes.Where(t => t.Name == name))
                 {
                     yield return genericType;
                 }
@@ -102,7 +102,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Scopes
 
         private IEnumerable<IDSharpType> GetBaseTypes(IDSharpType parent, string name, TypeNameEqualityCheckMode mode = TypeNameEqualityCheckMode.Full)
         {
-            foreach (var baseType in parent.GetBaseTypes().Where(t => t.ObjectType == parent.ObjectType))
+            foreach (var baseType in parent.BaseTypes.Where(t => t.ObjectType == parent.ObjectType))
             {
                 foreach (var baseTypeChild in GetChildTypes(baseType, name, false, mode))
                 {
@@ -123,7 +123,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Scopes
         }
         private IEnumerable<IDSharpType> GetChildTypes(IDSharpType parent, string name, bool skipPrivate = false, TypeNameEqualityCheckMode mode = TypeNameEqualityCheckMode.Full)
         {
-            foreach (var child in parent.GetChildrenTypes())
+            foreach (var child in parent.ChildrenTypes)
             {
                 if (skipPrivate &&
                     (child.Access == DSharpAccessModifier.Private ||

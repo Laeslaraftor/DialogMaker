@@ -224,6 +224,10 @@ namespace DialogMaker.Core.Scripting.Compiler.Ast.Nodes
             {
                 bool eatToken = false;
 
+                if (currentToken == null)
+                {
+                    break;
+                }
                 if (TryParseAccessModifier(currentToken, out var access))
                 {
                     if (accessModifier != null)
@@ -390,7 +394,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Ast.Nodes
                     }
                 }
 
-                if (eatToken)
+                if (eatToken && currentToken != null)
                 {
                     stream.Eat(currentToken.Type);
                     currentToken = stream.Current;

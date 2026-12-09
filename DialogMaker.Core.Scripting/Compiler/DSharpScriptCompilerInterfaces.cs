@@ -34,7 +34,7 @@ namespace DialogMaker.Core.Scripting.Compiler
             }
             void CheckBaseTypes(IDSharpType type)
             {
-                foreach (var baseType in type.GetBaseTypes())
+                foreach (var baseType in type.BaseTypes)
                 {
                     if (baseType.ObjectType != DSharpObjectType.Interface)
                     {

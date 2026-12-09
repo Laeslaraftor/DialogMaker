@@ -337,7 +337,7 @@ namespace DialogMaker.Core.Scripting.Compiler
             }
             if (node.Type == DSharpConstructorType.BaseInvocation)
             {
-                var baseType = (method.DeclaringType?.GetBaseTypes().FirstOrDefault(t => t.ObjectType == DSharpObjectType.Class))
+                var baseType = (method.DeclaringType?.BaseTypes.FirstOrDefault(t => t.ObjectType == DSharpObjectType.Class))
                     ?? throw new InvalidOperationException($"Unable to invoke constructor in base class because current type not inherit any types: {node}");
                 context = new(context, baseType);
             }
@@ -1636,7 +1636,7 @@ namespace DialogMaker.Core.Scripting.Compiler
                 {
                     if (forcePointerWriting)
                     {
-                        type = type.GetGenericParameters().First();
+                        type = type.GenericParameters[0];
                     }
 
                     CompileExpressionValueWithRequestedType(method, type, code, assignExpression.Right!, ref settings, null, context);
@@ -1887,7 +1887,7 @@ namespace DialogMaker.Core.Scripting.Compiler
                         throw new InvalidOperationException($"Unable to assign value without setter: {expression}");
                     }
 
-                    var indexerSetterParameters = indexer.Setter.GetParameters();
+                    var indexerSetterParameters = indexer.Setter.Parameters;
                     var valueType = indexerSetterParameters[0].Type;
                     DSharpPointerType? pointerTypeInfo = null;
                     DSharpBytecodeBuilder.Instruction? skipInstruction = null;
@@ -3530,7 +3530,7 @@ namespace DialogMaker.Core.Scripting.Compiler
                 }
 
                 var leftExpression = selectNotNullExpressionNode.Left;
-                var leftExpressionType = leftExpression.GetRealExpressionType(assembly, context, requiredType);
+                var leftExpressionType = leftExpression.GetRealExpressionType(Assembly, context, requiredType);
 
                 if (requiredType != null)
                 {
@@ -4444,7 +4444,7 @@ namespace DialogMaker.Core.Scripting.Compiler
             }
 
             var requestedType = context.TypeResolver?.Invoke(delegateExpression);
-            var delegateType = delegateExpression.GetRealExpressionType(assembly, context);
+            var delegateType = delegateExpression.GetRealExpressionType(Assembly, context);
 
             if (delegateType.ObjectType != DSharpObjectType.Delegate)
             {
@@ -4461,10 +4461,10 @@ namespace DialogMaker.Core.Scripting.Compiler
 
             var delegateInfo = DSharpCustomDelegateType.Create(delegateType);
             var invokeMethod = delegateInfo.InvokeMethod;
-            var invokeParameters = invokeMethod.GetParameters();
+            var invokeParameters = invokeMethod.Parameters;
             delegateMethod.ReturnType = invokeMethod.ReturnType != null ? Assembly.GetTypeToken(invokeMethod.ReturnType) : null;
 
-            for (int i = 0; i < invokeParameters.Length; i++)
+            for (int i = 0; i < invokeParameters.Count; i++)
             {
                 var invokeParameter = invokeParameters[i];
                 DSharpMethodBuilderParameter parameter;
@@ -5435,7 +5435,7 @@ namespace DialogMaker.Core.Scripting.Compiler
         {
             int popOffset = calledMethodInfo.Callable.ReturnType != null ||
                             calledMethodInfo.Callable.Type == DSharpMethodType.Constructor ? 1 : 0;
-            int parametersCount = calledMethodInfo.Callable.ParametersCount;
+            int parametersCount = calledMethodInfo.Callable.Parameters.Count;
 
             for (int i = 0; i < parametersCount; i++)
             {

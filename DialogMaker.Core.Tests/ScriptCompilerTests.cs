@@ -299,7 +299,7 @@ namespace DialogMaker.Core.Tests
                     }
                 }
 
-                List<IDSharpOperatorInfo> operators = [.. type.GetCastOperators().Union(type.GetOperators())];
+                List<IDSharpOperatorInfo> operators = [.. type.CastOperators.Union(type.Operators)];
 
                 if (operators.Count > 0)
                 {

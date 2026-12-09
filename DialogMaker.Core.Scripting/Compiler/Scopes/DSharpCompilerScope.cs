@@ -83,13 +83,13 @@ namespace DialogMaker.Core.Scripting.Compiler.Scopes
             {
                 if (type.GenericTemplate != null)
                 {
-                    var genericParameters = type.GetGenericParameters();
+                    var genericParameters = type.GenericParameters;
 
-                    if (genericParameters.Length == 0 && genericTypesCount == 0)
+                    if (genericParameters.Count == 0 && genericTypesCount == 0)
                     {
                         return true;
                     }
-                    if (genericParameters.Length != genericTypesCount)
+                    if (genericParameters.Count != genericTypesCount)
                     {
                         return false;
                     }
@@ -97,13 +97,13 @@ namespace DialogMaker.Core.Scripting.Compiler.Scopes
                     return genericParameters.SequenceEqual(genericTypes!);
                 }
 
-                var typeGenerics = type.GetGenericTypes();
+                var typeGenerics = type.GenericTypes;
 
-                if (typeGenerics.Length == 0 && genericTypesCount == 0)
+                if (typeGenerics.Count == 0 && genericTypesCount == 0)
                 {
                     return true;
                 }
-                if (typeGenerics.Length != genericTypesCount)
+                if (typeGenerics.Count != genericTypesCount)
                 {
                     return false;
                 }
@@ -112,7 +112,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Scopes
                     return true;
                 }
 
-                for (int i = 0; i < typeGenerics.Length; i++)
+                for (int i = 0; i < typeGenerics.Count; i++)
                 {
                     if (!typeGenerics[i].CanReplaceGenericType(genericTypes![i]))
                     {
@@ -627,7 +627,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Scopes
 
             foreach (var method in methods)
             {
-                var methodGenericParameters = method.GetGenericParameters();
+                var methodGenericParameters = method.GenericParameters;
 
                 if (methodGenericParameters.SequenceEqual(genericParameters))
                 {

@@ -334,8 +334,8 @@ namespace DialogMaker.Core.Scripting.Compiler
             else if (returnType.GenericTemplate == assembly.TypedIEnumerableType ||
                      returnType.GenericTemplate == assembly.TypedIEnumeratorType)
             {
-                enumeratingType = returnType.GetGenericParameters().FirstOrDefault()
-                    ?? throw new DSharpCompilerException("Iteration method return type not contains generic parameter that representing value type", methodNode);
+                enumeratingType = returnType.GenericParameters.Count > 0 ? returnType.GenericParameters[0] :
+                    throw new DSharpCompilerException("Iteration method return type not contains generic parameter that representing value type", methodNode);
                 enumeratorInterface = assembly.FillGeneric(assembly.TypedIEnumeratorType, enumeratingType);
             }
             else

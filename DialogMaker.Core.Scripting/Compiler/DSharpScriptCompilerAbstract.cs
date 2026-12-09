@@ -50,7 +50,7 @@ namespace DialogMaker.Core.Scripting.Compiler
                 int constructorsCount = 0;
                 bool haveEmptyConstructorOrNotExists = false;
 
-                foreach (var baseType in type.GetBaseTypes().Where(t => t.ObjectType == DSharpObjectType.Class))
+                foreach (var baseType in type.BaseTypes.Where(t => t.ObjectType == DSharpObjectType.Class))
                 {
                     constructorsCount = 0;
 

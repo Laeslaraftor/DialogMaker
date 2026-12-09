@@ -54,7 +54,7 @@ namespace DialogMaker.Core.Scripting.Runtime
                                            m is IDSharpMethodInfo method &&
                                            method.Name == DisposeMethodName &&
                                            method.ReturnType == null &&
-                                           method.GetParameters().Length == 0).Cast<IDSharpMethodInfo>().FirstOrDefault();
+                                           method.Parameters.Count == 0).Cast<IDSharpMethodInfo>().FirstOrDefault();
             return result != null;
         }
         /// <summary>

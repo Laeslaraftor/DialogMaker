@@ -115,42 +115,5 @@ namespace DialogMaker.Core.Scripting.Runtime
         /// List of all binary and unary operators
         /// </summary>
         public IReadOnlyList<IDSharpOperatorInfo> Operators { get; }
-
-        /// <summary>
-        /// Get array of types that inherited by current type
-        /// </summary>
-        /// <returns>Array of types that inherited by current type</returns>
-        [Obsolete($"Use \"{nameof(BaseTypes)}\" property")]
-        public IDSharpType[] GetBaseTypes();
-        /// <summary>
-        /// List of types that must fill generic types. 
-        /// Size of this list must be equals to generic types list or empty
-        /// </summary>
-        [Obsolete($"Use \"{nameof(GenericParameters)}\" property")]
-        public IDSharpType[] GetGenericParameters();
-        /// <summary>
-        /// Generic types that created by this type
-        /// </summary>
-        [Obsolete($"Use \"{nameof(GenericTypes)}\" property")]
-        public IDSharpType[] GetGenericTypes();
-        /// <summary>
-        /// Get all types that contains in current type
-        /// </summary>
-        /// <returns>Array of types that contain in current type</returns>
-        [Obsolete($"Use \"{nameof(ChildrenTypes)}\" property")]
-        public IDSharpType[] GetChildrenTypes();
-
-        /// <summary>
-        /// Get all custom cast operators for this type
-        /// </summary>
-        /// <returns>Array of custom cast operators</returns>
-        [Obsolete($"Use \"{nameof(CastOperators)}\" property")]
-        public IDSharpOperatorInfo[] GetCastOperators();
-        /// <summary>
-        /// Get all custom math operators for this type
-        /// </summary>
-        /// <returns>Array of custom math operators</returns>
-        [Obsolete($"Use \"{nameof(Operators)}\" property")]
-        public IDSharpOperatorInfo[] GetOperators();
     }
 }

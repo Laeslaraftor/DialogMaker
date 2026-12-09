@@ -253,7 +253,7 @@ namespace DialogMaker.Core.Scripting.Runtime
             }
             public IDSharpIndexerInfo? GetIndexerOrDefault(params IEnumerable<IDSharpParameterInfo> parameters)
             {
-                return type.GetMemberOrDefault(t => t.Indexers, i => i.GetParameters().SequenceEqual(parameters, IDSharpParameterInfo.Comparer.Instance));
+                return type.GetMemberOrDefault(t => t.Indexers, i => i.Parameters.SequenceEqual(parameters, IDSharpParameterInfo.Comparer.Instance));
             }
             public IDSharpIndexerInfo GetIndexer(params IEnumerable<IDSharpType> parametersType)
             {
@@ -287,7 +287,7 @@ namespace DialogMaker.Core.Scripting.Runtime
                 }
                 T? FindInBaseTypes(IDSharpType type)
                 {
-                    foreach (var baseType in type.GetBaseTypes())
+                    foreach (var baseType in type.BaseTypes)
                     {
                         var member = Find(baseType);
                         member ??= FindInBaseTypes(baseType);
@@ -751,9 +751,9 @@ namespace DialogMaker.Core.Scripting.Runtime
             {
                 List<IDSharpType> result = [];
 
-                foreach (var baseType in type.GetBaseTypes())
+                foreach (var baseType in type.BaseTypes)
                 {
-                    var baseBaseTypes = baseType.GetBaseTypes();
+                    var baseBaseTypes = baseType.BaseTypes;
                     result.AddRange(baseBaseTypes);
                     result.Add(baseType);
                 }
@@ -1095,10 +1095,10 @@ namespace DialogMaker.Core.Scripting.Runtime
                 {
                     if (declaringType.GenericTemplate != null)
                     {
-                        var genericTypes = declaringType.GenericTemplate.GetGenericTypes();
-                        var genericParameters = declaringType.GetGenericParameters();
+                        var genericTypes = declaringType.GenericTemplate.GenericTypes;
+                        var genericParameters = declaringType.GenericParameters;
 
-                        for (int i = 0; i < genericTypes.Length; i++)
+                        for (int i = 0; i < genericTypes.Count; i++)
                         {
                             members.TryAdd(genericTypes[i], genericParameters[i]);
                         }
@@ -1172,7 +1172,7 @@ namespace DialogMaker.Core.Scripting.Runtime
                         }
                     }
 
-                    foreach (var baseType in type.GetBaseTypes())
+                    foreach (var baseType in type.BaseTypes)
                     {
                         if (baseType.ObjectType == DSharpObjectType.Interface)
                         {
@@ -1338,7 +1338,7 @@ namespace DialogMaker.Core.Scripting.Runtime
             /// <returns>Is type found</returns>
             public bool TryFindGenericImplementationType(IDSharpType genericType, [NotNullWhen(true)] out IDSharpType? result, params IEnumerable<IDSharpType> parameters)
             {
-                if (genericType.GetGenericTypes().SequenceEqual(parameters))
+                if (genericType.GenericTypes.SequenceEqual(parameters))
                 {
                     result = genericType;
                     return true;
@@ -1349,7 +1349,7 @@ namespace DialogMaker.Core.Scripting.Runtime
 
                 foreach (var type in types)
                 {
-                    var genericParameters = type.GetGenericParameters();
+                    var genericParameters = type.GenericParameters;
 
                     if (type == genericType ||
                         type.GenericTemplate != genericType)
@@ -1687,7 +1687,7 @@ namespace DialogMaker.Core.Scripting.Runtime
                         return true;
                     }
 
-                    member = member.DeclaringType;
+                    member = member.DeclaringType!;
                 }
 
                 return false;
