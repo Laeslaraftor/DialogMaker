@@ -27,7 +27,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Bytecode.Instructions
         }
         public override void ReadArguments(DSharpRuntimeInformationProvider typesProvider, in DSharpInstructionArgumentsParseArgs args)
         {
-            args.Arguments[0] = args.Stream->ReadSafePointer<int>();
+            args.Arguments[0] = args.Stream->Read<int>();
             var typeToken = args.Stream->Read<DSharpMetadataToken>();
 
             args.Arguments[1] = (nint)typesProvider.GetRuntimeInfo(args.Assembly, typeToken);
@@ -57,7 +57,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Bytecode.Instructions
                 return;
             }
 
-            int instructionIndex = *(int*)instruction->Arguments[0];
+            int instructionIndex = (int)instruction->Arguments[0];
             var exceptionType = (DSharpRuntimeTypeInfo*)instruction->Arguments[1];
             exceptionType = context.ReplaceType(exceptionType);
 

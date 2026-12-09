@@ -1042,7 +1042,7 @@ namespace DialogMaker.Core.Scripting.Compiler
             {
                 int count = 0;
 
-                foreach (var baseType in type.GetBaseTypes())
+                foreach (var baseType in type.BaseTypes)
                 {
                     count += FindMember(baseType, predicate);
                     count += FindBaseTypeMember(baseType, predicate);
@@ -1065,7 +1065,7 @@ namespace DialogMaker.Core.Scripting.Compiler
                 return count + FindInDeclaringType(type);
             }
 
-            AddRange(type.GetChildrenTypes().Where(t => t.Name == name));
+            AddRange(type.ChildrenTypes.Where(t => t.Name == name));
             FindMember(type, m => m.Name == name);
             FindBaseTypeMember(type, m => m.Name == name &&
                                           (m.Access == DSharpAccessModifier.Public ||
@@ -1110,10 +1110,10 @@ namespace DialogMaker.Core.Scripting.Compiler
                 if (Scope != null)
                 {
                     var extensionMethods = Scope.ResolveAllTypes().Where(t => t.IsStatic)
-                                                                  .SelectMany(t => t.GetMethods().Where(m => m is T &&
-                                                                                                             m.Name == name &&
-                                                                                                             m.MatchType(type) &&
-                                                                                                             m.IsExtension));
+                                                                  .SelectMany(t => t.Methods.Where(m => m is T &&
+                                                                                                        m.Name == name &&
+                                                                                                        m.MatchType(type) &&
+                                                                                                        m.IsExtension));
                     members = members.Union(extensionMethods);
                 }
             }
@@ -1135,7 +1135,7 @@ namespace DialogMaker.Core.Scripting.Compiler
             var type = (CurrentMember as IDSharpType ?? CurrentMember.DeclaringType)
                 ?? throw new InvalidOperationException($"Unable to find constructor using member: {CurrentMember}");
 
-            if (!type.GetConstructors().Any(m => !m.IsStatic))
+            if (!type.Constructors.Any(m => !m.IsStatic))
             {
                 if (parameters != null)
                 {
@@ -1405,8 +1405,8 @@ namespace DialogMaker.Core.Scripting.Compiler
             }
 
             IDSharpTypeProvider[]? callingExtensionParameters = null;
-            var callableParameters = callable.GetParameters();
-            var callableGenericParameters = callable.GetGenericParameters();
+            var callableParameters = callable.Parameters;
+            var callableGenericParameters = callable.GenericParameters;
             var callingParameters = parameters;
             bool isExtensionCalling = callable.IsExtension && currentType != null;
             bool hasParams = callable.HasParams;
@@ -1417,8 +1417,8 @@ namespace DialogMaker.Core.Scripting.Compiler
                 callingExtensionParameters ??= [.. parameters.Prepend(currentType)];
                 callingParameters = callingExtensionParameters;
             }
-            if ((!hasParams && callableParameters.Length < callingParameters.Length) ||
-                (hasParams && callableParameters.Length - 1 > callingParameters.Length))
+            if ((!hasParams && callableParameters.Count < callingParameters.Length) ||
+                (hasParams && callableParameters.Count - 1 > callingParameters.Length))
             {
                 return null;
             }
@@ -1428,7 +1428,7 @@ namespace DialogMaker.Core.Scripting.Compiler
             for (int i = 0; i < filledCallingParameters.Length; i++)
             {
                 var callingParameter = callingParameters[i];
-                var parameter = callableParameters[Math.Min(callableParameters.Length - 1, i)];
+                var parameter = callableParameters[Math.Min(callableParameters.Count - 1, i)];
                 callingParameter ??= parameter.Type;
                 filledCallingParameters[i] = callingParameter.GetType(parametersContext, parameter.Type);
             }

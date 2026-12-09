@@ -548,12 +548,12 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.TypesInfo
         }
         private DSharpRuntimeTypeInfo* CreateTypeInfo(IDSharpType type, DSharpRuntimeTypeInfo** reference)
         {
-            var constructors = type.GetConstructors();
+            var constructors = type.Constructors;
             var genericParameters = type.GenericParameters;
             var genericTypes = type.GenericTypes;
             IReadOnlyList<IDSharpType> generics;
             IReadOnlyList<IDSharpType> interfaces = [.. type.GetInterfaces()];
-            IDSharpType? baseType = type.GetBaseTypes().FirstOrDefault(t => t.ObjectType == DSharpObjectType.Class) ?? type.Assembly.ObjectType;
+            IDSharpType? baseType = type.BaseTypes.FirstOrDefault(t => t.ObjectType == DSharpObjectType.Class) ?? type.Assembly.ObjectType;
 
             if (type == type.Assembly.ObjectType)
             {
@@ -591,23 +591,23 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.TypesInfo
 
             void AddMembers(IDSharpType type)
             {
-                foreach (var field in type.GetFields())
+                foreach (var field in type.Fields)
                 {
                     fields.Add(field);
                     var size = DSharpRuntimeFieldInfo.GetSize(field);
                     memberInfoSize.Add(field, size);
                 }
-                foreach (var property in type.GetProperties().Union(type.GetIndexers()))
+                foreach (var property in type.Properties.Union(type.Indexers))
                 {
                     HandleProperty(property);
                 }
-                foreach (var method in type.GetMethods())
+                foreach (var method in type.Methods)
                 {
                     methods.Add(method);
                     var size = DSharpRuntimeMethodInfo.GetSize(method);
                     memberInfoSize.Add(method, size);
 
-                    foreach (var declaration in method.GetImplementedMethods())
+                    foreach (var declaration in method.ImplementedMethods)
                     {
                         overridenMethods.Add(declaration, method);
                     }
@@ -623,7 +623,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.TypesInfo
                 {
                     overridenMethods.Add(overrideMethod, method);
 
-                    foreach (var declaration in overrideMethod.GetImplementedMethods())
+                    foreach (var declaration in overrideMethod.ImplementedMethods)
                     {
                         overridenMethods.TryAdd(declaration, method);
                     }
@@ -685,7 +685,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.TypesInfo
             info->IsGeneric = type.IsGeneric;
             info->Name = builder.AllocateString(type.Name);
             info->Namespace = builder.AllocateString(type.Namespace);
-            info->Constructors = builder.AllocateArray<DSharpRuntimeMethodInfo>(constructors.Length);
+            info->Constructors = builder.AllocateArray<DSharpRuntimeMethodInfo>(constructors.Count);
             info->Methods = builder.AllocateArray<DSharpRuntimeMethodInfo>(methods.Count);
             info->Properties = builder.AllocateArray<DSharpRuntimePropertyInfo>(properties.Count);
             info->Fields = builder.AllocateArray<DSharpRuntimeFieldInfo>(fields.Count);
@@ -727,7 +727,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.TypesInfo
                 };
             }
 
-            for (int i = 0; i < constructors.Length; i++)
+            for (int i = 0; i < constructors.Count; i++)
             {
                 CreateMethodInfo(info, constructors[i], info->Constructors.GetItemReference(i), ref builder);
             }
@@ -783,8 +783,8 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.TypesInfo
             {
                 var method = methods[i];
                 var methodInfo = info->Methods.GetItemReference(i);
-                var methodParameters = method.GetParameters();
-                var methodGenericParameters = method.GetGenericParameters();
+                var methodParameters = method.Parameters;
+                var methodGenericParameters = method.GenericParameters;
 
                 methodInfo->ReturnType = method.ReturnType == null ? null : GetRuntimeInfo(method.ReturnType);
                 methodInfo->ParametersType = DSharpRuntimeParameterInfo.Create(this, methodParameters, ref builder);
@@ -795,11 +795,11 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.TypesInfo
                     methodInfo->Overrides = GetMethod(method.OverrideMethod);
                 }
             }
-            for (int i = 0; i < constructors.Length; i++)
+            for (int i = 0; i < constructors.Count; i++)
             {
                 var constructor = constructors[i];
                 var constructorInfo = info->Constructors.GetItemReference(i);
-                var constructorParameters = constructor.GetParameters();
+                var constructorParameters = constructor.Parameters;
 
                 constructorInfo->ReturnType = constructor.ReturnType == null ? null : GetRuntimeInfo(constructor.ReturnType);
                 constructorInfo->ParametersType = DSharpRuntimeParameterInfo.Create(this, constructorParameters, ref builder);
@@ -829,18 +829,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.TypesInfo
             info->DeclaringType = type;
             info->MethodType = method.MethodType;
             info->ParsedBytecode = null;
-
-            var bytecode = method.Bytecode;
-
-            if (bytecode == null)
-            {
-                info->Bytecode = new(null, 0);
-            }
-            else
-            {
-                info->Bytecode = builder.AllocateArray<byte>(bytecode.Size);
-                bytecode.CopyTo(info->Bytecode);
-            }
+            info->HasBytecode = method.Bytecode != null;
 
             if (method.MethodType == DSharpMethodType.Initializer)
             {

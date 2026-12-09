@@ -27,7 +27,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Bytecode.Instructions
 
         private static void InstanceExecute(DSharpRuntimeInstruction* instruction, ref DSharpExecutionContext context)
         {
-            context.InstructionIndex = *(uint*)instruction->Arguments[0];
+            context.InstructionIndex = (uint)instruction->Arguments[0];
         }
 
         #endregion

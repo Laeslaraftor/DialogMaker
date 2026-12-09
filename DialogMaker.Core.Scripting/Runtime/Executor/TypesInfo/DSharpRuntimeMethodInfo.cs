@@ -52,6 +52,10 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.TypesInfo
         /// </summary>
         public bool IsSealed;
         /// <summary>
+        /// Is current method has bytecode
+        /// </summary>
+        public bool HasBytecode;
+        /// <summary>
         /// Type that declares current method
         /// </summary>
         public DSharpRuntimeTypeInfo* DeclaringType;
@@ -74,11 +78,6 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.TypesInfo
         /// It can be null
         /// </summary>
         public DSharpRuntimeMethodInfo* Overrides;
-        /// <summary>
-        /// Method bytecode array. 
-        /// It can be empty if method is extern or abstract
-        /// </summary>
-        public UnmanagedArray<byte> Bytecode;
         /// <summary>
         /// Pointer to parsed bytecode that ready to execute
         /// </summary>
@@ -140,16 +139,14 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.TypesInfo
         /// <returns>Size of structure with information about specified method</returns>
         public static int GetSize(IDSharpMethodInfo method)
         {
-            var parameters = method.GetParameters();
-            var genericParameters = method.GetGenericParameters();
-            var bytecodeSize = method.Bytecode?.Size ?? 0;
+            var parameters = method.Parameters;
+            var genericParameters = method.GenericParameters;
 
             return sizeof(DSharpRuntimeMethodInfo) +
                    method.Name.Length * sizeof(char) +
-                   bytecodeSize +
-                   parameters.Length * sizeof(DSharpRuntimeParameterInfo) +
-                   parameters.Sum(p => p.Name.Length) * sizeof(char) +
-                   genericParameters.Length * sizeof(Pointer<DSharpRuntimeTypeInfo>);
+                   parameters.Count * sizeof(DSharpRuntimeParameterInfo) +
+                   parameters.Sum(static p => p.Name.Length) * sizeof(char) +
+                   genericParameters.Count * sizeof(Pointer<DSharpRuntimeTypeInfo>);
         }
 
         #endregion

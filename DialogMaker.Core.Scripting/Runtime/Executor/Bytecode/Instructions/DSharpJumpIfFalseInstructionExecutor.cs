@@ -32,7 +32,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Bytecode.Instructions
         {
             if (!*context.Stack.FastStructureDataPeek<bool>())
             {
-                context.InstructionIndex = *(uint*)instruction->Arguments[0];
+                context.InstructionIndex = (uint)instruction->Arguments[0];
             }
         }
 

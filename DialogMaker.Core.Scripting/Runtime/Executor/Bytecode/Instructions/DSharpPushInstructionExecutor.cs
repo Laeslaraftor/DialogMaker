@@ -21,14 +21,46 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Bytecode.Instructions
         }
         public override int GetArgumentsCount(DSharpRuntimeInformationProvider typesProvider, UnmanagedStream* stream)
         {
-            DSharpLiteralValue.Read(stream);
-            return 1;
+            var value = DSharpLiteralValue.Read(stream);
+
+            if (value.IsNull)
+            {
+                return 1;
+            }
+            else if (value.IsString)
+            {
+                return 2 + (int)Math.Ceiling((float)value.AsString().Length * sizeof(char) / sizeof(nint));
+            }
+            else if (value.IsNumber)
+            {
+                return 1 + (int)Math.Ceiling((float)value.AsDSharpNumber().Size / sizeof(nint));
+            }
+
+            throw new DSharpException($"Invalid literal value: {value}");
         }
         public override void ReadArguments(DSharpRuntimeInformationProvider typesProvider, in DSharpInstructionArgumentsParseArgs args)
         {
-            args.Arguments[0] = args.Stream->ReadSafePointer<DSharpLiteralType>();
-            args.Stream->Position -= sizeof(DSharpLiteralType);
-            DSharpLiteralValue.Read(args.Stream);
+            var value = DSharpLiteralValue.Read(args.Stream);
+            args.Arguments[0] = (nint)value.Type;
+
+            if (value.IsString)
+            {
+                var text = value.AsString();
+                args.Arguments[1] = text.Length;
+
+                if (text.Length > 0)
+                {
+                    fixed (char* data = text)
+                    {
+                        Unsafe.CopyBlockUnaligned(args.Arguments.GetItemReference(2), data, sizeof(char) * (uint)text.Length);
+                    }
+                }
+            }
+            else if (value.IsNumber)
+            {
+                var number = value.AsDSharpNumber();
+                number.Write(args.Arguments.GetItemReference(1));
+            }
         }
 
         #endregion
@@ -43,23 +75,32 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Bytecode.Instructions
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private static void InstanceExecute(DSharpRuntimeInstruction* instruction, ref DSharpExecutionContext context)
         {
-#if DEBUG
-            if (CheckArguments(instruction, ref context, 1))
+            var firstArg = (nint)instruction->Arguments.GetItemReference(0);
+            var type = *(DSharpLiteralType*)firstArg;
+
+            if (type == DSharpLiteralType.Null)
             {
+                context.Stack.PushNull();
                 return;
             }
-#endif
 
-            var type = (DSharpLiteralType)(*(byte*)instruction->Arguments[0]);
-            var valuePointer = instruction->Arguments[0] + sizeof(DSharpLiteralType);
+            nint valuePointer = firstArg + sizeof(nint);
 
             if (type == DSharpLiteralType.String)
             {
-                UnmanagedStream stream = new(valuePointer, int.MaxValue);
-                int length = stream.Read<int>();
-                char* chars = stream.ReadPointer<char>();
+                int length = (int)instruction->Arguments[1];
+                DSharpObject* str;
 
-                var str = context.ObjectsContainer.CreateString(chars, length);
+                if (length == 0)
+                {
+                    str = context.ObjectsContainer.CreateString(0);
+                }
+                else
+                {
+                    var chars = (char*)instruction->Arguments.GetItemReference(2);
+                    str = context.ObjectsContainer.CreateString(chars, length);
+                }
+
                 context.Stack.PushReference(str);
             }
             else

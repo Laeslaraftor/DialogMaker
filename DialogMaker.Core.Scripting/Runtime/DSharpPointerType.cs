@@ -48,9 +48,9 @@
         /// <exception cref="ArgumentException">Unable to find constructor .ctor(nint)</exception>
         public static DSharpPointerType Create(IDSharpType type)
         {
-            var valueType = type.GetGenericParameters().Union(type.GetGenericTypes()).FirstOrDefault();
-            var constructor = type.GetConstructors().FirstOrDefault()
-                ?? throw new ArgumentException($"Unable to find constructor .ctor(nint) in \"{type}\"");
+            var valueType = type.GenericParameters.Union(type.GenericTypes).FirstOrDefault();
+            var constructor = type.Constructors.Count > 0 ? type.Constructors[0] :
+                throw new ArgumentException($"Unable to find constructor .ctor(nint) in \"{type}\"");
             var addressField = type.GetField("_address");
 
             return new(type, valueType, constructor, addressField);
@@ -68,7 +68,7 @@
 
             while (type.GenericTemplate == typedPointerType)
             {
-                type = type.GetGenericParameters().First();
+                type = type.GenericParameters[0];
                 count++;
             }
 
@@ -86,7 +86,7 @@
 
             while (type.GenericTemplate == typedPointerType)
             {
-                type = type.GetGenericParameters().First();
+                type = type.GenericParameters[0];
                 count++;
             }
 

@@ -2,7 +2,7 @@
 
 namespace DialogMaker.Core.Scripting.Compiler.Builders.References
 {
-    internal abstract class DSharpMemberReferenceBuilder<T>(DSharpAssemblyReferencesBuilder builder, T memberInfo) 
+    internal abstract class DSharpMemberReferenceBuilder<T>(DSharpAssemblyReferencesBuilder builder, T memberInfo)
         : IDSharpTypeContainedMemberReference
         where T : IDSharpMemberInfo
     {
@@ -27,6 +27,15 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders.References
             }
         }
 
+        #region Controls
+
         public IDSharpMemberInfo Resolve() => Member;
+
+        public void Write(Stream stream)
+        {
+            throw new NotImplementedException();
+        }
+
+        #endregion
     }
 }

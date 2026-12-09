@@ -62,7 +62,7 @@ namespace DialogMaker.Core.Scripting.Runtime
         public static DSharpObjectTypeInfo Create(IDSharpAssembly assembly)
         {
             var type = assembly.GetType(DSharpBuildInTypes.Object);
-            var toStringMethod = type.GetMethods().FirstOrDefault(m => m.Name == ToStringMethodName)
+            var toStringMethod = type.Methods.FirstOrDefault(m => m.Name == ToStringMethodName)
                 ?? throw new InvalidOperationException($"Unable to find {ToStringMethodName} method in \"{type}\"");
 
             if (!TryFindEquals(type, out var instanceEqualsMethod))
@@ -74,7 +74,7 @@ namespace DialogMaker.Core.Scripting.Runtime
                 throw new InvalidOperationException($"Unable to find {GetHashCodeMethodName} method in \"{type}\"");
             }
 
-            var equalsMethod = type.GetMethods().FirstOrDefault(m => m.Name == "Equals" && m.IsStatic)
+            var equalsMethod = type.Methods.FirstOrDefault(m => m.Name == "Equals" && m.IsStatic)
                 ?? throw new InvalidOperationException($"Unable to find static Equals(object, object) method in \"{type}\"");
 
             return new(type, toStringMethod, instanceEqualsMethod, getHashCodeMethod, equalsMethod);
@@ -107,7 +107,7 @@ namespace DialogMaker.Core.Scripting.Runtime
 
             while (type != null)
             {
-                result = type.GetMethods().FirstOrDefault(m => m.Name == methodName);
+                result = type.Methods.FirstOrDefault(m => m.Name == methodName);
 
                 if (result != null)
                 {

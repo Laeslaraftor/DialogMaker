@@ -69,7 +69,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Bytecode.Instructions
 
             var argumentsInfo = CreateArguments(context, method, parameters.GenericParameters, argumentsOffset);
 
-            if (!method->IsExtern && method->Bytecode.IsNull)
+            if (!method->IsExtern && !method->HasBytecode)
             {
                 *context.Callback = context.ThrowExecutionException($"Trying to call method \"{method->ToString()}\" without implementation");
                 return;

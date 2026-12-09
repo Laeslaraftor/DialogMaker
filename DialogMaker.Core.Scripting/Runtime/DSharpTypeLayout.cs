@@ -41,7 +41,7 @@
                 pack = int.MaxValue;
             }
 
-            var fields = type.GetAllFields(true).Union(type.GetFields().Where(f => f.IsStatic));
+            var fields = type.GetAllFields(true).Union(type.Fields.Where(f => f.IsStatic));
             var instanceFieldOffsets = new Dictionary<IDSharpFieldInfo, int>();
             var staticFieldOffsets = new Dictionary<IDSharpFieldInfo, int>();
             int currentOffset = 0;
@@ -190,7 +190,7 @@
 
         private static int GetStructAlignment(IDSharpType structType, int pack)
         {
-            var fields = structType.GetFields();
+            var fields = structType.Fields;
             int maxAlignment = 0;
 
             foreach (var field in fields)

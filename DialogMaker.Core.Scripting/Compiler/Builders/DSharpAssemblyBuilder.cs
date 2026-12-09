@@ -989,7 +989,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
             newType.IsSealed = genericType.IsSealed;
             newType.Namespace = genericType.Namespace;
             newType.GenericTemplate = genericType.GenericTemplate ?? genericType;
-            newType.Attributes.AddRange(genericType.GetAttributes());
+            newType.Attributes.AddRange(genericType.Attributes);
 
             if (parent != null)
             {
@@ -1019,12 +1019,12 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
                     replacedMembers.Add(parameter, replacedGenericType);
                     i++;
                 }
-                foreach (var genericTypeBaseType in genericType.GetBaseTypes())
+                foreach (var genericTypeBaseType in genericType.BaseTypes)
                 {
                     var currentBaseType = ReplaceGenericParameters(genericTypeBaseType, replacedTypes);
                     newType.AddBaseType(GetTypeToken(currentBaseType));
                 }
-                foreach (var field in genericType.GetFields())
+                foreach (var field in genericType.Fields)
                 {
                     var newField = newType.CreateField(field.Name);
                     newField.IsReadOnly = field.IsReadOnly;
@@ -1034,14 +1034,14 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
                     SetupMember(newField, field);
                     replacedMembers.Add(field, newField);
                 }
-                foreach (var property in genericType.GetProperties())
+                foreach (var property in genericType.Properties)
                 {
                     var newProperty = newType.CreateProperty(property.Name);
                     SetupProperty(newProperty, property);
 
                     replacedMembers.Add(property, newProperty);
                 }
-                foreach (var @event in genericType.GetEvents())
+                foreach (var @event in genericType.Events)
                 {
                     var newEvent = newType.CreateEvent(@event.Name);
                     SetupMember(newEvent, @event);
@@ -1055,7 +1055,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
 
                     replacedMembers.Add(@event, newEvent);
                 }
-                foreach (var indexer in genericType.GetIndexers())
+                foreach (var indexer in genericType.Indexers)
                 {
                     var newIndexer = newType.CreateIndexer();
                     SetupProperty(newIndexer, indexer);
@@ -1063,7 +1063,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
 
                     replacedMembers.Add(newIndexer, indexer);
                 }
-                foreach (var @operator in genericType.GetCastOperators())
+                foreach (var @operator in genericType.CastOperators)
                 {
                     DSharpOperatorBuilder newOperator;
 
@@ -1080,7 +1080,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
 
                     replacedMembers.Add(newOperator, newOperator);
                 }
-                foreach (var @operator in genericType.GetOperators())
+                foreach (var @operator in genericType.Operators)
                 {
                     DSharpOperatorBuilder newOperator;
 
@@ -1097,7 +1097,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
 
                     replacedMembers.Add(newOperator, newOperator);
                 }
-                foreach (var method in genericType.GetMethods())
+                foreach (var method in genericType.Methods)
                 {
                     if (method.MethodType != DSharpMethodType.Default)
                     {
@@ -1107,7 +1107,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
                     var newMethod = newType.CreateMethod(method.Name);
                     ProcessMethod(newMethod, method);
                 }
-                foreach (var constructor in genericType.GetConstructors())
+                foreach (var constructor in genericType.Constructors)
                 {
                     if (replacedMembers.ContainsKey(constructor))
                     {
@@ -1117,7 +1117,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
                     var newConstructor = newType.CreateConstructor();
                     ProcessMethod(newConstructor, constructor);
                 }
-                foreach (var childType in genericType.GetChildrenTypes())
+                foreach (var childType in genericType.ChildrenTypes)
                 {
                     ReplaceTypes(childType, newType, replacedTypes, out var childReplacedMembers);
 
@@ -1155,6 +1155,12 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
                 for (int i = 0; i < implementations.Length; i++)
                 {
                     var implementation = implementations[i];
+
+                    if (implementation.DeclaringType == null)
+                    {
+                        continue;
+                    }
+
                     var replacedType = ReplaceGenericParameters(implementation.DeclaringType, replacedTypes);
 
                     if (replacedType == implementation.DeclaringType)
@@ -1183,7 +1189,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
                         var newIndexer = replacedType.GetIndexers(i => IsSame(i) && TypesEquals(indexer.PropertyType, i.PropertyType) &&
                                                                        i.GetterAccess == indexer.GetterAccess &&
                                                                        i.SetterAccess == indexer.SetterAccess &&
-                                                                       i.GetParameters().Select(p => p.Type).IsAssignableTo(indexer.GetParameters().Select(p => p.Type))).FirstOrDefault();
+                                                                       i.Parameters.Select(p => p.Type).IsAssignableTo(indexer.Parameters.Select(p => p.Type))).FirstOrDefault();
 
                         if (newIndexer == null)
                         {
@@ -1219,8 +1225,8 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
                     else if (implementation is IDSharpMethodInfo method)
                     {
                         var newMethod = replacedType.GetMethods(m => IsSame(m) &&
-                                                                     m.GetParameters().Select(p => p.Type).IsAssignableTo(method.GetParameters().Select(p => p.Type)) &&
-                                                                     m.GetGenericParameters().IsAssignableTo(method.GetGenericParameters())).FirstOrDefault()
+                                                                     m.Parameters.Select(p => p.Type).IsAssignableTo(method.Parameters.Select(p => p.Type)) &&
+                                                                     m.GenericParameters.IsAssignableTo(method.GenericParameters)).FirstOrDefault()
                             ?? throw new InvalidOperationException($"Unable to find new generic method implementation for \"{implementation}\"");
                         addImplementation((T)newMethod);
                     }
@@ -1232,7 +1238,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
                 newMember.IsStatic = member.IsStatic;
                 newMember.IsUnsafe = member.IsUnsafe;
 
-                newMember.Attributes.AddRange(member.GetAttributes());
+                newMember.Attributes.AddRange(member.Attributes);
             }
             void SetupOperator(DSharpOperatorBuilder newOperator, IDSharpOperatorInfo @operator)
             {
@@ -1384,8 +1390,8 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
                 return directReplacedType;
             }
 
-            var baseTypeGenericParameters = genericType.GetGenericParameters();
-            var baseTypeGenericTypes = genericType.GetGenericTypes();
+            IDSharpType[] baseTypeGenericParameters = [.. genericType.GenericParameters];
+            IDSharpType[] baseTypeGenericTypes = [.. genericType.GenericTypes];
 
             bool ReplaceTypes(IDSharpType[] types)
             {

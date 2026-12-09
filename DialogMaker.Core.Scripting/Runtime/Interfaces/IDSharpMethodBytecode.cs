@@ -16,17 +16,22 @@ namespace DialogMaker.Core.Scripting.Runtime
         /// Total amount of instructions
         /// </summary>
         public int InstructionsCount { get; }
+        /// <summary>
+        /// List of all local variables that used in current bytecode
+        /// </summary>
+        public IReadOnlyList<IDSharpParameterInfo> Variables { get; }
+
+        /// <summary>
+        /// Get raw bytecode
+        /// </summary>
+        /// <returns>Span with raw bytecode</returns>
+        public ReadOnlySpan<byte> GetBytes();
 
         /// <summary>
         /// Copy bytecode of current method to specified bytecode builder
         /// </summary>
         /// <param name="builder">Bytecode builder for copying bytecode</param>
         public void CopyTo(DSharpBytecodeBuilder builder);
-        /// <summary>
-        /// Copy bytecode of current method to specified unmanaged byte array
-        /// </summary>
-        /// <param name="byteArray">Unmanaged byte array for copying bytecode</param>
-        public void CopyTo(UnmanagedArray<byte> byteArray);
         /// <summary>
         /// Write bytecode to provided stream
         /// </summary>

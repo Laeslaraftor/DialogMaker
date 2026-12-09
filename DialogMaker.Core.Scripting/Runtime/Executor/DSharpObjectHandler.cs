@@ -117,16 +117,16 @@
         /// <exception cref="InvalidOperationException">Type does not contains constructor without parameters</exception>
         protected virtual DSharpMethodInvocationInfo? GetConstructor(IDSharpType type)
         {
-            var constructors = Type.GetConstructors();
+            var constructors = Type.Constructors;
 
-            if (constructors.Length == 0)
+            if (constructors.Count == 0)
             {
                 return null;
             }
 
             foreach (var constructor in constructors)
             {
-                if (constructor.ParametersCount == 0)
+                if (constructor.Parameters.Count == 0)
                 {
                     return new(this, constructor, null);
                 } 

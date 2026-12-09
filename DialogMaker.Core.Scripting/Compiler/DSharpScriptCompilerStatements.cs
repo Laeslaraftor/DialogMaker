@@ -321,7 +321,7 @@ namespace DialogMaker.Core.Scripting.Compiler
 
             if (variableNode.Initializer?.TrySimplifyToLiteral(out var rawValue) == true)
             {
-                variable.RawValue = new(rawValue);
+                variable.RawValue = DSharpPresetValue.Create(rawValue);
                 _createdGlobalVariablesRawValueExpressions.Add(variable, variableNode.Initializer);
             }
 
@@ -346,7 +346,7 @@ namespace DialogMaker.Core.Scripting.Compiler
 
             if (fieldNode.Initializer?.TrySimplifyToLiteral(out var rawValue) == true)
             {
-                field.RawValue = new(rawValue);
+                field.RawValue = DSharpPresetValue.Create(rawValue);
             }
             if (fieldNode.Initializer != null)
             {

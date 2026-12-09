@@ -1,4 +1,5 @@
 ﻿using DialogMaker.Core.Scripting.Runtime;
+using System.Runtime.CompilerServices;
 
 namespace DialogMaker.Core.Scripting.Compiler.Formatter
 {
@@ -42,7 +43,74 @@ namespace DialogMaker.Core.Scripting.Compiler.Formatter
 
         public static void Write(IDSharpAssembly assembly, IDSharpMethodInfo methodInfo, Stream stream)
         {
+            WriteCallable(assembly, methodInfo, stream);
+            stream.Write(methodInfo.MethodType);
 
+            DSharpVirtualMemberFlags virtualFlags = DSharpVirtualMemberFlags.None;
+
+            if (methodInfo.IsAbstract)
+            {
+                virtualFlags |= DSharpVirtualMemberFlags.Abstract;
+            }
+            else if (methodInfo.IsVirtual)
+            {
+                virtualFlags |= DSharpVirtualMemberFlags.Virtual;
+            }
+            if (methodInfo.IsSealed)
+            {
+                virtualFlags |= DSharpVirtualMemberFlags.Sealed;
+            }
+
+            stream.Write(virtualFlags);
+            stream.Write(methodInfo.IsExtern);
+            DSharpMemberFormatter.WriteAllTokens(assembly, methodInfo.ImplementedMethods, stream);
+            var bytecode = methodInfo.Bytecode;
+
+            stream.Write(bytecode != null);
+
+            if (bytecode != null)
+            {
+                using MemoryStream bytecodeStream = new();
+
+                bytecode.Write(bytecodeStream);
+                stream.Write(bytecodeStream.Length);
+
+                bytecodeStream.Position = 0;
+                bytecodeStream.CopyTo(stream);
+            }
+        }
+        public static DSharpLazyMethodInfo Read(IDSharpAssembly assembly, Stream stream)
+        {
+            var callableInfo = ReadCallable(assembly, stream);
+            var methodType = stream.Read<DSharpMethodType>();
+            var virtualFlags = stream.Read<DSharpVirtualMemberFlags>();
+            var isExtern = stream.Read<bool>();
+            var implementedMethodTokens = DSharpMemberFormatter.ReadAllTokens(stream);
+            byte[]? bytecode = null;
+
+            if (stream.Read<bool>())
+            {
+                int bytecodeSize = stream.Read<int>();
+
+                if (bytecodeSize > 0)
+                {
+                    bytecode = new byte[bytecodeSize];
+                    int bytesRead = stream.Read(bytecode, 0, bytecodeSize);
+
+                    if (bytesRead != bytecodeSize)
+                    {
+                        throw new InvalidDataException($"Unable to read bytecode with size \"{bytecodeSize}\", bytes read: {bytesRead}");
+                    }
+                }
+                else
+                {
+                    bytecode = [];
+                }
+            }
+
+            DSharpMethodFormattedInfo info = new(callableInfo, methodType, virtualFlags, isExtern, implementedMethodTokens, bytecode);
+
+            return new(assembly, info);
         }
     }
 }

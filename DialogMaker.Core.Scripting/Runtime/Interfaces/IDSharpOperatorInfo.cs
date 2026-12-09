@@ -25,11 +25,5 @@
         /// Type that returns by current operator
         /// </summary>
         public new IDSharpType ReturnType { get; }
-
-        /// <summary>
-        /// Get parameters of this operator
-        /// </summary>
-        /// <returns>Array of parameters</returns>
-        public new IDSharpParameterInfo[] GetParameters();
     }
 }

@@ -26,7 +26,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Bytecode.Instructions
         }
         public override void ReadArguments(DSharpRuntimeInformationProvider typesProvider, in DSharpInstructionArgumentsParseArgs args)
         {
-            args.Arguments[0] = args.Stream->ReadSafePointer<int>();
+            args.Arguments[0] = (nint)args.Stream->Read<int>();
         }
 
         #endregion
@@ -53,7 +53,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Bytecode.Instructions
                 return;
             }
 
-            int instructionIndex = *(int*)instruction->Arguments[0];
+            int instructionIndex = (int)instruction->Arguments[0];
 
             if (!context.AddCatchBlock(null, instructionIndex))
             {

@@ -43,10 +43,10 @@
         /// <exception cref="InvalidOperationException"></exception>
         public static DSharpSpanType Create(IDSharpType type)
         {
-            var constructors = type.GetConstructors();
-            var arrayConstructor = constructors.FirstOrDefault(c => c.GetParameters().Length == 1)
+            var constructors = type.Constructors;
+            var arrayConstructor = constructors.FirstOrDefault(c => c.Parameters.Count == 1)
                 ?? throw new InvalidOperationException($"Unable to find array constructor at \"{type}\"");
-            var pointerConstructor = constructors.FirstOrDefault(c => c.GetParameters().Length == 2)
+            var pointerConstructor = constructors.FirstOrDefault(c => c.Parameters.Count == 2)
                 ?? throw new InvalidOperationException($"Unable to find pointer constructor at \"{type}\"");
             var indexer = DSharpArrayType.GetIndexer(type);
 
@@ -61,14 +61,14 @@
         /// <exception cref="ArgumentException"></exception>
         public static IDSharpMethodInfo GetArrayConstructor(IDSharpType spanType)
         {
-            var genericParameters = spanType.GetGenericParameters();
+            var genericParameters = spanType.GenericParameters;
 
-            if (genericParameters.Length != 1)
+            if (genericParameters.Count != 1)
             {
                 throw new ArgumentException($"Span type \"{spanType}\" has not item type parameter", nameof(spanType));
             }
 
-            return spanType.GetConstructors().FirstOrDefault(c => c.GetParameters().Length == 1)
+            return spanType.Constructors.FirstOrDefault(c => c.Parameters.Count == 1)
                 ?? throw new ArgumentException($"Unable to find array constructor at \"{spanType}\"");
         }
 

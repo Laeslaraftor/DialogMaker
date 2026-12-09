@@ -27,8 +27,8 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Bytecode.Instructions
         }
         public override void ReadArguments(DSharpRuntimeInformationProvider typesProvider, in DSharpInstructionArgumentsParseArgs args)
         {
-            args.Arguments[0] = args.Stream->ReadSafePointer<uint>();
-            args.Arguments[1] = args.Stream->ReadSafePointer<uint>();
+            args.Arguments[0] = (nint)args.Stream->Read<uint>();
+            args.Arguments[1] = (nint)args.Stream->Read<uint>();
         }
 
         #endregion
@@ -50,8 +50,8 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Bytecode.Instructions
             }
 #endif
 
-            uint offset = *(uint*)instruction->Arguments[0];
-            uint count = *(uint*)instruction->Arguments[1];
+            uint offset = (uint)instruction->Arguments[0];
+            uint count = (uint)instruction->Arguments[1];
 
             context.Stack.Pop(offset, count);
         }

@@ -141,49 +141,6 @@ namespace DialogMaker.Core.Scripting.Runtime
         public IDSharpType[] GetChildrenTypes();
 
         /// <summary>
-        /// Get all constructors that passes specified predicate
-        /// </summary>
-        /// <param name="predicate"></param>
-        /// <returns>All constructors that passes specified predicate</returns>
-        [Obsolete($"Use \"{nameof(Constructors)}\" property")]
-        public IDSharpMethodInfo[] GetConstructors(Predicate<IDSharpMethodInfo> predicate);
-        /// <summary>
-        /// Get all methods that passes specified predicate
-        /// </summary>
-        /// <param name="predicate"></param>
-        /// <returns>All methods that passes specified predicate</returns>
-        [Obsolete($"Use \"{nameof(Methods)}\" property")]
-        public IDSharpMethodInfo[] GetMethods(Predicate<IDSharpMethodInfo> predicate);
-        /// <summary>
-        /// Get all properties that passes specified predicate
-        /// </summary>
-        /// <param name="predicate"></param>
-        /// <returns>All properties that passes specified predicate</returns>
-        [Obsolete($"Use \"{nameof(Properties)}\" property")]
-        public IDSharpPropertyInfo[] GetProperties(Predicate<IDSharpPropertyInfo> predicate);
-        /// <summary>
-        /// Get all events that passes specified predicate
-        /// </summary>
-        /// <param name="predicate"></param>
-        /// <returns>All events that passes specified predicate</returns>
-        [Obsolete($"Use \"{nameof(Events)}\" property")]
-        public IDSharpEventInfo[] GetEvents(Predicate<IDSharpEventInfo> predicate);
-        /// <summary>
-        /// Get all fields that passes specified predicate
-        /// </summary>
-        /// <param name="predicate"></param>
-        /// <returns>All fields that passes specified predicate</returns>
-        [Obsolete($"Use \"{nameof(Fields)}\" property")]
-        public IDSharpFieldInfo[] GetFields(Predicate<IDSharpFieldInfo> predicate);
-        /// <summary>
-        /// Get all indexers that passes specified predicate
-        /// </summary>
-        /// <param name="predicate"></param>
-        /// <returns>All indexers that passes specified predicate</returns>
-        [Obsolete($"Use \"{nameof(Indexers)}\" property")]
-        public IDSharpIndexerInfo[] GetIndexers(Predicate<IDSharpIndexerInfo> predicate);
-
-        /// <summary>
         /// Get all custom cast operators for this type
         /// </summary>
         /// <returns>Array of custom cast operators</returns>

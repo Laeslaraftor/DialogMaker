@@ -2506,7 +2506,7 @@ namespace DialogMaker.Core.Scripting.Compiler
                             if (originalMethod != null)
                             {
                                 calledMethod = originalMethod;
-                                calledMethodInfo = new(originalMethod, calledMethodInfo);
+                                calledMethodInfo = DSharpMethodCallingInfo.Create(originalMethod, calledMethodInfo);
                             }
                         }
                         if (closure.Type == method.DeclaringType)
@@ -2741,11 +2741,11 @@ namespace DialogMaker.Core.Scripting.Compiler
 
                 if (newExpression.Parameters.Count == 0)
                 {
-                    var constructors = type.GetConstructors();
+                    var constructors = type.Constructors;
 
-                    if (constructors.Length > 0)
+                    if (constructors.Count > 0)
                     {
-                        var noParametersConstructor = constructors.FirstOrDefault(c => c.GetParameters().Length == 0)
+                        var noParametersConstructor = constructors.FirstOrDefault(c => c.Parameters.Count == 0)
                             ?? throw new DSharpCompilerException($"Can not create new instance of object \"{type}\" because it not contains constructor with no parameters", expression);
                         
                         if (!context.CanAccessTo(noParametersConstructor))
@@ -2797,12 +2797,12 @@ namespace DialogMaker.Core.Scripting.Compiler
                             throw new DSharpCompilerException("Redirect method name not specified", expression);
                         }
 
-                        var constructorParameters = constructor.GetParameters();
+                        var constructorParameters = constructor.Parameters;
                         var redirectMethod = type.GetAllMembers(false, m => m.DeclaringType?.ObjectType != DSharpObjectType.Interface &&
                                                                        m is IDSharpMethodInfo &&
                                                                        m.Name == methodName)
                                                  .Cast<IDSharpMethodInfo>()
-                                                 .FirstOrDefault(m => m.GetParameters().SequenceEqual(constructorParameters, IDSharpParameterInfo.Comparer.Instance))
+                                                 .FirstOrDefault(m => m.Parameters.SequenceEqual(constructorParameters, IDSharpParameterInfo.Comparer.Instance))
                             ?? throw new DSharpCompilerException($"Unable to find method \"{methodName}\" with same parameters to \"{constructor}\" for redirecting to it", expression); ;
 
                         if (redirectMethod.ReturnType?.IsAssignableTo(type) != true)
@@ -2813,12 +2813,12 @@ namespace DialogMaker.Core.Scripting.Compiler
                         {
                             throw new DSharpCompilerException($"Method \"{redirectMethod}\" was used instead of constructor \"{constructor}\" should be static", expression);
                         }
-                        if (redirectMethod.GenericParametersCount > 0)
+                        if (redirectMethod.GenericParameters.Count > 0)
                         {
                             throw new DSharpCompilerException($"Method \"{redirectMethod}\" was used instead of constructor \"{constructor}\" cannot have generic parameters", expression);
                         }
 
-                        constructorCallingInfo = new(redirectMethod, constructorCallingInfo);
+                        constructorCallingInfo = DSharpMethodCallingInfo.Create(redirectMethod, constructorCallingInfo);
                     }
                 }
 

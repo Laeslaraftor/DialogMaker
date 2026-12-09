@@ -22,6 +22,8 @@ namespace DialogMaker.Core.Scripting.Runtime
 
         public IDSharpAssemblyMembersInfoProvider MembersInfoProvider => throw new NotImplementedException();
 
+        public IReadOnlyList<IDSharpMemberReference> MemberReferences => throw new NotImplementedException();
+
         private readonly Dictionary<string, DSharpAssembly> _references = [];
 
         #region Управление
@@ -94,6 +96,11 @@ namespace DialogMaker.Core.Scripting.Runtime
         }
 
         public List<IDSharpType> GetTypes(string? @namespace, string name)
+        {
+            throw new NotImplementedException();
+        }
+
+        public DSharpMetadataToken CreateToken(IDSharpMemberInfo memberInfo)
         {
             throw new NotImplementedException();
         }

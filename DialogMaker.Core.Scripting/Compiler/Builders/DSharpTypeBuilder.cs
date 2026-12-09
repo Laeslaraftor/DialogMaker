@@ -452,7 +452,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
         }
         public DSharpOperatorBuilder CreateOperator(DSharpUnaryOperator @operator)
         {
-            return CreateOperator<DSharpUnaryOperator>(DSharpOperatorType.Binary, @operator);
+            return CreateOperator<DSharpUnaryOperator>(DSharpOperatorType.Unary, @operator);
         }
 
         public bool RemoveGenericType(DSharpTypeBuilder type)
@@ -561,13 +561,17 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
             var result = CreateMember(operatorsList, () => new(this, name));
             result.Type = type;
 
-            if (type == DSharpOperatorType.Binary)
+            if (@operator is DSharpBinaryOperator binaryOperator)
             {
-                result.BinaryOperator = (DSharpBinaryOperator)(object)@operator.GetValueOrDefault();
+                result.BinaryOperator = binaryOperator;
             }
-            else if (type == DSharpOperatorType.Unary)
+            else if (@operator is DSharpUnaryOperator unaryOperator)
             {
-                result.UnaryOperator = (DSharpUnaryOperator)(object)@operator.GetValueOrDefault();
+                result.UnaryOperator = unaryOperator;
+            }
+            else if (@operator != null)
+            {
+                throw new ArgumentException($"Unknown operator: {@operator}", nameof(@operator));
             }
 
             return result;

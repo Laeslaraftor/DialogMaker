@@ -401,10 +401,11 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
         IDSharpOverridableMember? IDSharpOverridableMember.OverridenMember => OverrideMethod;
         IReadOnlyList<IDSharpParameterInfo> IDSharpCallableMember.Parameters => Parameters;
         IReadOnlyList<IDSharpType> IDSharpCallableMember.GenericParameters => GenericParameters;
+        IReadOnlyList<IDSharpMethodInfo> IDSharpMethodInfo.ImplementedMethods => ImplementedMethods;
 
         private readonly List<DSharpTypeBuilder> _genericParameters = [];
         private readonly List<IDSharpMethodInfo> _implementedMethods = [];
-        private DSharpParametersValidator? _parametersValidator;
+        private readonly DSharpParametersValidator? _parametersValidator;
         private DSharpBytecodeBuilder? _bytecodeBuilder;
 
         #region Controls

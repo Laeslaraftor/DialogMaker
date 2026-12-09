@@ -99,32 +99,32 @@ namespace DialogMaker.Core.Scripting.Runtime
             /// Get all fields in current type
             /// </summary>
             /// <returns>Array of all fields that contains in current type</returns>
-            public IDSharpFieldInfo[] GetFields() => type.GetFields(f => true);
+            public IDSharpFieldInfo[] GetFields(Predicate<IDSharpFieldInfo> predicate) => [.. type.Fields.Where(m => predicate(m))];
             /// <summary>
             /// Get all properties in current type
             /// </summary>
             /// <returns>Array of all properties that contains in current type</returns>
-            public IDSharpPropertyInfo[] GetProperties() => type.GetProperties(p => true);
+            public IDSharpPropertyInfo[] GetProperties(Predicate<IDSharpPropertyInfo> predicate) => [.. type.Properties.Where(m => predicate(m))];
             /// <summary>
             /// Get all events in current type
             /// </summary>
             /// <returns>Array of all events that contains in current type</returns>
-            public IDSharpEventInfo[] GetEvents() => type.GetEvents(p => true);
+            public IDSharpEventInfo[] GetEvents(Predicate<IDSharpEventInfo> predicate) => [.. type.Events.Where(m => predicate(m))];
             /// <summary>
             /// Get all methods in current type
             /// </summary>
             /// <returns>Array of all methods that contains in current type</returns>
-            public IDSharpMethodInfo[] GetMethods() => type.GetMethods(p => true);
+            public IDSharpMethodInfo[] GetMethods(Predicate<IDSharpMethodInfo> predicate) => [.. type.Methods.Where(m => predicate(m))];
             /// <summary>
             /// Get all constructors in current type
             /// </summary>
             /// <returns>Array of all constructors that contains in current type</returns>
-            public IDSharpMethodInfo[] GetConstructors() => type.GetConstructors(p => true);
+            public IDSharpMethodInfo[] GetConstructors(Predicate<IDSharpMethodInfo> predicate) => [.. type.Constructors.Where(m => predicate(m))];
             /// <summary>
             /// Get all indexers in current type
             /// </summary>
             /// <returns>Array of all indexers that contains in current type</returns>
-            public IDSharpIndexerInfo[] GetIndexers() => type.GetIndexers(p => true);
+            public IDSharpIndexerInfo[] GetIndexers(Predicate<IDSharpIndexerInfo> predicate) => [.. type.Indexers.Where(m => predicate(m))];
             /// <summary>
             /// Get all custom binary operators for specified operator
             /// </summary>
@@ -132,7 +132,7 @@ namespace DialogMaker.Core.Scripting.Runtime
             /// <returns>Array of custom binary operators</returns>
             public IDSharpOperatorInfo[] GetOperators(DSharpBinaryOperator binaryOperator)
             {
-                return [.. type.GetOperators().Where(o => o.BinaryOperator == binaryOperator)];
+                return [.. type.Operators.Where(o => o.BinaryOperator == binaryOperator)];
             }
             /// <summary>
             /// Get all custom unary operators for specified operator
@@ -141,17 +141,17 @@ namespace DialogMaker.Core.Scripting.Runtime
             /// <returns>Array of custom unary operators</returns>
             public IDSharpOperatorInfo[] GetOperators(DSharpUnaryOperator unaryOperator)
             {
-                return [.. type.GetOperators().Where(o => o.UnaryOperator == unaryOperator)];
+                return [.. type.Operators.Where(o => o.UnaryOperator == unaryOperator)];
             }
             /// <summary>
             /// Get enumeration of all callables that contains current type
             /// </summary>
             /// <returns>Enumeration of callables</returns>
-            public IEnumerable<IDSharpCallableMember> GetCallables() => type.GetMethods()
+            public IEnumerable<IDSharpCallableMember> GetCallables() => type.Methods
                                                                             .Cast<IDSharpCallableMember>()
-                                                                            .Union(type.GetConstructors())
-                                                                            .Union(type.GetOperators())
-                                                                            .Union(type.GetIndexers());
+                                                                            .Union(type.Constructors)
+                                                                            .Union(type.Operators)
+                                                                            .Union(type.Indexers);
 
             /// <summary>
             /// Check name existence in current type includes declaring types
@@ -164,7 +164,7 @@ namespace DialogMaker.Core.Scripting.Runtime
 
                 bool ExistsIsBaseTypes(IDSharpType type)
                 {
-                    foreach (var baseType in type.GetBaseTypes().Where(t => t.ObjectType == DSharpObjectType.Class))
+                    foreach (var baseType in type.BaseTypes.Where(t => t.ObjectType == DSharpObjectType.Class))
                     {
                         if (Exists(baseType) ||
                             ExistsIsBaseTypes(baseType))
@@ -177,11 +177,12 @@ namespace DialogMaker.Core.Scripting.Runtime
                 }
                 bool Exists(IDSharpType type)
                 {
-                    return type.GetGenericTypes().Any(t => t.Name == name) ||
-                           type.GetChildrenTypes().Any(t => t.Name == name) ||
-                           type.GetFields().Any(f => f.Name == name) ||
-                           type.GetProperties().Any(p => p.Name == name) ||
-                           type.GetMethods().Any(m => m.Name == name);
+                    return type.GenericTypes.Any(t => t.Name == name) ||
+                           type.ChildrenTypes.Any(t => t.Name == name) ||
+                           type.Fields.Any(f => f.Name == name) ||
+                           type.Properties.Any(p => p.Name == name) ||
+                           type.Events.Any(p => p.Name == name) ||
+                           type.Methods.Any(m => m.Name == name);
                 }
 
                 do
@@ -200,7 +201,7 @@ namespace DialogMaker.Core.Scripting.Runtime
             }
             public IDSharpFieldInfo? GetFieldOrDefault(string name)
             {
-                return type.GetMemberOrDefault(t => t.GetFields(), name);
+                return type.GetMemberOrDefault(t => t.Fields, name);
             }
             public IDSharpFieldInfo GetField(string name)
             {
@@ -208,7 +209,7 @@ namespace DialogMaker.Core.Scripting.Runtime
             }
             public IDSharpPropertyInfo? GetPropertyOrDefault(string name)
             {
-                return type.GetMemberOrDefault(t => t.GetProperties(), name);
+                return type.GetMemberOrDefault(t => t.Properties, name);
             }
             public IDSharpPropertyInfo GetProperty(string name)
             {
@@ -216,7 +217,7 @@ namespace DialogMaker.Core.Scripting.Runtime
             }
             public IDSharpEventInfo? GetEventOrDefault(string name)
             {
-                return type.GetMemberOrDefault(t => t.GetEvents(), name);
+                return type.GetMemberOrDefault(t => t.Events, name);
             }
             public IDSharpEventInfo GetEvent(string name)
             {
@@ -226,11 +227,11 @@ namespace DialogMaker.Core.Scripting.Runtime
             {
                 int paramsCount = parametersType.Count();
 
-                return type.GetMemberOrDefault(t => t.GetIndexers(), indexer =>
+                return type.GetMemberOrDefault(t => t.Indexers, indexer =>
                 {
-                    var parameters = indexer.GetParameters();
+                    var parameters = indexer.Parameters;
 
-                    if (parameters.Length != paramsCount)
+                    if (parameters.Count != paramsCount)
                     {
                         return false;
                     }
@@ -252,7 +253,7 @@ namespace DialogMaker.Core.Scripting.Runtime
             }
             public IDSharpIndexerInfo? GetIndexerOrDefault(params IEnumerable<IDSharpParameterInfo> parameters)
             {
-                return type.GetMemberOrDefault(t => t.GetIndexers(), i => i.GetParameters().SequenceEqual(parameters, IDSharpParameterInfo.Comparer.Instance));
+                return type.GetMemberOrDefault(t => t.Indexers, i => i.GetParameters().SequenceEqual(parameters, IDSharpParameterInfo.Comparer.Instance));
             }
             public IDSharpIndexerInfo GetIndexer(params IEnumerable<IDSharpType> parametersType)
             {
@@ -266,7 +267,7 @@ namespace DialogMaker.Core.Scripting.Runtime
             }
             public IDSharpMethodInfo? GetMethodOrDefault(string name)
             {
-                return type.GetMemberOrDefault(t => t.GetMethods(), name);
+                return type.GetMemberOrDefault(t => t.Methods, name);
             }
             public IDSharpMethodInfo GetMethod(string name)
             {
@@ -364,7 +365,7 @@ namespace DialogMaker.Core.Scripting.Runtime
             {
                 bool ContainsInBaseType(IDSharpType currentType)
                 {
-                    foreach (var baseType in currentType.GetBaseTypes())
+                    foreach (var baseType in currentType.BaseTypes)
                     {
                         if (baseType == destination ||
                             baseType.GenericTemplate == destination ||
@@ -404,7 +405,7 @@ namespace DialogMaker.Core.Scripting.Runtime
                     {
                         if (destination.GenericAttributes.HasFlag(DSharpGenericTypeAttributes.EmptyConstructor) &&
                             type.GetConstructors(m => m.Access == DSharpAccessModifier.Public &&
-                                                      m.GetParameters().Length == 0).Length == 0)
+                                                      m.Parameters.Count == 0).Length == 0)
                         {
                             return DSharpCastAvailability.No;
                         }
@@ -438,7 +439,7 @@ namespace DialogMaker.Core.Scripting.Runtime
                     var sourceInvoke = sourceDelegate.InvokeMethod;
                     var destinationInvoke = destinationDelegate.InvokeMethod;
 
-                    if (sourceInvoke.ParametersCount != destinationInvoke.ParametersCount ||
+                    if (sourceInvoke.Parameters.Count != destinationInvoke.Parameters.Count ||
                         sourceInvoke.ReturnType == null && destinationInvoke.ReturnType != null ||
                         sourceInvoke.ReturnType != null && destinationInvoke.ReturnType == null ||
                         sourceInvoke.ReturnType != null && destinationInvoke.ReturnType != null &&
@@ -447,10 +448,10 @@ namespace DialogMaker.Core.Scripting.Runtime
                         return DSharpCastAvailability.No;
                     }
 
-                    var sourceParameters = sourceInvoke.GetParameters();
-                    var destinationParameters = destinationInvoke.GetParameters();
+                    var sourceParameters = sourceInvoke.Parameters;
+                    var destinationParameters = destinationInvoke.Parameters;
 
-                    for (int i = 0; i < sourceInvoke.ParametersCount; i++)
+                    for (int i = 0; i < sourceParameters.Count; i++)
                     {
                         var sourceParameter = sourceParameters[i];
                         var destinationParameter = destinationParameters[i];
@@ -481,21 +482,21 @@ namespace DialogMaker.Core.Scripting.Runtime
 
                 if (type.GenericTemplate != null && type.GenericTemplate == destination.GenericTemplate)
                 {
-                    var typeGenerics = type.GetGenericParameters();
-                    var destinationGenerics = destination.GetGenericParameters();
+                    var typeGenerics = type.GenericParameters;
+                    var destinationGenerics = destination.GenericParameters;
 
-                    if (typeGenerics.Length == 0)
+                    if (typeGenerics.Count == 0)
                     {
-                        typeGenerics = type.GetGenericTypes();
+                        typeGenerics = type.GenericTypes;
                     }
-                    if (destinationGenerics.Length == 0)
+                    if (destinationGenerics.Count == 0)
                     {
-                        destinationGenerics = destination.GetGenericTypes();
+                        destinationGenerics = destination.GenericTypes;
                     }
 
                     bool canCast = true;
 
-                    for (int i = 0; i < typeGenerics.Length; i++)
+                    for (int i = 0; i < typeGenerics.Count; i++)
                     {
                         if (!typeGenerics[i].IsAssignableTo(destinationGenerics[i]))
                         {
@@ -511,16 +512,16 @@ namespace DialogMaker.Core.Scripting.Runtime
                     }
                 }
 
-                foreach (var @operator in type.GetCastOperators().Union(destination.GetCastOperators()))
+                foreach (var @operator in type.CastOperators.Union(destination.CastOperators))
                 {
                     if (@operator.ReturnType != destination)
                     {
                         continue;
                     }
 
-                    var parameters = @operator.GetParameters();
+                    var parameters = @operator.Parameters;
 
-                    if (parameters.Length == 1 && parameters[0].Type == type)
+                    if (parameters.Count == 1 && parameters[0].Type == type)
                     {
                         castOperator = @operator;
 
@@ -584,9 +585,9 @@ namespace DialogMaker.Core.Scripting.Runtime
 
                 foreach (var customOperator in customOperators)
                 {
-                    var parameters = customOperator.GetParameters();
+                    var parameters = customOperator.Parameters;
 
-                    if (parameters.Length == 2 &&
+                    if (parameters.Count == 2 &&
                         type.IsAssignableTo(parameters[0].Type) &&
                         destination.IsAssignableTo(parameters[1].Type))
                     {
@@ -622,7 +623,7 @@ namespace DialogMaker.Core.Scripting.Runtime
                     }
                     if (type.GenericTemplate == type.Assembly.GetType(DSharpBuildInTypes.Extra.TypedPointer))
                     {
-                        outputType = type.GetGenericParameters().First();
+                        outputType = type.GenericParameters[0];
                         return true;
                     }
 
@@ -665,9 +666,9 @@ namespace DialogMaker.Core.Scripting.Runtime
 
                 foreach (var customOperator in customOperators)
                 {
-                    var parameters = customOperator.GetParameters();
+                    var parameters = customOperator.Parameters;
 
-                    if (parameters.Length == 1 &&
+                    if (parameters.Count == 1 &&
                         parameters[0].Type == type)
                     {
                         unaryOperator = customOperator;
@@ -766,7 +767,7 @@ namespace DialogMaker.Core.Scripting.Runtime
             /// <returns>Is specified type contains in current type</returns>
             public bool ContainsBaseType(IDSharpType baseType)
             {
-                foreach (var bType in type.GetBaseTypes())
+                foreach (var bType in type.BaseTypes)
                 {
                     if (bType == baseType || bType.ContainsBaseType(baseType))
                     {
@@ -823,16 +824,16 @@ namespace DialogMaker.Core.Scripting.Runtime
 
                 if (!normalType.IsGeneric && type.GenericAttributes.HasFlag(DSharpGenericTypeAttributes.EmptyConstructor))
                 {
-                    var constructors = normalType.GetConstructors();
+                    var constructors = normalType.Constructors;
 
-                    if (constructors.Length > 0 &&
-                        !constructors.Any(c => c.GetParameters().Length == 0))
+                    if (constructors.Count > 0 &&
+                        !constructors.Any(c => c.Parameters.Count == 0))
                     {
                         return false;
                     }
                 }
 
-                foreach (var genericBaseType in type.GetBaseTypes())
+                foreach (var genericBaseType in type.BaseTypes)
                 {
                     if (genericBaseType != normalType &&
                         !normalType.ContainsBaseType(genericBaseType))
@@ -877,7 +878,7 @@ namespace DialogMaker.Core.Scripting.Runtime
                         return true;
                     }
 
-                    foreach (var field in type.GetFields())
+                    foreach (var field in type.Fields)
                     {
                         if (HasDynamicSize(field.FieldType))
                         {
@@ -903,7 +904,7 @@ namespace DialogMaker.Core.Scripting.Runtime
             /// <returns>All interfaces that implements by current type</returns>
             public IEnumerable<IDSharpType> GetInterfaces()
             {
-                foreach (var baseType in type.GetBaseTypes().Where(t => t.ObjectType == DSharpObjectType.Interface))
+                foreach (var baseType in type.BaseTypes.Where(t => t.ObjectType == DSharpObjectType.Interface))
                 {
                     yield return baseType;
 
@@ -922,7 +923,7 @@ namespace DialogMaker.Core.Scripting.Runtime
             {
                 if (instance)
                 {
-                    foreach (var baseType in type.GetBaseTypes().Where(t => t.ObjectType == DSharpObjectType.Class))
+                    foreach (var baseType in type.BaseTypes.Where(t => t.ObjectType == DSharpObjectType.Class))
                     {
                         foreach (var field in baseType.GetAllFields(true))
                         {
@@ -931,7 +932,7 @@ namespace DialogMaker.Core.Scripting.Runtime
                     }
                 }
 
-                foreach (var field in type.GetFields())
+                foreach (var field in type.Fields)
                 {
                     if (field.IsStatic != instance)
                     {
@@ -974,7 +975,7 @@ namespace DialogMaker.Core.Scripting.Runtime
                     index = 0;
                     newGeneric = null;
 
-                    foreach (var value in type.GetGenericTypes().Union(type.GetGenericParameters()))
+                    foreach (var value in type.GenericTypes.Union(type.GenericParameters))
                     {
                         if (searchIndex == -1 ||
                             searchIndex != -1 && index == searchIndex)
@@ -999,7 +1000,7 @@ namespace DialogMaker.Core.Scripting.Runtime
                         return (type, newGeneric, index);
                     }
 
-                    foreach (var baseType in type.GetBaseTypes())
+                    foreach (var baseType in type.BaseTypes)
                     {
                         var result = Search(baseType);
 
@@ -1047,42 +1048,42 @@ namespace DialogMaker.Core.Scripting.Runtime
 
                 Dictionary<IDSharpMemberInfo, IDSharpMemberInfo> members = [];
 
-                var properties = type.GenericTemplate.GetProperties();
-                var fields = type.GenericTemplate.GetFields();
-                var methods = type.GenericTemplate.GetMethods();
-                var constructors = type.GenericTemplate.GetConstructors();
-                var @events = type.GenericTemplate.GetEvents();
-                var currentProperties = type.GetProperties();
-                var currentFields = type.GetFields();
-                var currentMethods = type.GetMethods();
-                var currentConstructors = type.GetConstructors();
-                var currentEvents = type.GetEvents();
+                var properties = type.GenericTemplate.Properties;
+                var fields = type.GenericTemplate.Fields;
+                var methods = type.GenericTemplate.Methods;
+                var constructors = type.GenericTemplate.Constructors;
+                var @events = type.GenericTemplate.Events;
+                var currentProperties = type.Properties;
+                var currentFields = type.Fields;
+                var currentMethods = type.Methods;
+                var currentConstructors = type.Constructors;
+                var currentEvents = type.Events;
 
-                if (properties.Length != currentProperties.Length)
+                if (properties.Count != currentProperties.Count)
                 {
                     throw new InvalidOperationException("Type must contains same properties that it's template");
                 }
-                if (events.Length != currentEvents.Length)
+                if (events.Count != currentEvents.Count)
                 {
                     throw new InvalidOperationException("Type must contains same events that it's template");
                 }
-                if (fields.Length != currentFields.Length)
+                if (fields.Count != currentFields.Count)
                 {
                     throw new InvalidOperationException("Type must contains same fields that it's template");
                 }
-                if (methods.Length != currentMethods.Length)
+                if (methods.Count != currentMethods.Count)
                 {
                     throw new InvalidOperationException("Type must contains same methods that it's template");
                 }
-                if (constructors.Length != currentConstructors.Length)
+                if (constructors.Count != currentConstructors.Count)
                 {
                     throw new InvalidOperationException("Type must contains same constructors that it's template");
                 }
 
-                void Copy<T>(T[] templateMembers, IReadOnlyList<T> newMembers)
+                void Copy<T>(IReadOnlyList<T> templateMembers, IReadOnlyList<T> newMembers)
                     where T : IDSharpMemberInfo
                 {
-                    for (int i = 0; i < templateMembers.Length; i++)
+                    for (int i = 0; i < templateMembers.Count; i++)
                     {
                         members.Add(templateMembers[i], newMembers[i]);
                     }
@@ -1131,10 +1132,10 @@ namespace DialogMaker.Core.Scripting.Runtime
                 }
 
                 Dictionary<IDSharpType, IDSharpType> replacedTypes = [];
-                var genericTypes = type.GenericTemplate.GetGenericTypes();
-                var currentGenericParameters = type.GetGenericParameters();
+                var genericTypes = type.GenericTemplate.GenericTypes;
+                var currentGenericParameters = type.GenericParameters;
 
-                for (int i = 0; i < currentGenericParameters.Length; i++)
+                for (int i = 0; i < currentGenericParameters.Count; i++)
                 {
                     replacedTypes.Add(genericTypes[i], currentGenericParameters[i]);
                 }
@@ -1480,7 +1481,7 @@ namespace DialogMaker.Core.Scripting.Runtime
             /// </summary>
             /// <param name="replacedTypes">Replaced types that will be used for replacing generic types, return type and parameters types</param>
             /// <returns>String that represents current method</returns>
-            public string ToString(IDictionary<IDSharpType, IDSharpType>? replacedTypes)
+            public string ToString(IReadOnlyDictionary<IDSharpType, IDSharpType>? replacedTypes)
             {
                 string result = " ";
 
@@ -1583,7 +1584,7 @@ namespace DialogMaker.Core.Scripting.Runtime
             /// </summary>
             /// <param name="replacedTypes">Replaced types that will be used for replacing parameter type</param>
             /// <returns>String that represents current parameter</returns>
-            public string ToString(IDictionary<IDSharpType, IDSharpType>? replacedTypes)
+            public string ToString(IReadOnlyDictionary<IDSharpType, IDSharpType>? replacedTypes)
             {
                 string result = string.Empty;
 
@@ -1703,11 +1704,11 @@ namespace DialogMaker.Core.Scripting.Runtime
 
                 while (member != null)
                 {
-                    result.AddRange(member.GetAttributes().Where(t => isRoot || t.AttributeType.AttributeUsageFlags.HasFlag(DSharpAttributeUsageFlags.Inherited)));
+                    result.AddRange(member.Attributes.Where(t => isRoot || t.AttributeType.AttributeUsageFlags.HasFlag(DSharpAttributeUsageFlags.Inherited)));
 
                     if (member is IDSharpType type)
                     {
-                        member = type.GetBaseTypes().FirstOrDefault(t => t.ObjectType == DSharpObjectType.Class)!;
+                        member = type.BaseTypes.FirstOrDefault(t => t.ObjectType == DSharpObjectType.Class)!;
                     }
                     else if (member is IDSharpOverridableMember overridableMember)
                     {

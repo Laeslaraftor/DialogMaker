@@ -35,16 +35,10 @@ namespace DialogMaker.Core.Scripting.Runtime
 
         IDSharpType[] IDSharpType.GetBaseTypes() => [.. BaseTypes];
         IDSharpType[] IDSharpType.GetChildrenTypes() => [.. ChildrenTypes];
-        IDSharpMethodInfo[] IDSharpType.GetConstructors(Predicate<IDSharpMethodInfo> predicate) => [.. Constructors.Where(c => predicate(c))];
-        IDSharpEventInfo[] IDSharpType.GetEvents(Predicate<IDSharpEventInfo> predicate) => [.. Events.Where(c => predicate(c))];
-        IDSharpFieldInfo[] IDSharpType.GetFields(Predicate<IDSharpFieldInfo> predicate) => [.. Fields.Where(c => predicate(c))];
         IDSharpType[] IDSharpType.GetGenericParameters() => [.. GenericParameters];
         IDSharpType[] IDSharpType.GetGenericTypes() => [.. GenericTypes];
-        IDSharpIndexerInfo[] IDSharpType.GetIndexers(Predicate<IDSharpIndexerInfo> predicate) => [.. Indexers.Where(c => predicate(c))];
-        IDSharpMethodInfo[] IDSharpType.GetMethods(Predicate<IDSharpMethodInfo> predicate) => [.. Methods.Where(c => predicate(c))];
         IDSharpOperatorInfo[] IDSharpType.GetCastOperators() => [.. CastOperators];
         IDSharpOperatorInfo[] IDSharpType.GetOperators() => [.. Operators];
-        IDSharpPropertyInfo[] IDSharpType.GetProperties(Predicate<IDSharpPropertyInfo> predicate) => [.. Properties.Where(c => predicate(c))];
         IDSharpType IDSharpTypeProvider.GetType(DSharpCompilerContext context, params object?[] parameters)
         {
             return this;

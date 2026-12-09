@@ -563,7 +563,7 @@ namespace DialogMaker.Core.Scripting.Compiler
                 {
                     yield return member;
                 }
-                foreach (var baseType in type.GetBaseTypes().Where(t => t.ObjectType == DSharpObjectType.Interface))
+                foreach (var baseType in type.BaseTypes.Where(t => t.ObjectType == DSharpObjectType.Interface))
                 {
                     foreach (var baseMember in baseType.GetInterfaceMembersToImplement())
                     {
@@ -593,7 +593,7 @@ namespace DialogMaker.Core.Scripting.Compiler
                     yield return member;
                 }
 
-                foreach (var baseType in type.GetBaseTypes())
+                foreach (var baseType in type.BaseTypes)
                 {
                     foreach (var member in baseType.GetAllLocalMembers(predicate))
                     {
@@ -633,7 +633,7 @@ namespace DialogMaker.Core.Scripting.Compiler
 
                 if (constructors)
                 {
-                    foreach (var member in type.GetConstructors())
+                    foreach (var member in type.Constructors)
                     {
                         if (IsValid(member))
                         {
@@ -642,35 +642,35 @@ namespace DialogMaker.Core.Scripting.Compiler
                     }
                 }
 
-                foreach (var member in type.GetFields())
+                foreach (var member in type.Fields)
                 {
                     if (IsValid(member))
                     {
                         yield return member;
                     }
                 }
-                foreach (var member in type.GetProperties())
+                foreach (var member in type.Properties)
                 {
                     if (IsValid(member))
                     {
                         yield return member;
                     }
                 }
-                foreach (var member in type.GetEvents())
+                foreach (var member in type.Events)
                 {
                     if (IsValid(member))
                     {
                         yield return member;
                     }
                 }
-                foreach (var member in type.GetMethods())
+                foreach (var member in type.Methods)
                 {
                     if (IsValid(member))
                     {
                         yield return member;
                     }
                 }
-                foreach (var member in type.GetChildrenTypes())
+                foreach (var member in type.ChildrenTypes)
                 {
                     if (IsValid(member))
                     {
@@ -680,7 +680,7 @@ namespace DialogMaker.Core.Scripting.Compiler
 
                 if (indexers)
                 {
-                    foreach (var member in type.GetIndexers())
+                    foreach (var member in type.Indexers)
                     {
                         if (IsValid(member))
                         {
@@ -706,28 +706,28 @@ namespace DialogMaker.Core.Scripting.Compiler
                     return predicate == null || predicate(member);
                 }
 
-                foreach (var indexer in type.GetIndexers())
+                foreach (var indexer in type.Indexers)
                 {
                     if (IsValid(indexer))
                     {
                         yield return indexer;
                     }
                 }
-                foreach (var property in type.GetProperties())
+                foreach (var property in type.Properties)
                 {
                     if (IsValid(property))
                     {
                         yield return property;
                     }
                 }
-                foreach (var property in type.GetEvents())
+                foreach (var property in type.Events)
                 {
                     if (IsValid(property))
                     {
                         yield return property;
                     }
                 }
-                foreach (var method in type.GetMethods())
+                foreach (var method in type.Methods)
                 {
                     if (IsValid(method))
                     {
@@ -752,7 +752,7 @@ namespace DialogMaker.Core.Scripting.Compiler
 
                 IDSharpMethodInfo? Find(IDSharpType type)
                 {
-                    foreach (var typeMethod in type.GetMethods())
+                    foreach (var typeMethod in type.Methods)
                     {
                         if (typeMethod == method ||
                             typeMethod.OverrideMethod == method)
@@ -761,7 +761,7 @@ namespace DialogMaker.Core.Scripting.Compiler
                         }
                     }
 
-                    foreach (var baseType in type.GetBaseTypes())
+                    foreach (var baseType in type.BaseTypes)
                     {
                         if (!includeInterfaces && baseType.ObjectType == DSharpObjectType.Interface)
                         {

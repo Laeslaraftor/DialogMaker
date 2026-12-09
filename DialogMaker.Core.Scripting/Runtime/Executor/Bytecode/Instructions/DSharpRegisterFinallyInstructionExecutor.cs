@@ -26,7 +26,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Bytecode.Instructions
         }
         public override void ReadArguments(DSharpRuntimeInformationProvider typesProvider, in DSharpInstructionArgumentsParseArgs args)
         {
-            args.Arguments[0] = args.Stream->ReadSafePointer<int>();
+            args.Arguments[0] = args.Stream->Read<int>();
         }
 
         #endregion
@@ -52,7 +52,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Bytecode.Instructions
                 *context.Callback = context.ThrowExecutionException("Unable to register finally block with no any try-catch-finally block");
             }
 
-            int instructionIndex = *(int*)instruction->Arguments[0];
+            int instructionIndex = (int)instruction->Arguments[0];
 
             if (!context.AddFinallyBlock(instructionIndex))
             {

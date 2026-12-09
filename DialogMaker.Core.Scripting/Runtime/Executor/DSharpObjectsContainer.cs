@@ -39,6 +39,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor
         private readonly object _lockerLock = new();
 #endif
         private int _dotnetObjectIndex = int.MinValue;
+        private DSharpObject* _emptyString;
 
         #region Controls
 
@@ -170,6 +171,11 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor
         /// <returns>New instance of D# string</returns>
         public DSharpObject* CreateString(UnmanagedArray<char> str)
         {
+            if (str.Length == 0 && _emptyString != null)
+            {
+                return _emptyString;
+            }
+
             var obj = CreateString(str.Length);
             char* chars = DSharpObject.GetData<char>(obj);
 
@@ -187,6 +193,11 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor
         /// <returns>New instance of D# string</returns>
         public DSharpObject* CreateString(int length)
         {
+            if (length == 0 && _emptyString != null)
+            {
+                return _emptyString;
+            }
+
             var runtimeStringType = _runtimeInformationProvider.String;
             var runtimeCharType = _runtimeInformationProvider.Char;
 
@@ -197,6 +208,11 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor
             array->Size = size;
             array->Length = length;
             obj->Attributes |= DSharpObjectAttributes.String;
+
+            if (length == 0 && _emptyString == null)
+            {
+                _emptyString = obj;
+            }
 
             return obj;
         }
@@ -657,6 +673,11 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor
                 foreach (var obj in _objects)
                 {
                     _memoryManager.Free(obj);
+                }
+
+                if (_emptyString != null)
+                {
+                    _memoryManager.Free(_emptyString);
                 }
             }
 

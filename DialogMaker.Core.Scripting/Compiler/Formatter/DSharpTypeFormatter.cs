@@ -16,7 +16,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Formatter
 
             if (type.IsAbstract)
             {
-                virtualFlags |= DSharpVirtualMemberFlags.Virtual;
+                virtualFlags |= DSharpVirtualMemberFlags.Abstract;
             }
             if (type.IsSealed)
             {

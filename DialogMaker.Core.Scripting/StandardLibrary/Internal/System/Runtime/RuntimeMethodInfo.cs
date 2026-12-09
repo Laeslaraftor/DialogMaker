@@ -14,6 +14,7 @@ internal unsafe struct RuntimeMethodInfo
     public bool IsStatic;
     public bool IsExtern;
     public bool IsSealed;
+    public bool HasBytecode;
     public RuntimeTypeInfo* DeclaringType;
     public RuntimeTypeInfo* ReturnType;
     public NativeArray<RuntimeMethodParameterInfo> Parameters;

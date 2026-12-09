@@ -1,9 +1,14 @@
 ﻿using DialogMaker.Core.Scripting.Compiler.Ast;
+using DialogMaker.Core.Scripting.Compiler.Formatter;
 
 namespace DialogMaker.Core.Scripting.Runtime
 {
     public abstract class DSharpPropertyInfo : DSharpMemberInfo, IDSharpPropertyInfo
     {
+        protected DSharpPropertyInfo(IDSharpAssembly assembly, DSharpMemberFormattedInfo memberInfo) : base(assembly, memberInfo)
+        {
+        }
+
         public IDSharpType PropertyType => throw new NotImplementedException();
         public bool CanRead => throw new NotImplementedException();
         public bool CanWrite => throw new NotImplementedException();

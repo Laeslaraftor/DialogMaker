@@ -54,9 +54,9 @@ namespace DialogMaker.Core.Scripting.Compiler
                 {
                     constructorsCount = 0;
 
-                    foreach (var constructor in baseType.GetConstructors())
+                    foreach (var constructor in baseType.Constructors)
                     {
-                        if (constructor.GetParameters().Length == 0)
+                        if (constructor.Parameters.Count == 0)
                         {
                             haveEmptyConstructorOrNotExists = true;
                             break;

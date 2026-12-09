@@ -40,29 +40,47 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Bytecode
         /// <returns>Runtime bytecode</returns>
         public static DSharpRuntimeBytecode* Parse(DSharpVmMemoryManager memoryManager, DSharpRuntimeInformationProvider typesProvider, IDSharpMethodInfo methodInfo, DSharpRuntimeMethodInfo* runtimeMethodInfo)
         {
-            UnmanagedArray<byte> bytecode = runtimeMethodInfo->Bytecode;
-            UnmanagedStream stream = bytecode.ToStream();
-            int variablesCount = stream.Read<int>();
-            Span<DSharpRuntimeParameterInfo> variables = stackalloc DSharpRuntimeParameterInfo[variablesCount];
-            int parametersCount = 0;
+            var bytecode = methodInfo.Bytecode
+                ?? throw new ArgumentException($"Method \"{methodInfo}\" does not have bytecode", nameof(methodInfo));
+            var bytes = bytecode.GetBytes();
+
+            fixed (byte* data = bytes)
+            {
+                UnmanagedStream stream = new((nint)data, bytes.Length);
+                return Parse(memoryManager, typesProvider, methodInfo, runtimeMethodInfo, bytecode, stream);
+            }
+        }
+
+        private static DSharpRuntimeBytecode* Parse(DSharpVmMemoryManager memoryManager, DSharpRuntimeInformationProvider typesProvider, IDSharpMethodInfo methodInfo, DSharpRuntimeMethodInfo* runtimeMethodInfo, IDSharpMethodBytecode bytecode, UnmanagedStream stream)
+        {
             var streamPointer = &stream;
-            DSharpInstructionArgumentsParseArgs variableParseArgs = new(streamPointer, default, runtimeMethodInfo, methodInfo);
+            int variablesCount = bytecode.Variables.Count;
+            int parametersCount = 0;
+            int variablesNameLength = 0;
+            var variables = bytecode.Variables;
 
             for (int i = 0; i < variablesCount; i++)
             {
-                variables[i] = DSharpRuntimeParameterInfo.Read(typesProvider, variableParseArgs);
+                variablesNameLength += variables[i].Name.Length;
             }
 
-            int instructionsCount = stream.Read<int>();
-            int instructionsStartPosition = stream.Position;
+            int instructionsCount = bytecode.InstructionsCount;
 
-            while (stream.Position < stream.Length)
+            try
             {
-                parametersCount += DSharpRuntimeInstruction.GetArgumentsCount(typesProvider, streamPointer);
+                while (stream.Position < stream.Length)
+                {
+                    parametersCount += DSharpRuntimeInstruction.GetArgumentsCount(typesProvider, streamPointer);
+                }
+            }
+            catch (Exception error)
+            {
+                throw new DSharpException($"Unable to read instruction parameters in method bytecode: \"{methodInfo}\"", error);
             }
 
             int runtimeBytecodeSize = variablesCount * sizeof(DSharpRuntimeParameterInfo) +
                                       parametersCount * sizeof(nint) +
+                                      variablesNameLength * sizeof(char) +
                                       instructionsCount * sizeof(DSharpRuntimeInstruction);
             var runtimeBytecode = memoryManager.Allocate<DSharpRuntimeBytecode>(DSharpMemoryBlockType.Bytecode, runtimeBytecodeSize);
             runtimeBytecodeSize += sizeof(DSharpRuntimeBytecode);
@@ -77,10 +95,10 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Bytecode
 
             for (int i = 0; i < variablesCount; i++)
             {
-                runtimeBytecode->Variables[i] = variables[i];
+                runtimeBytecode->Variables[i] = DSharpRuntimeParameterInfo.Create(typesProvider, variables[i], ref builder);
             }
 
-            stream.Position = instructionsStartPosition;
+            stream.Position = 0;
 
             for (int i = 0; i < instructionsCount; i++)
             {

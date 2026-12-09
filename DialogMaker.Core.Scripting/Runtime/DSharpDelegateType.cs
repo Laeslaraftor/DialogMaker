@@ -116,35 +116,35 @@ namespace DialogMaker.Core.Scripting.Runtime
             var invocationListField = type.GetField(InvocationListFieldName);
             IDSharpMethodInfo? combineMethod = type.GetMethods(m => m.IsStatic && 
                                                                     m.Name == "Combine" && 
-                                                                    m.ParametersCount == 2 &&
-                                                                    m.GetParameters().All(p => p.Type == type)).FirstOrDefault();
+                                                                    m.Parameters.Count == 2 &&
+                                                                    m.Parameters.All(p => p.Type == type)).FirstOrDefault();
             IDSharpMethodInfo? removeMethod = type.GetMethods(m => m.IsStatic &&
                                                                    m.Name == "Remove" &&
-                                                                   m.ParametersCount == 2 &&
-                                                                   m.GetParameters().All(p => p.Type == type)).FirstOrDefault();
+                                                                   m.Parameters.Count == 2 &&
+                                                                   m.Parameters.All(p => p.Type == type)).FirstOrDefault();
             IDSharpMethodInfo? instanceConstructor = null;
             IDSharpMethodInfo? staticConstructor = null;
             IDSharpMethodInfo? capacityConstructor = null;
             IDSharpMethodInfo? createNewMethod = type.GetMethodOrDefault(CreateNewMethodName)
                 ?? throw new ArgumentException($"Method \"{CreateNewMethodName}\" at \"{type}\" not found", nameof(type));
 
-            foreach (var constructor in type.GetConstructors())
+            foreach (var constructor in type.Constructors)
             {
-                var parameters = constructor.GetParameters();
+                var parameters = constructor.Parameters;
 
-                if (parameters.Length == 0)
+                if (parameters.Count == 0)
                 {
                     continue;
                 }
-                if (parameters.Length == 1 && parameters[0].Type.FullName == DSharpBuildInTypes.IntPtr)
+                if (parameters.Count == 1 && parameters[0].Type.FullName == DSharpBuildInTypes.IntPtr)
                 {
                     staticConstructor = constructor;
                 }
-                else if (parameters.Length == 1 && parameters[0].Type.FullName == DSharpBuildInTypes.Int32)
+                else if (parameters.Count == 1 && parameters[0].Type.FullName == DSharpBuildInTypes.Int32)
                 {
                     capacityConstructor = constructor;
                 }
-                else if (parameters.Length == 2 && parameters[0].Type == type.Assembly.ObjectType)
+                else if (parameters.Count == 2 && parameters[0].Type == type.Assembly.ObjectType)
                 {
                     instanceConstructor = constructor;
                 }

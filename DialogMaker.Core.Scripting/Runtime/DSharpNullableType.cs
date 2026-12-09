@@ -48,9 +48,9 @@
         {
             var hasValueProperty = type.GetProperty("HasValue");
             var valueProperty = GetValueProperty(type);
-            var constructor = type.GetConstructors().FirstOrDefault()
-                ?? throw new ArgumentException($"Type \"{type}\" not contains required constructor (T value, bool hasValue)");
-            var memberType = (type.GetGenericParameters().FirstOrDefault() ?? type.GetGenericTypes().FirstOrDefault())
+            var constructor = type.Constructors.Count > 0 ? type.Constructors[0] :
+                throw new ArgumentException($"Type \"{type}\" not contains required constructor (T value, bool hasValue)");
+            var memberType = ((type.GenericParameters.Count > 0 ? type.GenericParameters[0] : null) ?? (type.GenericTypes.Count > 0 ? type.GenericTypes[0] : null))
                 ?? throw new ArgumentException($"Type \"{type}\" not contains generic parameter");
 
             return new(type, memberType, hasValueProperty, valueProperty, constructor);

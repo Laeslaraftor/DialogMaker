@@ -85,6 +85,29 @@
         /// Allocate array from managed array
         /// </summary>
         /// <typeparam name="T">Array element type</typeparam>
+        /// <param name="list">Readonly list that will be used for creating and filling allocated array</param>
+        /// <returns>Allocated array with items from managed array</returns>
+        public UnmanagedArray<T> AllocateArray<T>(IReadOnlyList<T> list)
+            where T : unmanaged
+        {
+            if (list.Count == 0)
+            {
+                return new(null, 0);
+            }
+
+            var result = AllocateArray<T>(list.Count);
+
+            for (int i = 0; i < list.Count; i++)
+            {
+                result[i] = list[i];
+            }
+
+            return result;
+        }
+        /// <summary>
+        /// Allocate array from managed array
+        /// </summary>
+        /// <typeparam name="T">Array element type</typeparam>
         /// <param name="array">Managed array that will be used for creating and filling allocated array</param>
         /// <returns>Allocated array with items from managed array</returns>
         public UnmanagedArray<T> AllocateArray<T>(T[] array)
@@ -100,6 +123,31 @@
             for (int i = 0; i < array.Length; i++)
             {
                 result[i] = array[i];
+            }
+
+            return result;
+        }
+        /// <summary>
+        /// Allocate array from managed array with values converter
+        /// </summary>
+        /// <typeparam name="TSource">Source array element type</typeparam>
+        /// <typeparam name="TDestination">Destination array element type</typeparam>
+        /// <param name="list">Readonly list that will be used for creating and filling allocated array</param>
+        /// <param name="converter">Values converter</param>
+        /// <returns>Allocated array with converted items from managed array</returns>
+        public UnmanagedArray<TDestination> AllocateArray<TSource, TDestination>(IReadOnlyList<TSource> list, Func<TSource, TDestination> converter)
+            where TDestination : unmanaged
+        {
+            if (list.Count == 0)
+            {
+                return new(null, 0);
+            }
+
+            var result = AllocateArray<TDestination>(list.Count);
+
+            for (int i = 0; i < list.Count; i++)
+            {
+                result[i] = converter(list[i]);
             }
 
             return result;

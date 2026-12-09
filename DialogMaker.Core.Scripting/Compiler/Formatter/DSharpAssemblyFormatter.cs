@@ -27,7 +27,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Formatter
 
             foreach (var type in assembly.Types)
             {
-                DSharpTypeFormatter.Write(type, stream);
+                DSharpTypeFormatter.Write(assembly, type, stream);
             }
 
             stream.Write(assembly.MemberReferences.Count);

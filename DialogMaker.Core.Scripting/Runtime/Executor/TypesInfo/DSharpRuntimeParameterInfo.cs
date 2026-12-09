@@ -1,4 +1,5 @@
 ﻿using DialogMaker.Core.Scripting.Runtime.Executor.Bytecode;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 
 namespace DialogMaker.Core.Scripting.Runtime.Executor.TypesInfo
@@ -67,11 +68,11 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.TypesInfo
         /// <param name="parameters">Array of parameters for creating runtime information</param>
         /// <param name="builder">Memory builder for allocating memory for parameter name</param>
         /// <returns>Unmanaged array of runtime parameter information</returns>
-        public static UnmanagedArray<DSharpRuntimeParameterInfo> Create(DSharpRuntimeInformationProvider typesProvider, IDSharpParameterInfo[] parameters, ref MemoryBuilder builder)
+        public static UnmanagedArray<DSharpRuntimeParameterInfo> Create(DSharpRuntimeInformationProvider typesProvider, IReadOnlyList<IDSharpParameterInfo> parameters, ref MemoryBuilder builder)
         {
-            UnmanagedArray<DSharpRuntimeParameterInfo> result = builder.AllocateArray<DSharpRuntimeParameterInfo>(parameters.Length);
+            UnmanagedArray<DSharpRuntimeParameterInfo> result = builder.AllocateArray<DSharpRuntimeParameterInfo>(parameters.Count);
 
-            for (int i = 0; i < parameters.Length; i++)
+            for (int i = 0; i < parameters.Count; i++)
             {
                 result[i] = Create(typesProvider, parameters[i], ref builder);
             }

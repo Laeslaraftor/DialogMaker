@@ -38,21 +38,16 @@ namespace DialogMaker.Core.Scripting.Runtime
         /// Method bytecode
         /// </summary>
         public IDSharpMethodBytecode? Bytecode { get; }
+        /// <summary>
+        /// Method declarations that implemented by current method
+        /// </summary>
+        public IReadOnlyList<IDSharpMethodInfo> ImplementedMethods { get; }
 
-        /// <summary>
-        /// Get array of parameters for invoke current method
-        /// </summary>
-        /// <returns>Array of parameters for invoke current method</returns>
-        public new IDSharpParameterInfo[] GetParameters();
-        /// <summary>
-        /// Get array of generic parameter that should be specified on invocation
-        /// </summary>
-        /// <returns>Array of generic parameter that should be specified on invocation</returns>
-        public new IDSharpType[] GetGenericParameters();
         /// <summary>
         /// Get array of interfaces method declarations that implemented by current method
         /// </summary>
         /// <returns>Array of interfaces method declarations that implemented by current method</returns>
+        [Obsolete($"Use \"{nameof(ImplementedMethods)}\" property")]
         public IDSharpMethodInfo[] GetImplementedMethods();
 
         /// <summary>

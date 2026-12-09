@@ -39,12 +39,12 @@
         {
             var type = assembly.GetType(DSharpBuildInTypes.String);
             var charType = assembly.GetType(DSharpBuildInTypes.Char);
-            var emptyConstructor = type.GetMethods().FirstOrDefault(m => m.IsStatic && m.Name == ConstructorMethodName &&
-                                                                         m.GetParameters().Length == 0)
+            var emptyConstructor = type.Methods.FirstOrDefault(m => m.IsStatic && m.Name == ConstructorMethodName &&
+                                                                    m.Parameters.Count == 0)
                 ?? throw new ArgumentException($"Unable to find empty constructor for {type}", nameof(assembly));
-            var charsArrayConstructor = type.GetMethods().FirstOrDefault(m => IsCharsGenericMethod(m, charType, "Array"))
+            var charsArrayConstructor = type.Methods.FirstOrDefault(m => IsCharsGenericMethod(m, charType, "Array"))
                 ?? throw new ArgumentException($"Unable to find constructor with single char[] parameter for {type}", nameof(assembly));
-            var charsSpanConstructor = type.GetMethods().FirstOrDefault(m => IsCharsGenericMethod(m, charType, "Span"))
+            var charsSpanConstructor = type.Methods.FirstOrDefault(m => IsCharsGenericMethod(m, charType, "Span"))
                 ?? throw new ArgumentException($"Unable to find constructor with single Span<char> parameter for {type}", nameof(assembly));
 
             return new(type, emptyConstructor, charsArrayConstructor, charsSpanConstructor);
@@ -57,17 +57,17 @@
                 return false;
             }
 
-            var parameters = method.GetParameters();
+            var parameters = method.Parameters;
 
-            if (parameters.Length != 1 ||
+            if (parameters.Count != 1 ||
                 parameters[0].Type.Name != typeName)
             {
                 return false;
             }
 
-            var parameterGenericParameters = parameters[0].Type.GetGenericParameters();
+            var parameterGenericParameters = parameters[0].Type.GenericParameters;
 
-            if (parameterGenericParameters.Length != 1 ||
+            if (parameterGenericParameters.Count != 1 ||
                 parameterGenericParameters[0] != charType)
             {
                 return false;
