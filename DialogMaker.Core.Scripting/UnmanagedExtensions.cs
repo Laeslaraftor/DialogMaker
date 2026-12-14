@@ -6,6 +6,17 @@ namespace DialogMaker.Core.Scripting
     {
         extension(Stream stream)
         {
+            public void WriteNullable<T>(T? value) where T : unmanaged
+            {
+                DSharpStream dStream = stream;
+
+                dStream.Write(value != null);
+
+                if (value != null)
+                {
+                    dStream.Write(value.Value);
+                }
+            }
             public void Write<T>(T value) where T : unmanaged
             {
                 DSharpStream dStream = stream;
@@ -27,6 +38,17 @@ namespace DialogMaker.Core.Scripting
                 dStream.WriteString(value);
             }
 
+            public T? ReadNullable<T>() where T : unmanaged
+            {
+                DSharpStream dStream = stream;
+
+                if (dStream.Read<bool>())
+                {
+                    return dStream.Read<T>();
+                }
+
+                return default;
+            }
             public T Read<T>() where T : unmanaged
             {
                 DSharpStream dStream = stream;

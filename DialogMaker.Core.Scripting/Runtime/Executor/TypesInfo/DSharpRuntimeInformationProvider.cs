@@ -637,7 +637,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.TypesInfo
                 var size = DSharpRuntimePropertyInfo.GetSize(property);
                 memberInfoSize.Add(property, size);
 
-                foreach (var declaration in property.GetImplementedProperties())
+                foreach (var declaration in property.ImplementedProperties)
                 {
                     overridenProperties.Add(declaration, property);
                 }
@@ -652,7 +652,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.TypesInfo
                 {
                     overridenProperties.Add(overrideProperty, property);
 
-                    foreach (var declaration in overrideProperty.GetImplementedProperties())
+                    foreach (var declaration in overrideProperty.ImplementedProperties)
                     {
                         overridenProperties.TryAdd(declaration, property);
                     }
@@ -764,13 +764,13 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.TypesInfo
             {
                 var property = properties[i];
                 var propertyInfo = info->Properties.GetItemReference(i);
-                var implementations = property.GetImplementedProperties();
-                var implementedProperties = builder.AllocateArray<Pointer<DSharpRuntimePropertyInfo>>(implementations.Length);
+                var implementations = property.ImplementedProperties;
+                var implementedProperties = builder.AllocateArray<Pointer<DSharpRuntimePropertyInfo>>(implementations.Count);
 
                 propertyInfo->PropertyType = GetRuntimeInfo(property.PropertyType);
                 propertyInfo->ImplementedProperties = implementedProperties;
 
-                for (int m = 0; m < implementations.Length; m++)
+                for (int m = 0; m < implementations.Count; m++)
                 {
                     implementedProperties[m] = GetProperty(implementations[m]);
                 }

@@ -105,11 +105,11 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.TypesInfo
         /// <returns>Size of structure with information about specified property</returns>
         public static int GetSize(IDSharpPropertyInfo property)
         {
-            var implementations = property.GetImplementedProperties();
+            var implementations = property.ImplementedProperties;
 
             return sizeof(DSharpRuntimePropertyInfo) +
                    property.Name.Length * sizeof(char) +
-                   implementations.Length * sizeof(Pointer<DSharpRuntimePropertyInfo>);
+                   implementations.Count * sizeof(Pointer<DSharpRuntimePropertyInfo>);
         }
 
         #endregion

@@ -1287,7 +1287,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
                     ProcessMethod(setter, property.Setter);
                 }
 
-                SetupImplementations(property.GetImplementedProperties(), newProperty.AddImplementedProperty);
+                SetupImplementations(property.ImplementedProperties, newProperty.AddImplementedProperty);
             }
             void SetupParameters(IList<DSharpMethodBuilderParameter> newParameters, IReadOnlyList<IDSharpParameterInfo> parameters)
             {

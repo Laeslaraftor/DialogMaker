@@ -52,9 +52,8 @@
         /// </summary>
         public bool IsSealed { get; }
         /// <summary>
-        /// Get array of interfaces property declarations that implemented by current property
+        /// List of interfaces property declarations that implemented by current property
         /// </summary>
-        /// <returns>Array of interfaces property declarations that implemented by current property</returns>
-        public IDSharpPropertyInfo[] GetImplementedProperties();
+        public IReadOnlyList<IDSharpPropertyInfo> ImplementedProperties { get; }
     }
 }

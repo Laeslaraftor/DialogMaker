@@ -1,39 +1,23 @@
-﻿using DialogMaker.Core.Scripting.Compiler.Ast;
-using DialogMaker.Core.Scripting.Compiler.Formatter;
+﻿using DialogMaker.Core.Scripting.Compiler.Formatter;
 
 namespace DialogMaker.Core.Scripting.Runtime
 {
-    public abstract class DSharpPropertyInfo : DSharpMemberInfo, IDSharpPropertyInfo
+    public abstract class DSharpPropertyInfo(IDSharpAssembly assembly, DSharpMemberFormattedInfo memberInfo)
+        : DSharpMemberInfo(assembly, memberInfo), IDSharpPropertyInfo
     {
-        protected DSharpPropertyInfo(IDSharpAssembly assembly, DSharpMemberFormattedInfo memberInfo) : base(assembly, memberInfo)
-        {
-        }
+        public abstract IDSharpType PropertyType { get; }
+        public abstract IDSharpMethodInfo? Getter { get; }
+        public abstract IDSharpMethodInfo? Setter { get; }
+        public abstract DSharpAccessModifier? GetterAccess { get; }
+        public abstract DSharpAccessModifier? SetterAccess { get; }
+        public abstract bool CanRead { get; }
+        public abstract bool CanWrite { get; }
+        public abstract IDSharpPropertyInfo? OverrideProperty { get; }
+        public abstract bool IsVirtual { get; }
+        public abstract bool IsAbstract { get; }
+        public abstract bool IsSealed { get; }
+        public abstract IReadOnlyList<IDSharpPropertyInfo> ImplementedProperties { get; }
 
-        public IDSharpType PropertyType => throw new NotImplementedException();
-        public bool CanRead => throw new NotImplementedException();
-        public bool CanWrite => throw new NotImplementedException();
-
-        public IDSharpMethodInfo? Getter => throw new NotImplementedException();
-
-        public IDSharpMethodInfo? Setter => throw new NotImplementedException();
-
-        public bool IsVirtual => throw new NotImplementedException();
-
-        public bool IsSealed => throw new NotImplementedException();
-
-        public IDSharpPropertyInfo? OverrideProperty => throw new NotImplementedException();
-
-        public bool IsAbstract => throw new NotImplementedException();
-
-        public DSharpAccessModifier? GetterAccess => throw new NotImplementedException();
-
-        public DSharpAccessModifier? SetterAccess => throw new NotImplementedException();
-
-        public IDSharpOverridableMember? OverridenMember => throw new NotImplementedException();
-
-        public IDSharpPropertyInfo[] GetImplementedProperties()
-        {
-            throw new NotImplementedException();
-        }
+        IDSharpOverridableMember? IDSharpOverridableMember.OverridenMember => OverrideProperty;
     }
 }

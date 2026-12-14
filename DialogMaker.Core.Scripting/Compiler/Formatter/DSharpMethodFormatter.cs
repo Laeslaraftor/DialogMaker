@@ -1,5 +1,4 @@
 ﻿using DialogMaker.Core.Scripting.Runtime;
-using System.Runtime.CompilerServices;
 
 namespace DialogMaker.Core.Scripting.Compiler.Formatter
 {

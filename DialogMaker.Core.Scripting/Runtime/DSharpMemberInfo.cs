@@ -43,6 +43,13 @@ namespace DialogMaker.Core.Scripting.Runtime
             return currentValue;
         }
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        protected T GetMember<T>(DSharpMetadataToken memberToken, ref T? currentValue)
+            where T : IDSharpMemberInfo
+        {
+            currentValue ??= Assembly.GetMember<T>(memberToken);
+            return currentValue;
+        }
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         protected T? GetMember<T>(DSharpMetadataToken? memberToken, ref T? currentValue)
             where T : IDSharpMemberInfo
         {
@@ -51,9 +58,7 @@ namespace DialogMaker.Core.Scripting.Runtime
                 return default;
             }
 
-            currentValue ??= Assembly.GetMember<T>(memberToken.Value);
-
-            return currentValue;
+            return GetMember(memberToken.Value, ref currentValue);
         }
 
         #endregion

@@ -180,6 +180,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
         IDSharpMethodInfo? IDSharpPropertyInfo.Getter => Getter;
         IDSharpMethodInfo? IDSharpPropertyInfo.Setter => Setter;
         IDSharpOverridableMember? IDSharpOverridableMember.OverridenMember => OverrideProperty;
+        IReadOnlyList<IDSharpPropertyInfo> IDSharpPropertyInfo.ImplementedProperties => ImplementedProperties;
 
         private readonly List<IDSharpPropertyInfo> _implementedProperties = [];
         private bool _triedToFindGetter;
@@ -275,8 +276,6 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
 
             return false;
         }
-
-        public IDSharpPropertyInfo[] GetImplementedProperties() => [.. _implementedProperties];
 
         public override string ToString()
         {
