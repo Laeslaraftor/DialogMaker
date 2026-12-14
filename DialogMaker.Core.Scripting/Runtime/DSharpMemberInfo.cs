@@ -35,6 +35,18 @@ namespace DialogMaker.Core.Scripting.Runtime
 
         #region Controls
 
+        public override string ToString()
+        {
+            var declaringType = DeclaringType;
+
+            if (declaringType != null)
+            {
+                return $"{declaringType}.{Name}";
+            }
+
+            return Name;
+        }
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         protected IReadOnlyList<T> GetMembers<T>(DSharpMetadataToken[] memberTokens, ref IReadOnlyList<T>? currentValue)
             where T : IDSharpMemberInfo

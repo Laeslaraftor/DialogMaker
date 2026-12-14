@@ -51,6 +51,19 @@ namespace DialogMaker.Core.Scripting.Compiler.Formatter
             return new(assembly, ReadInfo(assembly, stream));
         }
 
+        public static void WriteIndexer(IDSharpAssembly assembly, IDSharpIndexerInfo indexerInfo, Stream stream)
+        {
+            Write(assembly, indexerInfo, stream);
+            DSharpMethodFormatter.WriteCallable(assembly, indexerInfo, stream, writeMemberInfo: false);
+        }
+        public static DSharpLazyIndexerInfo ReadIndexer(IDSharpAssembly assembly, Stream stream)
+        {
+            var propertyInfo = ReadInfo(assembly, stream);
+            var callableInfo = DSharpMethodFormatter.ReadCallable(assembly, stream, readMemberInfo: false);
+
+            return new(assembly, new(propertyInfo, callableInfo));
+        }
+
         public static DSharpPropertyFormattedInfo ReadInfo(IDSharpAssembly assembly, Stream stream)
         {
             var memberInfo = DSharpMemberFormatter.Read(assembly, stream);

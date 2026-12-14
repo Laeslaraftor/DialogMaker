@@ -4,9 +4,13 @@ namespace DialogMaker.Core.Scripting.Compiler.Formatter
 {
     internal static class DSharpMethodFormatter
     {
-        public static void WriteCallable(IDSharpAssembly assembly, IDSharpCallableMember callable, Stream stream)
+        public static void WriteCallable(IDSharpAssembly assembly, IDSharpCallableMember callable, Stream stream, bool writeMemberInfo = true)
         {
-            DSharpMemberFormatter.Write(assembly, callable, stream);
+            if (writeMemberInfo)
+            {
+                DSharpMemberFormatter.Write(assembly, callable, stream);
+            }
+
             DSharpMemberFormatter.WriteNullableToken(assembly, callable.ReturnType, stream);
             DSharpMemberFormatter.WriteNullableToken(assembly, callable.OverridenCallable, stream);
             DSharpDataFormatter.WriteAllParameterInfo(assembly, callable.Parameters, stream);
@@ -18,9 +22,9 @@ namespace DialogMaker.Core.Scripting.Compiler.Formatter
                 DSharpMemberFormatter.WriteAllTokens(assembly, [.. callable.GetMethods()], stream);
             }
         }
-        public static DSharpCallableMemberFormattedInfo ReadCallable(IDSharpAssembly assembly, Stream stream)
+        public static DSharpCallableMemberFormattedInfo ReadCallable(IDSharpAssembly assembly, Stream stream, bool readMemberInfo = true)
         {
-            var memberInfo = DSharpMemberFormatter.Read(assembly, stream);
+            var memberInfo = readMemberInfo ? DSharpMemberFormatter.Read(assembly, stream) : default;
             var returnTypeToken = DSharpMemberFormatter.ReadNullableToken(stream);
             var overridenMemberToken = DSharpMemberFormatter.ReadNullableToken(stream);
             var parameters = DSharpDataFormatter.ReadAllParameterInfo(assembly, stream);

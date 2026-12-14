@@ -1051,7 +1051,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
 
                     ProcessMethod(newEvent.AddMethod, @event.AddMethod);
                     ProcessMethod(newEvent.RemoveMethod, @event.RemoveMethod);
-                    SetupImplementations(@event.GetImplementedEvents(), newEvent.AddImplementedEvent);
+                    SetupImplementations(@event.ImplementedEvents, newEvent.AddImplementedEvent);
 
                     replacedMembers.Add(@event, newEvent);
                 }

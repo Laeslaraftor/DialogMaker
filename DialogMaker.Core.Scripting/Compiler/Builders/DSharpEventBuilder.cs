@@ -73,6 +73,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
         IDSharpMethodInfo IDSharpEventInfo.AddMethod => AddMethod;
         IDSharpMethodInfo IDSharpEventInfo.RemoveMethod => RemoveMethod;
         IDSharpFieldInfo? IDSharpEventInfo.HandlersField => HandlersField;
+        IReadOnlyList<IDSharpEventInfo> IDSharpEventInfo.ImplementedEvents => ImplementedEvents;
 
         private readonly List<IDSharpEventInfo> _implementedEvents = [];
         private bool _triedToFindAdd;
@@ -141,8 +142,6 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
 
             return result + Name;
         }
-
-        public IDSharpEventInfo[] GetImplementedEvents() => [.. _implementedEvents];
 
         private DSharpMethodBuilder GetOrCreateAccessor(string nameFormat, ref bool triedToFind, Func<string, DSharpTypeBuilder, DSharpMethodBuilder> fabric)
         {

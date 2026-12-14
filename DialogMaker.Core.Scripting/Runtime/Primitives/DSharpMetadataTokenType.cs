@@ -1,10 +1,17 @@
-﻿namespace DialogMaker.Core.Scripting.Runtime
+﻿using DialogMaker.Core.Scripting.CodeAnalyzer;
+
+namespace DialogMaker.Core.Scripting.Runtime
 {
     /// <summary>
     /// Type of type metadata token
     /// </summary>
+    [GenerateInformation(EnumValuesInformation.OnlyValues)]
     public enum DSharpMetadataTokenType : byte
     {
+        /// <summary>
+        /// Invalid token type
+        /// </summary>
+        Invalid = 0,
         /// <summary>
         /// Type definition metadata
         /// </summary>
