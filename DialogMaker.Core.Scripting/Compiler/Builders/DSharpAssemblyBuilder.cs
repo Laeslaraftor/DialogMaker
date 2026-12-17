@@ -1,7 +1,9 @@
 ﻿using DialogMaker.Core.Scripting.Compiler.Ast.Nodes;
 using DialogMaker.Core.Scripting.Runtime;
+using System.Collections;
 using System.Collections.ObjectModel;
 using System.Diagnostics.CodeAnalysis;
+using System.Runtime.InteropServices;
 
 namespace DialogMaker.Core.Scripting.Compiler.Builders
 {
@@ -10,7 +12,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
     /// </summary>
     /// <param name="name">Name of building assembly</param>
     /// <param name="references">Referenced assemblies</param>
-    public class DSharpAssemblyBuilder(string name, IList<IDSharpAssembly> references) 
+    public class DSharpAssemblyBuilder(string name, IList<IDSharpAssembly> references)
         : IDSharpAssembly, IDSharpAssemblyMembersInfoProvider
     {
         public string Name { get; } = name;
@@ -51,6 +53,14 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
         IDSharpAssemblyMembersInfoProvider IDSharpAssembly.MembersInfoProvider => this;
         IReadOnlyList<IDSharpAssembly> IDSharpAssembly.Dependencies => References;
         IReadOnlyList<IDSharpMemberReference> IDSharpAssembly.MemberReferences => [.. ReferencesBuilder.Select(i => i.Reference)];
+        public IReadOnlyDictionary<DSharpMetadataTokenType, IReadOnlyList<IDSharpMemberInfo>> Members
+        {
+            get
+            {
+                field ??= new MembersDictionary(this);
+                return field;
+            }
+        }
 
         #region Build-in types
 
@@ -1770,6 +1780,11 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
         }
         public IDSharpMemberInfo GetType(DSharpMetadataToken metadata)
         {
+            if (metadata.Mode == DSharpMetadataTokenMode.Local)
+            {
+                return Members[metadata.Type][metadata.Index];
+            }
+
             return ReferencesBuilder.GetReference(metadata.Index).Reference.Resolve();
         }
         public IDSharpType GetType(TypeInfoNode typeInfo)
@@ -1863,6 +1878,70 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
         #region Constants
 
         public const string VarName = "var";
+
+        #endregion
+
+        #region Classes
+
+        private class MembersDictionary(DSharpAssemblyBuilder builder)
+            : IReadOnlyDictionary<DSharpMetadataTokenType, IReadOnlyList<IDSharpMemberInfo>>
+        {
+            public IReadOnlyList<IDSharpMemberInfo> this[DSharpMetadataTokenType key] => GetMembersList(key);
+            public IEnumerable<DSharpMetadataTokenType> Keys => DSharpMetadataTokenTypeHelper.Values.Skip(1);
+            public IEnumerable<IReadOnlyList<IDSharpMemberInfo>> Values => _memberCollections.Values;
+            public int Count => DSharpMetadataTokenTypeHelper.Values.Length - 1;
+
+            private readonly Dictionary<DSharpMetadataTokenType, ReadOnlyCollection<IDSharpMemberInfo>> _memberCollections = [];
+
+            #region Controls
+
+            public bool ContainsKey(DSharpMetadataTokenType key) => key != DSharpMetadataTokenType.Invalid &&
+                                                                    DSharpMetadataTokenTypeHelper.Values.Contains(key);
+#pragma warning disable CS8767 // Допустимость значений NULL для ссылочных типов в типе параметра не соответствует неявно реализованному элементу (возможно, из-за атрибутов допустимости значений NULL).
+            public bool TryGetValue(DSharpMetadataTokenType key, [NotNullWhen(true)] out IReadOnlyList<IDSharpMemberInfo>? value)
+#pragma warning restore CS8767 // Допустимость значений NULL для ссылочных типов в типе параметра не соответствует неявно реализованному элементу (возможно, из-за атрибутов допустимости значений NULL).
+            {
+                if (key == DSharpMetadataTokenType.Invalid)
+                {
+                    value = null;
+                    return false;
+                }
+
+                value = GetMembersList(key);
+
+                return true;
+            }
+
+            private ReadOnlyCollection<IDSharpMemberInfo> GetMembersList(DSharpMetadataTokenType type)
+            {
+                if (!_memberCollections.TryGetValue(type, out var members))
+                {
+                    members = new(builder.GetMembersList(type));
+                    _memberCollections.Add(type, members);
+                }
+
+                return members;
+            }
+
+            #endregion
+
+            #region Enumerable
+
+            public IEnumerator<KeyValuePair<DSharpMetadataTokenType, IReadOnlyList<IDSharpMemberInfo>>> GetEnumerator()
+            {
+                for (int i = 1; i < DSharpMetadataTokenTypeHelper.Values.Length; i++)
+                {
+                    var type = DSharpMetadataTokenTypeHelper.Values[i];
+                    yield return new(type, GetMembersList(type));
+                }
+            }
+            IEnumerator IEnumerable.GetEnumerator()
+            {
+                return GetEnumerator();
+            }
+
+            #endregion
+        }
 
         #endregion
     }

@@ -23,6 +23,21 @@ namespace DialogMaker.Core.Scripting
         }
 #endif
 
+        extension<T>(IReadOnlyList<T> items)
+        {
+            public int IndexOf(T item)
+            {
+                for (int i = 0; i < items.Count; i++)
+                {
+                    if (Equals(items[i], item))
+                    {
+                        return i;
+                    }
+                }
+
+                return -1;
+            }
+        }
         extension(IEnumerable enumerable)
         {
             public int IndexOf(object item)

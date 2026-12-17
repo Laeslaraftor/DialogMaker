@@ -6,6 +6,11 @@
     public interface IDSharpAssemblyMembersInfoProvider
     {
         /// <summary>
+        /// All member that contains in assembly
+        /// </summary>
+        public IReadOnlyDictionary<DSharpMetadataTokenType, IReadOnlyList<IDSharpMemberInfo>> Members { get; }
+
+        /// <summary>
         /// Get information about D# member inside assembly that contains it
         /// </summary>
         /// <param name="memberInfo">Member for which need to get information</param>

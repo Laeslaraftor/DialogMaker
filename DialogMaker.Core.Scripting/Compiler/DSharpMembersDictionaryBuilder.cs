@@ -55,7 +55,9 @@ namespace DialogMaker.Core.Scripting.Compiler
             return _members[(int)item.Key] == item.Value;
         }
         public bool ContainsKey(DSharpMetadataTokenType key) => key != DSharpMetadataTokenType.Invalid;
-        public bool TryGetValue(DSharpMetadataTokenType key, [MaybeNullWhen(false)] out IReadOnlyList<IDSharpMemberInfo> value)
+#pragma warning disable CS8767 // Допустимость значений NULL для ссылочных типов в типе параметра не соответствует неявно реализованному элементу (возможно, из-за атрибутов допустимости значений NULL).
+        public bool TryGetValue(DSharpMetadataTokenType key, [NotNullWhen(true)] out IReadOnlyList<IDSharpMemberInfo>? value)
+#pragma warning restore CS8767 // Допустимость значений NULL для ссылочных типов в типе параметра не соответствует неявно реализованному элементу (возможно, из-за атрибутов допустимости значений NULL).
         {
             if (key == DSharpMetadataTokenType.Invalid)
             {

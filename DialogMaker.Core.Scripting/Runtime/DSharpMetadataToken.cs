@@ -7,12 +7,17 @@ namespace DialogMaker.Core.Scripting.Runtime
     /// </summary>
     /// <param name="index">Metadata token value</param>
     [StructLayout(LayoutKind.Explicit)]
-    public readonly struct DSharpMetadataToken(DSharpMetadataTokenType type, int index) : IEquatable<DSharpMetadataToken>
+    public readonly struct DSharpMetadataToken(DSharpMetadataTokenType type, DSharpMetadataTokenMode mode, int index) 
+        : IEquatable<DSharpMetadataToken>
     {
         /// <summary>
         /// Type of referenced member
         /// </summary>
         public DSharpMetadataTokenType Type => _type;
+        /// <summary>
+        /// Metadata token mode
+        /// </summary>
+        public DSharpMetadataTokenMode Mode => _mode;
         /// <summary>
         /// Index of this token
         /// </summary>
@@ -20,6 +25,8 @@ namespace DialogMaker.Core.Scripting.Runtime
 
         [FieldOffset(0)]
         private readonly DSharpMetadataTokenType _type = type;
+        [FieldOffset(1)]
+        private readonly DSharpMetadataTokenMode _mode = mode;
         [FieldOffset(4)]
         private readonly int _index = index;
 
@@ -42,7 +49,8 @@ namespace DialogMaker.Core.Scripting.Runtime
         public bool Equals(DSharpMetadataToken other)
         {
             return _index == other._index &&
-                   _type == other._type;
+                   _type == other._type &&
+                   _mode == other._mode;
         }
         /// <summary>
         /// <inheritdoc/>
@@ -50,7 +58,7 @@ namespace DialogMaker.Core.Scripting.Runtime
         /// <returns><inheritdoc/></returns>
         public override int GetHashCode()
         {
-            return HashCode.Combine(_type, _index);
+            return HashCode.Combine(_type, _mode, _index);
         }
         /// <summary>
         /// <inheritdoc/>
@@ -66,7 +74,7 @@ namespace DialogMaker.Core.Scripting.Runtime
         /// <inheritdoc/>
         /// </summary>
         /// <returns><inheritdoc/></returns>
-        public override string ToString() => $"{Type}: {_index}";
+        public override string ToString() => $"{Mode}[{Type}]: {_index}";
 
         #endregion
 

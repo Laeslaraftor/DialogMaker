@@ -5,26 +5,24 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
     /// <summary>
     /// Type token with dynamic index. This type used by builders
     /// </summary>
-    public class DSharpTypeToken(DSharpAssemblyReferencesBuilder referencesBuilder, IDSharpMemberReference reference)
+    public abstract class DSharpTypeToken
     {
         /// <summary>
         /// Assembly that contains current reference
         /// </summary>
-        public IDSharpAssembly Assembly => _referencesBuilder.Owner;
+        public abstract IDSharpAssembly Assembly { get; }
         /// <summary>
         /// Type of member that references by current reference
         /// </summary>
-        public DSharpMetadataTokenType Type => Reference.MemberType;
+        public abstract DSharpMetadataTokenType Type { get; }
         /// <summary>
-        /// Reference index inside currentAssembly
+        /// Metadata token mode
         /// </summary>
-        public int Index => _referencesBuilder.IndexOf(Reference);
+        public abstract DSharpMetadataTokenMode Mode { get; }
         /// <summary>
-        /// Reference for which current token is purposed
+        /// Reference or member index inside current assembly
         /// </summary>
-        public IDSharpMemberReference Reference { get; } = reference;
-
-        private readonly DSharpAssemblyReferencesBuilder _referencesBuilder = referencesBuilder;
+        public abstract int Index { get; }
 
         #region Controls
 
@@ -32,14 +30,14 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
         /// Resolve member that references by current reference
         /// </summary>
         /// <returns>References member</returns>
-        public IDSharpMemberInfo Resolve() => Reference.Resolve();
+        public abstract IDSharpMemberInfo Resolve();
 
         #endregion
 
         #region Operators
 
-        public static implicit operator DSharpMetadataToken(DSharpTypeToken token) => new(token.Type, token.Index);
-        public static implicit operator DSharpTypeToken(DSharpMemberInfoBuilder memberBuilder) => memberBuilder.GetReference().ReferenceToken;
+        public static implicit operator DSharpMetadataToken(DSharpTypeToken token) => new(token.Type, token.Mode, token.Index);
+        public static implicit operator DSharpTypeToken(DSharpMemberInfoBuilder memberBuilder) => new DSharpLocalTypeToken(memberBuilder);
 
         #endregion
     }

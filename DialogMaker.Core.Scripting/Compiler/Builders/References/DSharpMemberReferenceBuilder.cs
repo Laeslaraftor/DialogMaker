@@ -21,7 +21,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders.References
                     return null;
                 }
 
-                field ??= new DSharpTypeReferenceBuilder(Builder, declaringType);
+                field ??= Builder.GetReference(declaringType).Reference as IDSharpTypeReference;
 
                 return field;
             }
@@ -31,7 +31,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders.References
 
         public IDSharpMemberInfo Resolve() => Member;
 
-        public void Write(Stream stream)
+        public virtual void Write(Stream stream)
         {
             throw new NotImplementedException();
         }

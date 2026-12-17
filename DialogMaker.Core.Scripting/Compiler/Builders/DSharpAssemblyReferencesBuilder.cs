@@ -12,6 +12,7 @@ D# Member references!!
    One reference per member!
 2. There two types of references: local and external.
    Local references creates only for members inside current assembly and contains only member type and index.
+   Local references does not counts because there are representation of local metadata tokens that directly points to members.
    External references creates in any other situation and it describes member 
    which used for searching required member in dependency assemblies.
 */
@@ -28,9 +29,13 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
         /// Assembly that owns references
         /// </summary>
         public IDSharpAssembly Owner { get; } = owner;
+        /// <summary>
+        /// References count. Local references not counts
+        /// </summary>
         public int Count => _memberReferences.Count;
 
         private readonly Dictionary<IDSharpMemberInfo, ReferenceInfo> _memberReferences = [];
+        private readonly Dictionary<IDSharpMemberInfo, ReferenceInfo> _localMemberReferences = [];
 
         #region Controls
 
@@ -121,7 +126,11 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
         /// <returns>Information about member reference</returns>
         public ReferenceInfo GetReference(IDSharpMemberInfo memberInfo)
         {
-            if (_memberReferences.TryGetValue(memberInfo, out var referenceInfo))
+            if (memberInfo.Assembly == Owner && _localMemberReferences.TryGetValue(memberInfo, out var referenceInfo))
+            {
+                return referenceInfo;
+            }
+            if (_memberReferences.TryGetValue(memberInfo, out referenceInfo))
             {
                 return referenceInfo;
             }
@@ -130,8 +139,16 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
                 throw new ArgumentException($"Unable to create reference to \"{memberInfo}\" because it from unknown assembly. Add reference to this assembly first.", nameof(memberInfo));
             }
 
-            referenceInfo = CreateReference(memberInfo);
-            _memberReferences.Add(memberInfo, referenceInfo);
+            if (memberInfo.Assembly == Owner)
+            {
+                referenceInfo = CreateLocalReference(memberInfo);
+                _localMemberReferences.Add(memberInfo, referenceInfo);
+            }
+            else
+            {
+                referenceInfo = CreateReference(memberInfo);
+                _memberReferences.Add(memberInfo, referenceInfo);
+            }
 
             return referenceInfo;
         }
@@ -145,6 +162,12 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
             return _memberReferences.Remove(memberInfo);
         }
 
+        private ReferenceInfo CreateLocalReference(IDSharpMemberInfo memberInfo)
+        {
+            DSharpLocalMemberReferenceBuilder reference = new(this, memberInfo);
+
+            return new(reference, new DSharpLocalTypeToken(memberInfo));
+        }
         private ReferenceInfo CreateReference(IDSharpMemberInfo memberInfo)
         {
             IDSharpMemberReference reference;
@@ -179,10 +202,10 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
             }
             else
             {
-                throw new ArgumentException($"Unknown member type: {memberInfo}", nameof(memberInfo));
+                throw new ArgumentException($"Invalid member type: {memberInfo}", nameof(memberInfo));
             }
 
-            return new(reference, new(this, reference));
+            return new(reference, new DSharpReferenceTypeToken(this, reference));
         }
 
         #endregion
