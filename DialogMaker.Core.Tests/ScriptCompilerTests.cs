@@ -37,6 +37,15 @@ namespace DialogMaker.Core.Tests
             var assembly = CompileStandardLibrary();
             PrintAssembly(assembly);
         }
+        [Test]
+        public static void TestSavingStandardLibrary()
+        {
+            var assembly = CompileStandardLibrary();
+            using MemoryStream stream = new();
+            assembly.Save(stream);
+
+            Console.WriteLine($"Assembly size: {stream.Length} bytes, {(float)stream.Length / 1024}kb");
+        }
 
         [Test]
         public static void TestMathSimplifying()

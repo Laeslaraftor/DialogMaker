@@ -23,11 +23,19 @@ namespace DialogMaker.Core.Scripting.Compiler.Formatter
                 stream.WriteString(secondaryDependency.Name);
             }
 
-            stream.Write(assembly.Types.Count);
+            using MemoryStream membersStream = new();
+            int membersCount = 0;
 
-            foreach (var type in assembly.Types)
+            foreach (var members in assembly.MembersInfoProvider.Members.Values)
             {
-                DSharpTypeFormatter.Write(assembly, type, stream);
+                membersCount += members.Count;
+                int i = 0;
+                
+                while (i < members.Count)
+                {
+                    DSharpMemberFormatter.WriteAuto(assembly, members[i], membersStream);
+                    i++;
+                }
             }
 
             stream.Write(assembly.MemberReferences.Count);
@@ -36,6 +44,10 @@ namespace DialogMaker.Core.Scripting.Compiler.Formatter
             {
                 reference.Write(stream);
             }
+
+            stream.Write(membersCount);
+            membersStream.Position = 0;
+            membersStream.CopyTo(stream);
         }
     }
 }

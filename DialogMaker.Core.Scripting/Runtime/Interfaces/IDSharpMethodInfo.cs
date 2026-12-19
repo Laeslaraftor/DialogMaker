@@ -44,13 +44,6 @@ namespace DialogMaker.Core.Scripting.Runtime
         public IReadOnlyList<IDSharpMethodInfo> ImplementedMethods { get; }
 
         /// <summary>
-        /// Get array of interfaces method declarations that implemented by current method
-        /// </summary>
-        /// <returns>Array of interfaces method declarations that implemented by current method</returns>
-        [Obsolete($"Use \"{nameof(ImplementedMethods)}\" property")]
-        public IDSharpMethodInfo[] GetImplementedMethods();
-
-        /// <summary>
         /// Get replaced members by specified generic parameters
         /// </summary>
         /// <param name="assemblyBuilder">Assembly builder for creating new generic types if need</param>

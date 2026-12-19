@@ -1,0 +1,29 @@
+﻿namespace DialogMaker.Core.Scripting.Runtime.Generics
+{
+    internal class DSharpGenericCallableMember<T>(IDSharpAssembly assembly, T genericTemplate, IDSharpType? newDeclaringType)
+        : DSharpGenericMember<T>(assembly, genericTemplate, newDeclaringType), IDSharpCallableMember
+        where T : IDSharpCallableMember
+    {
+        public IDSharpType? ReturnType => this.GetReplacedOrOriginalNullable(GenericTemplate.ReturnType);
+        public bool CanBeCalledDirectly => GenericTemplate.CanBeCalledDirectly;
+        public IReadOnlyList<IDSharpParameterInfo> Parameters
+        {
+            get
+            {
+                field ??= new DSharpGenericParametersList(this, GenericTemplate.Parameters);
+                return field;
+            }
+        }
+        public IReadOnlyList<IDSharpType> GenericParameters => GenericTemplate.GenericParameters;
+        public IDSharpCallableMember? OverridenCallable => GenericTemplate.OverridenCallable;
+
+        #region Controls
+
+        public IEnumerable<IDSharpMethodInfo> GetMethods()
+        {
+            throw new NotImplementedException();
+        }
+
+        #endregion
+    }
+}

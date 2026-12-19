@@ -4,6 +4,17 @@ namespace DialogMaker.Core.Scripting.Compiler.Formatter
 {
     internal static class DSharpMemberFormatter
     {
+        public static readonly Dictionary<DSharpMetadataTokenType, Action<IDSharpAssembly, IDSharpMemberInfo, Stream>> Writers = new()
+        {
+            [DSharpMetadataTokenType.TypeDefinition] = static (a, m, s) => DSharpTypeFormatter.Write(a, (m as IDSharpType) ?? throw new ArgumentException($"Member should be a type, got \"{m}\"", nameof(m)), s),
+            [DSharpMetadataTokenType.Field] = static (a, m, s) => DSharpFieldFormatter.Write(a, (m as IDSharpFieldInfo) ?? throw new ArgumentException($"Member should be a field, got \"{m}\"", nameof(m)), s),
+            [DSharpMetadataTokenType.Method] = static (a, m, s) => DSharpMethodFormatter.Write(a, (m as IDSharpMethodInfo) ?? throw new ArgumentException($"Member should be a method, got \"{m}\"", nameof(m)), s),
+            [DSharpMetadataTokenType.Property] = static (a, m, s) => DSharpPropertyFormatter.Write(a, (m as IDSharpPropertyInfo) ?? throw new ArgumentException($"Member should be a property, got \"{m}\"", nameof(m)), s),
+            [DSharpMetadataTokenType.Indexer] = static (a, m, s) => DSharpPropertyFormatter.WriteIndexer(a, (m as IDSharpIndexerInfo) ?? throw new ArgumentException($"Member should be a indexer, got \"{m}\"", nameof(m)), s),
+            [DSharpMetadataTokenType.Operator] = static (a, m, s) => DSharpOperatorFormatter.Write(a, (m as IDSharpOperatorInfo) ?? throw new ArgumentException($"Member should be a operator, got \"{m}\"", nameof(m)), s),
+            [DSharpMetadataTokenType.Event] = static (a, m, s) => DSharpEventFormatter.Write(a, (m as IDSharpEventInfo) ?? throw new ArgumentException($"Member should be a event, got \"{m}\"", nameof(m)), s),
+        };
+
         public static void WriteAllPairTokens<TKey, TValue>(IDSharpAssembly assembly, IReadOnlyDictionary<TKey, TValue> members, Stream stream)
             where TKey : notnull, IDSharpMemberInfo
             where TValue : IDSharpMemberInfo
@@ -141,6 +152,17 @@ namespace DialogMaker.Core.Scripting.Compiler.Formatter
             }
 
             return new(memberType, access, name, flags, declaringTypeToken, attributes);
+        }
+
+        public static void WriteAuto(IDSharpAssembly assembly, IDSharpMemberInfo memberInfo, Stream stream)
+        {
+            if (Writers.TryGetValue(memberInfo.MemberType, out var writer))
+            {
+                writer(assembly, memberInfo, stream);
+                return;
+            }
+
+            throw new ArgumentException($"Unable to get writer for \"{memberInfo}\"");
         }
     }
 }

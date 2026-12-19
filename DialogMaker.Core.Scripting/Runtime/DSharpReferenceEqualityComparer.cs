@@ -1,10 +1,54 @@
-﻿namespace DialogMaker.Core.Scripting.Runtime
+﻿using System.Diagnostics.CodeAnalysis;
+
+namespace DialogMaker.Core.Scripting.Runtime
 {
     /// <summary>
     /// D# references comparer with members
     /// </summary>
     public static class DSharpReferenceEqualityComparer
     {
+        /// <summary>
+        /// Try to find member which equals to provided reference
+        /// </summary>
+        /// <param name="assembly">Assembly for searching member by reference</param>
+        /// <param name="reference">Reference for searching equals member</param>
+        /// <param name="result">Member that was found by reference</param>
+        /// <returns><c>True</c> when member was successfully found, otherwise - <c>False</c></returns>
+        public static bool TryFindEquals(IDSharpAssembly assembly, IDSharpMemberReference reference, [NotNullWhen(true)] out IDSharpMemberInfo? result) 
+        {
+            if (reference.MemberType == DSharpMetadataTokenType.Invalid)
+            {
+                result = null;
+                return false;
+            }
+            if (assembly.MembersInfoProvider.Members.TryGetValue(reference.MemberType, out var members))
+            {
+                for (int i = 0; i < members.Count; i++)
+                {
+                    var member = members[i];
+
+                    if (Equals(reference, member))
+                    {
+                        result = member;
+                        return true;
+                    }
+                }
+            }
+
+            for (int i = 0; i < assembly.Dependencies.Count; i++)
+            {
+                var dependency = assembly.Dependencies[i];
+
+                if (TryFindEquals(dependency, reference, out result))
+                {
+                    return true;
+                }
+            }
+
+            result = null;
+            return false;
+        }
+
         /// <summary>
         /// Compare member with member that describes provided reference
         /// </summary>

@@ -71,5 +71,15 @@ namespace DialogMaker.Core.Scripting.Runtime
         /// <param name="memberInfo">D# member for referencing to it through token</param>
         /// <returns>Token that points to reference to provided member</returns>
         public DSharpMetadataToken CreateToken(IDSharpMemberInfo memberInfo);
+        /// <summary>
+        /// Make generic type with provided type parameters
+        /// </summary>
+        /// <param name="genericType">Generic type which will be used as base</param>
+        /// <param name="parameters">
+        /// Types that should replace generic parameter in provided type. 
+        /// This collections should have same types count to provided type generics
+        /// </param>
+        /// <returns>Generic type with provided generic parameters</returns>
+        public IDSharpType MakeGenericType(IDSharpType genericType, params IReadOnlyList<IDSharpType> parameters);
     }
 }

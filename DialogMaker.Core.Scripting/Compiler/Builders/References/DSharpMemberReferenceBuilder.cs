@@ -7,6 +7,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders.References
         where T : IDSharpMemberInfo
     {
         public DSharpAssemblyReferencesBuilder Builder { get; } = builder;
+        public bool IsLocal => Member.Assembly == Builder.Owner;
         public T Member { get; } = memberInfo;
         public string Name => Member.Name;
         public abstract DSharpMetadataTokenType MemberType { get; }
@@ -31,10 +32,17 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders.References
 
         public IDSharpMemberInfo Resolve() => Member;
 
-        public virtual void Write(Stream stream)
+        public void Write(Stream stream)
         {
-            throw new NotImplementedException();
+            if (IsLocal)
+            {
+                throw new InvalidOperationException($"Local reference for \"{Member}\" cannot be wrote");
+            }
+
+            WriteImpl(stream);
         }
+
+        protected abstract void WriteImpl(Stream stream);
 
         #endregion
     }

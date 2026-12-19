@@ -3,7 +3,6 @@ using DialogMaker.Core.Scripting.Runtime;
 using System.Collections;
 using System.Collections.ObjectModel;
 using System.Diagnostics.CodeAnalysis;
-using System.Runtime.InteropServices;
 
 namespace DialogMaker.Core.Scripting.Compiler.Builders
 {
@@ -1478,6 +1477,11 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
             return FillGeneric(TypedPointerTypeInfo.Type, elementType);
         }
 
+        public IDSharpType MakeGenericType(IDSharpType genericType, params IReadOnlyList<IDSharpType> parameters)
+        {
+            return FillGeneric(genericType, parameters);
+        }
+
         #endregion
 
         #region Type searching
@@ -1888,7 +1892,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
         {
             public IReadOnlyList<IDSharpMemberInfo> this[DSharpMetadataTokenType key] => GetMembersList(key);
             public IEnumerable<DSharpMetadataTokenType> Keys => DSharpMetadataTokenTypeHelper.Values.Skip(1);
-            public IEnumerable<IReadOnlyList<IDSharpMemberInfo>> Values => _memberCollections.Values;
+            public IEnumerable<IReadOnlyList<IDSharpMemberInfo>> Values => Keys.Select(k => GetMembersList(k));
             public int Count => DSharpMetadataTokenTypeHelper.Values.Length - 1;
 
             private readonly Dictionary<DSharpMetadataTokenType, ReadOnlyCollection<IDSharpMemberInfo>> _memberCollections = [];

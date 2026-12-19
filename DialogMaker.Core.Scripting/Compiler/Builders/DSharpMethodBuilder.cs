@@ -504,7 +504,6 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
         }
         public IDSharpParameterInfo[] GetParameters() => [.. Parameters];
         public IDSharpType[] GetGenericParameters() => [.. GenericParameters.Select(t => (IDSharpType)Assembly.GetType(t))];
-        public IDSharpMethodInfo[] GetImplementedMethods() => [.. _implementedMethods];
         public Dictionary<IDSharpMemberInfo, IDSharpMemberInfo> GetReplacedTypesByGenericParameters(DSharpAssemblyBuilder assemblyBuilder, IDSharpType[] genericParameters)
         {
             if (genericParameters.Length != _genericParameters.Count)

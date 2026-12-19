@@ -44,7 +44,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
         /// <summary>
         /// <inheritdoc cref="IDSharpType.GetGenericTypes"/>
         /// </summary>
-        public ReadOnlyCollection<DSharpTypeBuilder> GenericTypes
+        public DSharpObservableReadOnlyCollection<DSharpTypeBuilder> GenericTypes
         {
             get
             {
@@ -52,7 +52,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
                 return field;
             }
         }
-        public ReadOnlyCollection<DSharpMethodBuilder> Constructors
+        public DSharpObservableReadOnlyCollection<DSharpMethodBuilder> Constructors
         {
             get
             {
@@ -60,7 +60,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
                 return field;
             }
         }
-        public ReadOnlyCollection<DSharpMethodBuilder> Methods
+        public DSharpObservableReadOnlyCollection<DSharpMethodBuilder> Methods
         {
             get
             {
@@ -68,7 +68,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
                 return field;
             }
         }
-        public ReadOnlyCollection<DSharpPropertyBuilder> Properties
+        public DSharpObservableReadOnlyCollection<DSharpPropertyBuilder> Properties
         {
             get
             {
@@ -76,7 +76,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
                 return field;
             }
         }
-        public ReadOnlyCollection<DSharpEventBuilder> Events
+        public DSharpObservableReadOnlyCollection<DSharpEventBuilder> Events
         {
             get
             {
@@ -84,7 +84,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
                 return field;
             }
         }
-        public ReadOnlyCollection<DSharpIndexerBuilder> Indexers
+        public DSharpObservableReadOnlyCollection<DSharpIndexerBuilder> Indexers
         {
             get
             {
@@ -92,7 +92,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
                 return field;
             }
         }
-        public ReadOnlyCollection<DSharpFieldBuilder> Fields
+        public DSharpObservableReadOnlyCollection<DSharpFieldBuilder> Fields
         {
             get
             {
@@ -100,7 +100,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
                 return field;
             }
         }
-        public ReadOnlyCollection<DSharpTypeBuilder> ChildrenTypes
+        public DSharpObservableReadOnlyCollection<DSharpTypeBuilder> ChildrenTypes
         {
             get
             {
@@ -108,7 +108,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
                 return field;
             }
         }
-        public ReadOnlyCollection<DSharpOperatorBuilder> CastOperators
+        public DSharpObservableReadOnlyCollection<DSharpOperatorBuilder> CastOperators
         {
             get
             {
@@ -116,7 +116,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
                 return field;
             }
         }
-        public ReadOnlyCollection<DSharpOperatorBuilder> Operators
+        public DSharpObservableReadOnlyCollection<DSharpOperatorBuilder> Operators
         {
             get
             {
@@ -153,6 +153,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
                 }
             }
         }
+
         public override bool IsDeclaration => false;
         public DSharpGenericTypeAttributes GenericAttributes { get; set; } = DSharpGenericTypeAttributes.None;
         public DSharpAttributeUsageFlags AttributeUsageFlags { get; set; } = DSharpAttributeUsageFlags.Default;

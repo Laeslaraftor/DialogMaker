@@ -1,4 +1,5 @@
-﻿using DialogMaker.Core.Scripting.Runtime;
+﻿using DialogMaker.Core.Scripting.Compiler.Formatter;
+using DialogMaker.Core.Scripting.Runtime;
 
 namespace DialogMaker.Core.Scripting.Compiler.Builders.References
 {
@@ -7,5 +8,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders.References
     {
         public override DSharpMetadataTokenType MemberType => DSharpMetadataTokenType.Method;
         public int GenericParametersCount => Member.GenericParameters.Count;
+
+        protected override void WriteImpl(Stream stream) => DSharpReferenceFormatter.WriteMethod(this, stream);
     }
 }

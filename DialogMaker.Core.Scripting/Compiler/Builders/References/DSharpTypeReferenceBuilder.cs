@@ -1,4 +1,5 @@
-﻿using DialogMaker.Core.Scripting.Runtime;
+﻿using DialogMaker.Core.Scripting.Compiler.Formatter;
+using DialogMaker.Core.Scripting.Runtime;
 
 namespace DialogMaker.Core.Scripting.Compiler.Builders.References
 {
@@ -22,5 +23,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders.References
                 return field;
             }
         }
+
+        protected override void WriteImpl(Stream stream) => DSharpReferenceFormatter.WriteType(this, stream);
     }
 }

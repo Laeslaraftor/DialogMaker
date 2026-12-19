@@ -1401,6 +1401,13 @@ namespace DialogMaker.Core.Scripting.Runtime
                     }
                 }
             }
+
+            /// <summary>
+            /// Save D# assembly to stream
+            /// </summary>
+            /// <param name="stream">Stream in which assembly will be wrote</param>
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            public void Save(Stream stream) => DSharpAssemblyFormatter.Write(assembly, stream);
         }
         extension(IDSharpCallableMember callable)
         {
