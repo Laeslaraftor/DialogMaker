@@ -56,8 +56,12 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
         public abstract bool IsDeclaration { get; }
         public virtual bool IsUnsafe { get; set; }
 
+        protected abstract IDSharpMemberInfo? MemberGenericTemplate { get; }
+
         IDSharpAssembly IDSharpMemberInfo.Assembly => Assembly;
         IReadOnlyList<IDSharpAttributeData> IDSharpMemberInfo.Attributes => Attributes;
+        IDSharpMemberInfo? IDSharpMemberInfo.GenericTemplate => MemberGenericTemplate;
+
 
         #region Controls
 

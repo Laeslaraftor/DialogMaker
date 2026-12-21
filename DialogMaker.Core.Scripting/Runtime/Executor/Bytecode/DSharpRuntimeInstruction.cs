@@ -40,7 +40,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Bytecode
                 throw new InvalidOperationException($"Executor not specified for \"{instruction->Operation}\"");
             }
 #endif
-            // Console.WriteLine($"{context.CurrentMethod->ToString()}: {instruction->Operation}:{context.InstructionIndex}");
+             Console.WriteLine($"{context.CurrentMethod->ToString()}: {instruction->Operation}:{context.InstructionIndex}");
 
             instruction->Executor(instruction, ref context);
         }
@@ -81,7 +81,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Bytecode
         /// <param name="stream">Bytecode stream from which instruction will be read</param>
         /// <returns></returns>
         /// <exception cref="InvalidOperationException"></exception>
-        public static DSharpRuntimeInstruction Create(DSharpRuntimeInformationProvider typesProvider, IDSharpMethodInfo methodInfo, DSharpRuntimeMethodInfo* runtimeMethodInfo, ref MemoryBuilder memoryBuilder, UnmanagedStream* stream)
+        public static DSharpRuntimeInstruction Create(DSharpRuntimeInformationProvider typesProvider, IDSharpMethodInfo methodInfo, IDSharpMethodBytecode bytecode, DSharpRuntimeMethodInfo* runtimeMethodInfo, ref MemoryBuilder memoryBuilder, UnmanagedStream* stream)
         {
             var operation = stream->Read<DSharpBytecodeOperation>();
             int argumentsCount = 0;
@@ -118,7 +118,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Bytecode
             if (argumentsCount != 0 && memoryBuilder.Pointer != 0)
             {
                 instruction.Arguments = memoryBuilder.AllocateArray<nint>(argumentsCount);
-                DSharpInstructionArgumentsParseArgs args = new(stream, instruction.Arguments, runtimeMethodInfo, methodInfo);
+                DSharpInstructionArgumentsParseArgs args = new(stream, instruction.Arguments, runtimeMethodInfo, methodInfo, bytecode);
                 executor.ReadArguments(typesProvider, args);
             }
             else

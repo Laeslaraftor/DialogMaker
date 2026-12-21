@@ -44,24 +44,15 @@ namespace DialogMaker.Core.Scripting.Runtime
         }
 
         /// <summary>
-        /// Write parameter information to stream
-        /// </summary>
-        /// <param name="stream">Stream to writing parameter information</param>
-        /// <param name="parameter">Parameter that will be wrote</param>
-        /// <param name="writeName">Should write parameter name</param>
-        public static void Write(IDSharpAssembly assembly, IDSharpParameterInfo parameter, Stream stream)
-        {
-            DSharpDataFormatter.WriteParameterInfo(assembly, parameter, stream);
-        }
-        /// <summary>
         /// Read parameter information from stream
         /// </summary>
-        /// <param name="stream">Stream for reading</param>
         /// <param name="assembly">Assembly for finding parameter type by metadata token</param>
+        /// <param name="tokensList">Tokens list for parameters that references to types and members by index at tokens list</param>
+        /// <param name="stream">Stream for reading</param>
         /// <returns>Parameter information from stream</returns>
-        public static DSharpParameterInfo Read(IDSharpAssembly assembly, Stream stream)
+        public static DSharpParameterInfo Read(IDSharpAssembly assembly, IReadOnlyList<DSharpMetadataToken>? tokensList, Stream stream)
         {
-            return DSharpDataFormatter.ReadParameterInfo(assembly, stream);
+            return DSharpDataFormatter.ReadParameterInfo(assembly, tokensList, stream);
         }
 
         #endregion

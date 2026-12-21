@@ -2,7 +2,7 @@
 
 namespace DialogMaker.Core.Scripting.Runtime.Generics
 {
-    internal class DSharpGenericImplementedMembersList<T>(IDSharpGenericType genericType, IReadOnlyList<T> originalImplemented) : IReadOnlyList<T>
+    internal class DSharpGenericImplementedMembersList<T>(IDSharpGenericMember genericMember, IReadOnlyList<T> originalImplemented) : IReadOnlyList<T>
         where T : IDSharpMemberInfo
     {
         public T this[int index] => GetImplementedMember(index);
@@ -48,7 +48,21 @@ namespace DialogMaker.Core.Scripting.Runtime.Generics
 
         private T CreateImplementedMember(T original)
         {
-            throw new NotImplementedException();
+            var declaringType = original.DeclaringType;
+
+            if (declaringType == null ||
+                !declaringType.TryMakeGenericRecursive(genericMember, out declaringType))
+            {
+                return original;
+            }
+            if (declaringType is DSharpGenericType declaringGenericType)
+            {
+                return (T)declaringGenericType.GetGenericMember(original);
+            }
+            else
+            {
+                return (T)declaringType[original.MemberType].First(m => Equals(m.GenericTemplate, original));
+            }
         }
 
         #endregion

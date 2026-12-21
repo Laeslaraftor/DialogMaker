@@ -22,6 +22,18 @@ namespace DialogMaker.Core.Scripting.Runtime
                 return _instructionsCount;
             }
         }
+        public IReadOnlyList<DSharpMetadataToken> TypeTokens
+        {
+            get
+            {
+                if (_typeTokens == null)
+                {
+                    Parse();
+                }
+
+                return _typeTokens!;
+            }
+        }
         public IReadOnlyList<IDSharpParameterInfo> Variables
         {
             get
@@ -31,6 +43,7 @@ namespace DialogMaker.Core.Scripting.Runtime
             }
         }
 
+        private IReadOnlyList<DSharpMetadataToken>? _typeTokens;
         private IReadOnlyList<IDSharpParameterInfo>? _variables;
         private int _instructionsStartIndex = -1;
         private int _instructionsCount;
@@ -75,8 +88,17 @@ namespace DialogMaker.Core.Scripting.Runtime
             }
 
             using MemoryStream memory = new(bytecode);
-            var parameters = DSharpDataFormatter.ReadAllParameterInfo(MethodInfo.Assembly, memory);
+            int typesCount = memory.Read<int>();
+            var typeTokens = new DSharpMetadataToken[typesCount];
+
+            for (int i = 0; i < typesCount; i++)
+            {
+                typeTokens[i] = DSharpMetadataToken.Read(memory);
+            }
+
+            var parameters = DSharpDataFormatter.ReadAllParameterInfo(MethodInfo.Assembly, typeTokens, memory);
             var variables = parameters.Length > 0 ? new(parameters) : _emptyParameters;
+            _typeTokens = new ArrayReadOnlyList<DSharpMetadataToken>(typeTokens);
             _variables = variables;
             _instructionsCount = memory.Read<int>();
             _instructionsStartIndex = (int)memory.Position;

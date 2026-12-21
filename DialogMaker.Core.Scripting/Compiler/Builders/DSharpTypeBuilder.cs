@@ -153,11 +153,12 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
                 }
             }
         }
-
         public override bool IsDeclaration => false;
         public DSharpGenericTypeAttributes GenericAttributes { get; set; } = DSharpGenericTypeAttributes.None;
         public DSharpAttributeUsageFlags AttributeUsageFlags { get; set; } = DSharpAttributeUsageFlags.Default;
         internal Action? SetupHandler { get; set; }
+
+        protected override IDSharpMemberInfo? MemberGenericTemplate => GenericTemplate;
 
         IDSharpMethodInfo? IDSharpType.Finalizer => Finalizer;
         IDSharpMethodInfo? IDSharpType.Initializer => Initializer;

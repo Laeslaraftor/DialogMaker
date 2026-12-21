@@ -12,10 +12,10 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
 
             #region Управление
 
-            public override void Write(Stream stream)
+            public override void Write(DSharpBytecodeBuilderWriteContext context)
             {
-                base.Write(stream);
-                Write(stream, this);
+                base.Write(context);
+                Write(context, this);
             }
 
             public override Instruction Copy(DSharpBytecodeBuilder builder)
@@ -70,7 +70,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
 
                 return $"{index}: {reference}";
             }
-            internal static void Write<T>(Stream stream, T referenceInstruction)
+            internal static void Write<T>(DSharpBytecodeBuilderWriteContext context, T referenceInstruction)
                 where T : Instruction, IReferenceInstruction
             {
                 var referencedInstruction = referenceInstruction.ReferencedInstruction;
@@ -87,7 +87,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
                     throw new InvalidOperationException($"Referenced instruction ({referencedInstruction}) not exists in bytecode at \"{referenceInstruction.BytecodeBuilder.Method}\"");
                 }
 
-                stream.Write(index);
+                context.BytecodeStream.Write(index);
             }
 
             #endregion

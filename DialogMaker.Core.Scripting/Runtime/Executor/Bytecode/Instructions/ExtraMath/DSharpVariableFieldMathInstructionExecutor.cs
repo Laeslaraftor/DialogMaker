@@ -10,13 +10,13 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Bytecode.Instructions
         public override int GetArgumentsCount(DSharpRuntimeInformationProvider typesProvider, UnmanagedStream* stream)
         {
             base.GetArgumentsCount(typesProvider, stream);
-            stream->Read<DSharpMetadataToken>();
+            stream->ReadMetadataTokenIndex();
             return 2;
         }
         public override void ReadArguments(DSharpRuntimeInformationProvider typesProvider, in DSharpInstructionArgumentsParseArgs args)
         {
             base.ReadArguments(typesProvider, args);
-            args.Arguments[1] = (nint)typesProvider.GetField(args.Assembly, args.Stream->Read<DSharpMetadataToken>());
+            args.Arguments[1] = (nint)typesProvider.GetField(args.Assembly, args.ReadMetadataToken());
         }
     }
 }

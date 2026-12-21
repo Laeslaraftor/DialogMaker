@@ -58,6 +58,8 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
             }
         }
 
+        protected override IDSharpMemberInfo? MemberGenericTemplate => OriginalEvent;
+
         IDSharpType IDSharpEventInfo.EventType
         {
             get

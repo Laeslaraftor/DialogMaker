@@ -19,15 +19,15 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
             /// </summary>
             public virtual int SizeInBytes => sizeof(DSharpBytecodeOperation);
 
-            #region Управление
+            #region Controls
 
             /// <summary>
             /// Write instruction to stream
             /// </summary>
             /// <param name="stream">Stream for writing instruction</param>
-            public virtual void Write(Stream stream)
+            public virtual void Write(DSharpBytecodeBuilderWriteContext context)
             {
-                stream.WriteByte((byte)Operation);
+                context.BytecodeStream.WriteByte((byte)Operation);
             }
             /// <summary>
             /// Create copy of current instruction for other bytecode builder
@@ -46,11 +46,15 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
             {
                 return [];
             }
-
             /// <summary>
-            /// <inheritdoc/>
+            /// Get enumeration of members on which current instruction referenes
             /// </summary>
-            /// <returns><inheritdoc/></returns>
+            /// <returns>Enumerable of referenced members</returns>
+            public virtual IEnumerable<IDSharpMemberInfo> GetReferencedMembers()
+            {
+                yield break;
+            }
+
             public override string ToString()
             {
                 return Operation.ToString();

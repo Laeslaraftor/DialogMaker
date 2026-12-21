@@ -16,6 +16,11 @@ namespace DialogMaker.Core.Scripting.Runtime
         /// </summary>
         public int InstructionsCount { get; }
         /// <summary>
+        /// List of type tokens which references by some instructions and variables. 
+        /// Every metadata token is unique
+        /// </summary>
+        public IReadOnlyList<DSharpMetadataToken> TypeTokens { get; }
+        /// <summary>
         /// List of all local variables that used in current bytecode
         /// </summary>
         public IReadOnlyList<IDSharpParameterInfo> Variables { get; }

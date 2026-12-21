@@ -10,6 +10,10 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Bytecode
     public unsafe struct DSharpRuntimeBytecode
     {
         /// <summary>
+        /// Metadata tokens of referenced members in current bytecode
+        /// </summary>
+        public UnmanagedArray<DSharpMetadataToken> MemberTokens;
+        /// <summary>
         /// Bytecode variables
         /// </summary>
         public UnmanagedArray<DSharpRuntimeParameterInfo> Variables;
@@ -58,6 +62,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Bytecode
             int parametersCount = 0;
             int variablesNameLength = 0;
             var variables = bytecode.Variables;
+            var typeTokens = bytecode.TypeTokens;
 
             for (int i = 0; i < variablesCount; i++)
             {
@@ -65,6 +70,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Bytecode
             }
 
             int instructionsCount = bytecode.InstructionsCount;
+            int typesCount = typeTokens.Count;
 
             try
             {
@@ -78,7 +84,8 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Bytecode
                 throw new DSharpException($"Unable to read instruction parameters in method bytecode: \"{methodInfo}\"", error);
             }
 
-            int runtimeBytecodeSize = variablesCount * sizeof(DSharpRuntimeParameterInfo) +
+            int runtimeBytecodeSize = typesCount * sizeof(DSharpMetadataToken) +
+                                      variablesCount * sizeof(DSharpRuntimeParameterInfo) +
                                       parametersCount * sizeof(nint) +
                                       variablesNameLength * sizeof(char) +
                                       instructionsCount * sizeof(DSharpRuntimeInstruction);
@@ -87,12 +94,17 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Bytecode
             MemoryBuilder builder = new((nint)runtimeBytecode, runtimeBytecodeSize);
             builder.Allocate(sizeof(DSharpRuntimeBytecode));
 
+            runtimeBytecode->MemberTokens = builder.AllocateArray<DSharpMetadataToken>(typesCount);
             runtimeBytecode->Variables = builder.AllocateArray<DSharpRuntimeParameterInfo>(variablesCount);
             runtimeBytecode->Instructions = builder.AllocateArray<DSharpRuntimeInstruction>(instructionsCount);
             runtimeBytecode->CatchBlocksCount = 0;
             runtimeBytecode->FinallyBlocksCount = 0;
             runtimeBytecode->ScopesCount = 0;
 
+            for (int i = 0; i < typesCount; i++)
+            {
+                runtimeBytecode->MemberTokens[i] = typeTokens[i];
+            }
             for (int i = 0; i < variablesCount; i++)
             {
                 runtimeBytecode->Variables[i] = DSharpRuntimeParameterInfo.Create(typesProvider, variables[i], ref builder);
@@ -102,7 +114,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Bytecode
 
             for (int i = 0; i < instructionsCount; i++)
             {
-                var instruction = DSharpRuntimeInstruction.Create(typesProvider, methodInfo, runtimeMethodInfo, ref builder, streamPointer);
+                var instruction = DSharpRuntimeInstruction.Create(typesProvider, methodInfo, bytecode, runtimeMethodInfo, ref builder, streamPointer);
                 runtimeBytecode->Instructions[i] = instruction;
 
                 if (instruction.Operation == DSharpBytecodeOperation.RegisterFinally)

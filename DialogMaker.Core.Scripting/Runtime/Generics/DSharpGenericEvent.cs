@@ -4,9 +4,16 @@
         : DSharpGenericMember<IDSharpEventInfo>(assembly, genericTemplate, newDeclaringType), IDSharpEventInfo
     {
         public IDSharpType EventType => this.GetReplacedOrOriginal(GenericTemplate.EventType);
-        public IDSharpMethodInfo AddMethod => throw new NotImplementedException();
-        public IDSharpMethodInfo RemoveMethod => throw new NotImplementedException();
-        public IDSharpFieldInfo? HandlersField => throw new NotImplementedException();
-        public IReadOnlyList<IDSharpEventInfo> ImplementedEvents => throw new NotImplementedException();
+        public IDSharpMethodInfo AddMethod => GetGenericMember(GenericTemplate.AddMethod);
+        public IDSharpMethodInfo RemoveMethod => GetGenericMember(GenericTemplate.RemoveMethod);
+        public IDSharpFieldInfo? HandlersField => GetGenericMemberOrDefault(GenericTemplate.HandlersField);
+        public IReadOnlyList<IDSharpEventInfo> ImplementedEvents
+        {
+            get
+            {
+                field ??= new DSharpGenericImplementedMembersList<IDSharpEventInfo>(this, GenericTemplate.ImplementedEvents);
+                return field;
+            }
+        }
     }
 }

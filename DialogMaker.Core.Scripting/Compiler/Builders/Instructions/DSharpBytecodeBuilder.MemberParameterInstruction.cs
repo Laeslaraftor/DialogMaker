@@ -12,9 +12,9 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
 
             #region Controls
 
-            public override void Write(Stream stream)
+            public override void Write(DSharpBytecodeBuilderWriteContext context)
             {
-                base.Write(stream);
+                base.Write(context);
 
                 int index = BytecodeBuilder.GetVariableIndex(Parameter);
 
@@ -23,7 +23,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
                     throw new InvalidOperationException($"Unable to write local variable that not exists in current method \"{BytecodeBuilder.Method}\". Instruction index: {BytecodeBuilder.Instructions.IndexOf(this)}");
                 }
 
-                stream.Write((uint)index);
+                context.BytecodeStream.Write((uint)index);
             }
 
             public override Instruction Copy(DSharpBytecodeBuilder builder)

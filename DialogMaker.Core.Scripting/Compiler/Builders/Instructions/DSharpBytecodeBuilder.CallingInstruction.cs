@@ -46,9 +46,9 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
 
             #region Управление
 
-            public override void Write(Stream stream)
+            public override void Write(DSharpBytecodeBuilderWriteContext context)
             {
-                base.Write(stream);
+                base.Write(context);
 
                 var callingMethod = AccessedMember;
                 var callingInfo = CallingInfo;
@@ -59,20 +59,20 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
                     throw new InvalidOperationException($"Direct calling is unavailable for \"{callingInfo}\"");
                 }
 
-                callingMethod.MetadataToken.Write(stream);
-                stream.Write(callingType);
-                stream.Write(callingInfo != null);
+                context.AddMemberReferenceAndWrite(callingMethod);
+                context.BytecodeStream.Write(callingType);
+                context.BytecodeStream.Write(callingInfo != null);
 
                 if (callingInfo != null)
                 {
                     var replacedTypes = callingInfo.Callable.GetReplacedTypesByGenericParameters(BytecodeBuilder.Method.Assembly, [.. callingInfo.GenericParameters.Values]);
 
-                    stream.Write(replacedTypes.Count);
+                    context.BytecodeStream.Write(replacedTypes.Count);
 
                     foreach (var info in replacedTypes)
                     {
-                        info.Key.MetadataToken.Write(stream);
-                        info.Value.MetadataToken.Write(stream);
+                        context.AddMemberReferenceAndWrite(info.Key);
+                        context.AddMemberReferenceAndWrite(info.Value);
                     }
                 }
             }
@@ -106,6 +106,23 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
                 }
 
                 return arguments;
+            }
+            public override IEnumerable<IDSharpMemberInfo> GetReferencedMembers()
+            {
+                yield return AccessedMember;
+
+                var callingInfo = CallingInfo;
+
+                if (callingInfo != null)
+                {
+                    var replacedTypes = callingInfo.Callable.GetReplacedTypesByGenericParameters(BytecodeBuilder.Method.Assembly, [.. callingInfo.GenericParameters.Values]);
+
+                    foreach (var info in replacedTypes)
+                    {
+                        yield return info.Key;
+                        yield return info.Value;
+                    }
+                }
             }
 
             public override string ToString()

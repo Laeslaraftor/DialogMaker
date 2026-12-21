@@ -27,12 +27,12 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Bytecode.Instructions
 
         public override int GetArgumentsCount(DSharpRuntimeInformationProvider typesProvider, UnmanagedStream* stream)
         {
-            stream->Read<DSharpMetadataToken>();
+            stream->ReadMetadataTokenIndex();
             return 1;
         }
         public override void ReadArguments(DSharpRuntimeInformationProvider typesProvider, in DSharpInstructionArgumentsParseArgs args)
         {
-            var metadataToken = args.Stream->Read<DSharpMetadataToken>();
+            var metadataToken = args.ReadMetadataToken();
             args.Arguments[0] = (nint)GetRuntimeInformation(typesProvider, args, metadataToken);
         }
 

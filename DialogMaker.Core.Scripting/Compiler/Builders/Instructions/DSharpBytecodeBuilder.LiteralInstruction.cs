@@ -25,10 +25,10 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
 
             #region Управление
 
-            public override void Write(Stream stream)
+            public override void Write(DSharpBytecodeBuilderWriteContext context)
             {
-                base.Write(stream);
-                Value.Write(stream);
+                base.Write(context);
+                Value.Write(context.BytecodeStream);
             }
 
             public override Instruction Copy(DSharpBytecodeBuilder builder)

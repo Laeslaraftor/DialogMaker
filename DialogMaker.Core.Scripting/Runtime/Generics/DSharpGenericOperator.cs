@@ -6,7 +6,7 @@
         public DSharpOperatorType Type => GenericTemplate.Type;
         public DSharpBinaryOperator? BinaryOperator => GenericTemplate.BinaryOperator;
         public DSharpUnaryOperator? UnaryOperator => GenericTemplate.UnaryOperator;
-        public IDSharpMethodInfo Method => throw new NotImplementedException();
+        public IDSharpMethodInfo Method => GetGenericMember(GenericTemplate.Method);
         public new IDSharpType ReturnType => base.ReturnType
             ?? throw new InvalidOperationException($"Operator \"{this}\" does not have return type, so it invalid");
     }

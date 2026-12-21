@@ -21,7 +21,10 @@
 
         public IEnumerable<IDSharpMethodInfo> GetMethods()
         {
-            throw new NotImplementedException();
+            foreach (var method in GenericTemplate.GetMethods())
+            {
+                yield return GetGenericMember(method);
+            }
         }
 
         #endregion

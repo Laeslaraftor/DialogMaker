@@ -10,7 +10,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
 
             #region Управление
 
-            public override void Write(Stream stream)
+            public override void Write(DSharpBytecodeBuilderWriteContext context)
             {
             }
             public override Instruction Copy(DSharpBytecodeBuilder builder)

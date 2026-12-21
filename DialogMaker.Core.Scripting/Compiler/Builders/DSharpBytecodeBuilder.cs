@@ -62,6 +62,14 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
         /// Flag for disabling member access checking/
         /// </summary>
         public bool DisableAccessCheck { get; set; }
+        public IReadOnlyList<DSharpMetadataToken> TypeTokens
+        {
+            get
+            {
+                field ??= new DSharpBytecodeBuilderMetadataTokensList(this);
+                return field;
+            }
+        }
         int IDSharpMethodBytecode.InstructionsCount => Instructions.Count;
 
         IReadOnlyList<IDSharpParameterInfo> IDSharpMethodBytecode.Variables
@@ -72,6 +80,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
                 return field;
             }
         }
+
 
         private readonly DSharpCompilerContext _context = new()
         {
@@ -133,18 +142,39 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
         {
             lock (_lock)
             {
+                using MemoryStream bytecodeStream = new();
+                DSharpBytecodeBuilderWriteContext context = new(this, bytecodeStream, []);
+
+                foreach (var parameterType in Method.Parameters.Cast<IDSharpParameterInfo>()
+                                                               .Select(static p => p.Type)
+                                                               .Union(LocalVariables.Cast<IDSharpParameterInfo>()
+                                                                                    .Select(static p => p.Type))
+                                                               .Distinct())
+                {
+                    context.AddMemberReference(parameterType);
+                }
+
+                WriteOnlyInstructions(bytecodeStream);
+
+                stream.Write(context.MemberTokens.Count);
+
+                foreach (var referenceToken in context.MemberTokens)
+                {
+                    referenceToken.Value.Write(stream);
+                }
+
                 stream.Write(Method.Parameters.Count + LocalVariables.Count);
 
                 foreach (var parameter in Method.Parameters)
                 {
-                    parameter.Write(Method.Assembly, stream);
+                    parameter.Write(Method.Assembly, context, stream);
                 }
                 foreach (var variable in LocalVariables)
                 {
-                    variable.Write(Method.Assembly, stream);
+                    variable.Write(Method.Assembly, context, stream);
                 }
 
-                WriteOnlyInstructions(stream);
+                bytecodeStream.CopyTo(stream);
             }
         }
 
@@ -320,16 +350,30 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
         ReadOnlySpan<byte> IDSharpMethodBytecode.GetBytes()
         {
             using MemoryStream memory = new();
+            DSharpBytecodeBuilderWriteContext context = new(this, memory, []);
+
+            foreach (var parameterType in Method.Parameters.Cast<IDSharpParameterInfo>()
+                                                           .Select(static p => p.Type)
+                                                           .Union(LocalVariables.Cast<IDSharpParameterInfo>()
+                                                                                .Select(static p => p.Type))
+                                                           .Distinct())
+            {
+                context.AddMemberReference(parameterType);
+            }
 
             lock (_lock)
             {
-                WriteOnlyInstructions(memory, writeInstructionsCount: false);
+                WriteOnlyInstructions(context, writeInstructionsCount: false);
             }
 
             return memory.ToArray();
         }
 
         private void WriteOnlyInstructions(Stream stream, bool writeInstructionsCount = true)
+        {
+            WriteOnlyInstructions(new DSharpBytecodeBuilderWriteContext(this, stream, []), writeInstructionsCount);
+        }
+        private void WriteOnlyInstructions(DSharpBytecodeBuilderWriteContext context, bool writeInstructionsCount = true)
         {
             var overrideMethod = Method.OverrideMethod;
             List<Instruction>? extraInstructions = null;
@@ -349,21 +393,21 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
             if (writeInstructionsCount)
             {
                 int instructionsCount = Instructions.Count(i => i is not CommentInstruction) + (extraInstructions?.Count ?? 0);
-                stream.Write(instructionsCount);
+                context.BytecodeStream.Write(instructionsCount);
             }
 
             if (extraInstructions != null)
             {
                 foreach (var extraInstruction in extraInstructions)
                 {
-                    extraInstruction.Write(stream);
+                    extraInstruction.Write(context);
                 }
             }
             foreach (var instruction in Instructions)
             {
                 if (instruction is not CommentInstruction)
                 {
-                    instruction.Write(stream);
+                    instruction.Write(context);
                 }
             }
         }

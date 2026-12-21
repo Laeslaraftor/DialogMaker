@@ -1,4 +1,6 @@
-﻿namespace DialogMaker.Core.Scripting.Runtime.Executor
+﻿using System.Runtime.CompilerServices;
+
+namespace DialogMaker.Core.Scripting.Runtime.Executor
 {
     /// <summary>
     /// Stream of unmanaged memory
@@ -21,6 +23,13 @@
         public int Position { get; set; }
 
         #region Controls
+
+        /// <summary>
+        /// Read metadata token index
+        /// </summary>
+        /// <returns>Metadata token index</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public int ReadMetadataTokenIndex() => Read<int>();
 
         /// <summary>
         /// Read current value and increase position by type size

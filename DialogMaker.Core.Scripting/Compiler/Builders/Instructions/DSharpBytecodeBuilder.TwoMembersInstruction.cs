@@ -19,11 +19,11 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
 
             #region Controls
 
-            public override void Write(Stream stream)
+            public override void Write(DSharpBytecodeBuilderWriteContext context)
             {
-                base.Write(stream);
-                ((DSharpMetadataToken)BytecodeBuilder.Method.Assembly.GetTypeToken(FirstMember)).Write(stream);
-                ((DSharpMetadataToken)BytecodeBuilder.Method.Assembly.GetTypeToken(SecondMember)).Write(stream);
+                base.Write(context);
+                context.AddMemberReferenceAndWrite(FirstMember);
+                context.AddMemberReferenceAndWrite(SecondMember);
             }
 
             public override Instruction Copy(DSharpBytecodeBuilder builder)
@@ -33,6 +33,11 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
             public override object[] GetArguments()
             {
                 return [FirstMember, SecondMember];
+            }
+            public override IEnumerable<IDSharpMemberInfo> GetReferencedMembers()
+            {
+                yield return FirstMember;
+                yield return SecondMember;
             }
 
             public override string ToString()

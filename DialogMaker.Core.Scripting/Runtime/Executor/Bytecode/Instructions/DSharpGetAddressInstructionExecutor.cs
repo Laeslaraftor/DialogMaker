@@ -29,7 +29,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Bytecode.Instructions
             }
             else if (member == DSharpGetAddressMember.Field)
             {
-                stream->Read<DSharpMetadataToken>();
+                stream->ReadMetadataTokenIndex();
             }
 
             return 2;
@@ -45,7 +45,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Bytecode.Instructions
             }
             else if (member == DSharpGetAddressMember.Field)
             {
-                var fieldToken = args.Stream->Read<DSharpMetadataToken>();
+                var fieldToken = args.ReadMetadataToken();
                 args.Arguments[1] = (nint)typesProvider.GetField(args.Assembly, fieldToken);
             }
         }

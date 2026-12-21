@@ -163,39 +163,9 @@ namespace DialogMaker.Core.Scripting.Runtime.Generics
 
         private static IDSharpType CreateGenericTypeIfNeed(IDSharpGenericType genericType, IDSharpType type)
         {
-            if (type.GenericTemplate == null)
+            if (type.TryMakeGeneric(genericType, out var result))
             {
-                return type;
-            }
-
-            IDSharpType[]? newTypes = null;
-            var genericParameters = type.GenericParameters;
-            var settedIndex = -1;
-
-            for (int i = 0; i < genericParameters.Count; i++)
-            {
-                if (genericType.TryGetReplacedType(genericParameters[i], out var newType))
-                {
-                    settedIndex = i;
-                    newTypes = new IDSharpType[genericParameters.Count];
-                    newTypes[i] = newType;
-                    break;
-                }
-            }
-
-            if (newTypes != null)
-            {
-                for (int i = 0; i < genericParameters.Count; i++)
-                {
-                    if (settedIndex == i)
-                    {
-                        continue;
-                    }
-
-                    newTypes[i] = genericType.GetReplacedOrOriginal(genericParameters[i]);
-                }
-
-                return genericType.Assembly.MakeGenericType(type.GenericTemplate, new ArrayReadOnlyList<IDSharpType>(newTypes));
+                return result;
             }
 
             return type;

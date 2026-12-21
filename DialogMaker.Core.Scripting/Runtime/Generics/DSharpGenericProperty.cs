@@ -13,7 +13,14 @@
         public bool IsVirtual => GenericTemplate.IsVirtual;
         public bool IsAbstract => GenericTemplate.IsAbstract;
         public bool IsSealed => GenericTemplate.IsSealed;
-        public IReadOnlyList<IDSharpPropertyInfo> ImplementedProperties => throw new NotImplementedException();
+        public IReadOnlyList<IDSharpPropertyInfo> ImplementedProperties
+        {
+            get
+            {
+                field ??= new DSharpGenericImplementedMembersList<IDSharpPropertyInfo>(this, GenericTemplate.ImplementedProperties);
+                return field;
+            }
+        }
         public IDSharpPropertyInfo? OverrideProperty => GenericTemplate.OverrideProperty;
         public IDSharpOverridableMember? OverridenMember => GenericTemplate.OverridenMember;
     }

@@ -5,6 +5,7 @@ using DialogMaker.Core.Scripting.Runtime.Executor;
 using System.Collections.ObjectModel;
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
+using System.Transactions;
 
 namespace DialogMaker.Core.Scripting.Runtime
 {
@@ -93,6 +94,27 @@ namespace DialogMaker.Core.Scripting.Runtime
 
                     return result;
                 }
+            }
+
+            /// <summary>
+            /// Get typem members enumeration by it's token type
+            /// </summary>
+            /// <param name="tokenType">Token type with which need to get members enumeration</param>
+            /// <returns>Enumeration of members with specified token type</returns>
+            /// <exception cref="ArgumentException">Invalid token type</exception>
+            public IEnumerable<IDSharpMemberInfo> this[DSharpMetadataTokenType tokenType]
+            {
+                get => tokenType switch
+                {
+                    DSharpMetadataTokenType.TypeDefinition => type.ChildrenTypes,
+                    DSharpMetadataTokenType.Field => type.Fields,
+                    DSharpMetadataTokenType.Method => type.Methods.Union(type.Constructors),
+                    DSharpMetadataTokenType.Property => type.Properties,
+                    DSharpMetadataTokenType.Indexer => type.Indexers,
+                    DSharpMetadataTokenType.Operator => type.Operators.Union(type.CastOperators),
+                    DSharpMetadataTokenType.Event => type.Events,
+                    _ => throw new ArgumentException($"Invalid token type \"{tokenType}\"", nameof(tokenType))
+                };
             }
 
             /// <summary>
@@ -1401,6 +1423,16 @@ namespace DialogMaker.Core.Scripting.Runtime
                     }
                 }
             }
+            /// <summary>
+            /// <inheritdoc cref="IDSharpAssembly.MakeGenericType(IDSharpType, IReadOnlyList{IDSharpType})"/>
+            /// </summary>
+            /// <param name="genericType"><inheritdoc cref="IDSharpAssembly.MakeGenericType(IDSharpType, IReadOnlyList{IDSharpType})"/></param>
+            /// <param name="parameters"><inheritdoc cref="IDSharpAssembly.MakeGenericType(IDSharpType, IReadOnlyList{IDSharpType})"/></param>
+            /// <returns><inheritdoc cref="IDSharpAssembly.MakeGenericType(IDSharpType, IReadOnlyList{IDSharpType})"/></returns>
+            public IDSharpType MakeGenericType(IDSharpType genericType, params IDSharpType[] parameters)
+            {
+                return assembly.MakeGenericType(genericType, new ArrayReadOnlyList<IDSharpType>(parameters));
+            }
 
             /// <summary>
             /// Save D# assembly to stream
@@ -1619,9 +1651,9 @@ namespace DialogMaker.Core.Scripting.Runtime
             /// </summary>
             /// <param name="assembly">Assembly for creating references to types</param>
             /// <param name="stream">Stream for writing parameter to it</param>
-            public void Write(IDSharpAssembly assembly, Stream stream)
+            public void Write(IDSharpAssembly assembly, DSharpBytecodeBuilderWriteContext? bytecodeWriteContext, Stream stream)
             {
-                DSharpDataFormatter.WriteParameterInfo(assembly, parameter, stream);
+                DSharpDataFormatter.WriteParameterInfo(assembly, parameter, bytecodeWriteContext, stream);
             }
         }
         extension(IDSharpAttributeData attributeData)

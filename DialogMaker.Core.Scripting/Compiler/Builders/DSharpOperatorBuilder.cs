@@ -73,6 +73,8 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
         internal IDSharpOperatorInfo? OriginalOperator { get; set; }
         internal Func<DSharpTypeToken>? ReturnTypeResolver { get; set; }
 
+        protected override IDSharpMemberInfo? MemberGenericTemplate => OriginalOperator;
+
         IDSharpMethodInfo IDSharpOperatorInfo.Method => Method;
         IDSharpType IDSharpOperatorInfo.ReturnType
         {

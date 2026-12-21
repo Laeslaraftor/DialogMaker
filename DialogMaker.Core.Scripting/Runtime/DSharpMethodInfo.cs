@@ -3,6 +3,9 @@ using DialogMaker.Core.Scripting.Compiler.Formatter;
 
 namespace DialogMaker.Core.Scripting.Runtime
 {
+    /// <summary>
+    /// D# method information
+    /// </summary>
     public abstract class DSharpMethodInfo(IDSharpAssembly assembly, DSharpCallableMemberFormattedInfo callableInfo)
         : DSharpCallableMember(assembly, callableInfo), IDSharpMethodInfo
     {
@@ -25,8 +28,6 @@ namespace DialogMaker.Core.Scripting.Runtime
         }
 
         public abstract Dictionary<IDSharpMemberInfo, IDSharpMemberInfo> GetReplacedTypesByGenericParameters(DSharpAssemblyBuilder assemblyBuilder, IDSharpType[] genericParameters);
-
-        IDSharpMethodInfo[] IDSharpMethodInfo.GetImplementedMethods() => [.. ImplementedMethods];
 
         #endregion
     }

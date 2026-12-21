@@ -11,7 +11,14 @@ namespace DialogMaker.Core.Scripting.Runtime.Generics
         public bool IsSealed => GenericTemplate.IsSealed;
         public bool IsExtern => GenericTemplate.IsExtern;
         public IDSharpMethodBytecode? Bytecode => throw new NotImplementedException();
-        public IReadOnlyList<IDSharpMethodInfo> ImplementedMethods => throw new NotImplementedException();
+        public IReadOnlyList<IDSharpMethodInfo> ImplementedMethods
+        {
+            get
+            {
+                field ??= new DSharpGenericImplementedMembersList<IDSharpMethodInfo>(this, GenericTemplate.ImplementedMethods);
+                return field;
+            }
+        }
         public IDSharpMethodInfo? OverrideMethod => GenericTemplate.OverrideMethod;
         public IDSharpOverridableMember? OverridenMember => GenericTemplate.OverridenMember;
 

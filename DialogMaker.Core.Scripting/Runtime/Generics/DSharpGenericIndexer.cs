@@ -4,8 +4,8 @@
         : DSharpGenericCallableMember<IDSharpIndexerInfo>(assembly, genericTemplate, newDeclaringType), IDSharpIndexerInfo
     {
         public IDSharpType PropertyType => this.GetReplacedOrOriginal(GenericTemplate.PropertyType);
-        public IDSharpMethodInfo? Getter => throw new NotImplementedException();
-        public IDSharpMethodInfo? Setter => throw new NotImplementedException();
+        public IDSharpMethodInfo? Getter => GetGenericMemberOrDefault(GenericTemplate.Getter);
+        public IDSharpMethodInfo? Setter => GetGenericMemberOrDefault(GenericTemplate.Setter);
         public DSharpAccessModifier? GetterAccess => GenericTemplate.GetterAccess;
         public DSharpAccessModifier? SetterAccess => GenericTemplate.SetterAccess;
         public bool CanRead => GenericTemplate.CanRead;
@@ -13,7 +13,14 @@
         public bool IsVirtual => GenericTemplate.IsVirtual;
         public bool IsAbstract => GenericTemplate.IsAbstract;
         public bool IsSealed => GenericTemplate.IsSealed;
-        public IReadOnlyList<IDSharpPropertyInfo> ImplementedProperties => throw new NotImplementedException();
+        public IReadOnlyList<IDSharpPropertyInfo> ImplementedProperties
+        {
+            get
+            {
+                field ??= new DSharpGenericImplementedMembersList<IDSharpPropertyInfo>(this, GenericTemplate.ImplementedProperties);
+                return field;
+            }
+        }
         public IDSharpPropertyInfo? OverrideProperty => GenericTemplate.OverrideProperty;
         public IDSharpOverridableMember? OverridenMember => GenericTemplate.OverridenMember;
     }

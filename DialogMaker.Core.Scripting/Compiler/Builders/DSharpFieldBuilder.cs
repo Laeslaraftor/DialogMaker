@@ -55,6 +55,8 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
         internal IDSharpFieldInfo? OriginalField { get; set; }
         internal Func<DSharpTypeToken>? FieldTypeResolver { get; set; }
 
+        protected override IDSharpMemberInfo? MemberGenericTemplate => OriginalField;
+
         IDSharpType IDSharpFieldInfo.FieldType
         {
             get

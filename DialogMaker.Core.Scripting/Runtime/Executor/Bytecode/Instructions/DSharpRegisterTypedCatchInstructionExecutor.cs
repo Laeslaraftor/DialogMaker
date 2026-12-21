@@ -22,13 +22,13 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Bytecode.Instructions
         public override int GetArgumentsCount(DSharpRuntimeInformationProvider typesProvider, UnmanagedStream* stream)
         {
             stream->Read<int>();
-            stream->Read<DSharpMetadataToken>();
+            stream->ReadMetadataTokenIndex();
             return 2;
         }
         public override void ReadArguments(DSharpRuntimeInformationProvider typesProvider, in DSharpInstructionArgumentsParseArgs args)
         {
             args.Arguments[0] = args.Stream->Read<int>();
-            var typeToken = args.Stream->Read<DSharpMetadataToken>();
+            var typeToken = args.ReadMetadataToken();
 
             args.Arguments[1] = (nint)typesProvider.GetRuntimeInfo(args.Assembly, typeToken);
         }

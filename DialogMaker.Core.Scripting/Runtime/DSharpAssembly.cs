@@ -105,6 +105,11 @@ namespace DialogMaker.Core.Scripting.Runtime
             throw new NotImplementedException();
         }
 
+        public IDSharpType MakeGenericType(IDSharpType genericType, params IReadOnlyList<IDSharpType> parameters)
+        {
+            throw new NotImplementedException();
+        }
+
         #endregion
     }
 }

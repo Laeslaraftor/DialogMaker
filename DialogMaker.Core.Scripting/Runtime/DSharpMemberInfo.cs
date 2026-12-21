@@ -30,6 +30,7 @@ namespace DialogMaker.Core.Scripting.Runtime
                 return field;
             }
         }
+        public IDSharpMemberInfo? GenericTemplate => null;
 
         private DSharpMetadataToken? _metadataToken;
 

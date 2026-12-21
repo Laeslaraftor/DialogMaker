@@ -58,7 +58,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Bytecode.Instructions
 
         public override int GetArgumentsCount(DSharpRuntimeInformationProvider typesProvider, UnmanagedStream* stream)
         {
-            stream->Read<DSharpMetadataToken>();
+            stream->ReadMetadataTokenIndex();
             stream->Read<DSharpMethodCallingType>();
             bool hasGenerics = stream->Read<bool>();
             int replacesCount = 0;
@@ -69,7 +69,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Bytecode.Instructions
 
                 for (int i = 0; i < replacesCount; i++)
                 {
-                    stream->Read<DSharpMetadataToken>();
+                    stream->ReadMetadataTokenIndex();
                 }
             }
 
@@ -77,7 +77,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Bytecode.Instructions
         }
         public override void ReadArguments(DSharpRuntimeInformationProvider typesProvider, in DSharpInstructionArgumentsParseArgs args)
         {
-            var methodToken = args.Stream->Read<DSharpMetadataToken>();
+            var methodToken = args.ReadMetadataToken();
             var callingType = args.Stream->Read<DSharpMethodCallingType>();
             bool hasGenerics = args.Stream->Read<bool>();
 
@@ -90,7 +90,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Bytecode.Instructions
 
                 for (int i = 2; i < replacesCount + 2; i++)
                 {
-                    var typeToken = args.Stream->Read<DSharpMetadataToken>();
+                    var typeToken = args.ReadMetadataToken();
                     args.Arguments[i] = (nint)typesProvider.GetMember(args.Assembly, typeToken);
                 }
             }

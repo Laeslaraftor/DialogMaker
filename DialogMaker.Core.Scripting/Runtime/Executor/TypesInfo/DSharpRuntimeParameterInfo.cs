@@ -35,7 +35,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.TypesInfo
         {
             var nameLength = args.Stream->Read<int>();
             var name = args.Stream->ReadArray<char>(nameLength);
-            var typeToken = args.Stream->Read<DSharpMetadataToken>();
+            var typeToken = args.ReadMetadataToken();
             var mode = args.Stream->Read<DSharpMethodParameterMode>();
 
             return new()

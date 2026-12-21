@@ -165,6 +165,8 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
         internal IDSharpPropertyInfo? OriginalProperty { get; set; }
         internal Func<DSharpTypeToken>? PropertyTypeResolver { get; set; }
 
+        protected override IDSharpMemberInfo? MemberGenericTemplate => OriginalProperty;
+
         IDSharpType IDSharpPropertyInfo.PropertyType
         {
             get
