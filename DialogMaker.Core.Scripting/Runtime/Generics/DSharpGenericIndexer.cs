@@ -1,6 +1,6 @@
 ﻿namespace DialogMaker.Core.Scripting.Runtime.Generics
 {
-    internal sealed class DSharpGenericIndexer(IDSharpAssembly assembly, IDSharpIndexerInfo genericTemplate, IDSharpType? newDeclaringType)
+    internal sealed class DSharpGenericIndexer(IDSharpAssembly assembly, IDSharpIndexerInfo genericTemplate, IDSharpGenericType newDeclaringType)
         : DSharpGenericCallableMember<IDSharpIndexerInfo>(assembly, genericTemplate, newDeclaringType), IDSharpIndexerInfo
     {
         public IDSharpType PropertyType => this.GetReplacedOrOriginal(GenericTemplate.PropertyType);

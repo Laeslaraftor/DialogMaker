@@ -1,6 +1,6 @@
 ﻿namespace DialogMaker.Core.Scripting.Runtime.Generics
 {
-    internal sealed class DSharpGenericOperator(IDSharpAssembly assembly, IDSharpOperatorInfo genericTemplate, IDSharpType? newDeclaringType)
+    internal sealed class DSharpGenericOperator(IDSharpAssembly assembly, IDSharpOperatorInfo genericTemplate, IDSharpGenericType newDeclaringType)
         : DSharpGenericCallableMember<IDSharpOperatorInfo>(assembly, genericTemplate, newDeclaringType), IDSharpOperatorInfo
     {
         public DSharpOperatorType Type => GenericTemplate.Type;

@@ -1,11 +1,11 @@
 ﻿namespace DialogMaker.Core.Scripting.Runtime.Generics
 {
-    internal class DSharpGenericProperty(IDSharpAssembly assembly, IDSharpPropertyInfo genericTemplate, IDSharpType? newDeclaringType)
+    internal class DSharpGenericProperty(IDSharpAssembly assembly, IDSharpPropertyInfo genericTemplate, IDSharpGenericType newDeclaringType)
         : DSharpGenericMember<IDSharpPropertyInfo>(assembly, genericTemplate, newDeclaringType), IDSharpPropertyInfo
     {
         public IDSharpType PropertyType => this.GetReplacedOrOriginal(GenericTemplate.PropertyType);
-        public IDSharpMethodInfo? Getter => throw new NotImplementedException();
-        public IDSharpMethodInfo? Setter => throw new NotImplementedException();
+        public IDSharpMethodInfo? Getter => GetGenericMemberOrDefault(GenericTemplate.Getter);
+        public IDSharpMethodInfo? Setter => GetGenericMemberOrDefault(GenericTemplate.Setter);
         public DSharpAccessModifier? GetterAccess => GenericTemplate.GetterAccess;
         public DSharpAccessModifier? SetterAccess => GenericTemplate.SetterAccess;
         public bool CanRead => GenericTemplate.CanRead;

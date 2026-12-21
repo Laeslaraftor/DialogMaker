@@ -45,5 +45,9 @@
         /// List of attributes that attached to current member
         /// </summary>
         public IReadOnlyList<IDSharpAttributeData> Attributes { get; }
+        /// <summary>
+        /// Generic member that replaced by current
+        /// </summary>
+        public IDSharpMemberInfo? GenericTemplate { get; }
     }
 }

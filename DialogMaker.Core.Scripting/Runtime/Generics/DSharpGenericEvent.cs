@@ -1,6 +1,6 @@
 ﻿namespace DialogMaker.Core.Scripting.Runtime.Generics
 {
-    internal sealed class DSharpGenericEvent(IDSharpAssembly assembly, IDSharpEventInfo genericTemplate, IDSharpType? newDeclaringType)
+    internal sealed class DSharpGenericEvent(IDSharpAssembly assembly, IDSharpEventInfo genericTemplate, IDSharpGenericType newDeclaringType)
         : DSharpGenericMember<IDSharpEventInfo>(assembly, genericTemplate, newDeclaringType), IDSharpEventInfo
     {
         public IDSharpType EventType => this.GetReplacedOrOriginal(GenericTemplate.EventType);

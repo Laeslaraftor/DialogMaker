@@ -2,7 +2,7 @@
 
 namespace DialogMaker.Core.Scripting.Runtime.Generics
 {
-    internal sealed class DSharpGenericMethod(IDSharpAssembly assembly, IDSharpMethodInfo genericTemplate, IDSharpType? newDeclaringType)
+    internal sealed class DSharpGenericMethod(IDSharpAssembly assembly, IDSharpMethodInfo genericTemplate, IDSharpGenericType newDeclaringType)
         : DSharpGenericCallableMember<IDSharpMethodInfo>(assembly, genericTemplate, newDeclaringType), IDSharpMethodInfo
     {
         public DSharpMethodType MethodType => GenericTemplate.MethodType;
