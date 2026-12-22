@@ -8,7 +8,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
             : ReferenceInstruction(builder, operation)
         {
             public IDSharpType Type { get; } = type;
-            public unsafe override int SizeInBytes => base.SizeInBytes + sizeof(DSharpMetadataToken);
+            public unsafe override int SizeInBytes => base.SizeInBytes + DSharpBytecodeBuilderWriteContext.TokenIndexSize;
 
             #region Управление
 

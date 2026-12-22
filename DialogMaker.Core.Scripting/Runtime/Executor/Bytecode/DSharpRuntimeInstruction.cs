@@ -40,7 +40,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Bytecode
                 throw new InvalidOperationException($"Executor not specified for \"{instruction->Operation}\"");
             }
 #endif
-             Console.WriteLine($"{context.CurrentMethod->ToString()}: {instruction->Operation}:{context.InstructionIndex}");
+            // Console.WriteLine($"{context.CurrentMethod->ToString()}: {instruction->Operation}:{context.InstructionIndex}");
 
             instruction->Executor(instruction, ref context);
         }

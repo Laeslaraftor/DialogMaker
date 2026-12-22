@@ -8,7 +8,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
             : GetAddressInstruction(builder, DSharpGetAddressMember.Field)
         {
             public IDSharpFieldInfo Field { get; set; } = field;
-            public unsafe override int SizeInBytes => base.SizeInBytes + sizeof(DSharpMetadataToken);
+            public unsafe override int SizeInBytes => base.SizeInBytes + DSharpBytecodeBuilderWriteContext.TokenIndexSize;
 
             #region Controls
 

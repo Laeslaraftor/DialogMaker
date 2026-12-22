@@ -1,5 +1,4 @@
 ﻿using DialogMaker.Core.Scripting.Runtime;
-using System.Data.Common;
 
 namespace DialogMaker.Core.Scripting.Compiler.Builders
 {

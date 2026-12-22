@@ -1,6 +1,4 @@
 ﻿using DialogMaker.Core.Scripting.Runtime.Executor.Bytecode;
-using System.ComponentModel;
-using System.Reflection;
 using System.Runtime.CompilerServices;
 
 namespace DialogMaker.Core.Scripting.Runtime.Executor.TypesInfo

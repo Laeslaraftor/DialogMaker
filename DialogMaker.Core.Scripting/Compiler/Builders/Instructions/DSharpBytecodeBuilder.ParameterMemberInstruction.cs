@@ -7,7 +7,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
             : ParameterInstruction(builder, operation, parameter)
         {
             public IDSharpMemberInfo MemberInfo { get; set; } = memberInfo;
-            public override unsafe int SizeInBytes => base.SizeInBytes + sizeof(DSharpMetadataToken);
+            public override unsafe int SizeInBytes => base.SizeInBytes + DSharpBytecodeBuilderWriteContext.TokenIndexSize;
 
             #region Controls
 

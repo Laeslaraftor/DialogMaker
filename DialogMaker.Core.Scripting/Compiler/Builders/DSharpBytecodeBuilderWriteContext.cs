@@ -69,5 +69,14 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
         }
 
         #endregion
+
+        #region Constants
+
+        /// <summary>
+        /// Size of metadata token index in bytes
+        /// </summary>
+        public const int TokenIndexSize = sizeof(int);
+
+        #endregion
     }
 }

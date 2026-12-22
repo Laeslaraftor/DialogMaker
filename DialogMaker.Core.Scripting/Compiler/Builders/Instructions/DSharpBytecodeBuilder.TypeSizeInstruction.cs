@@ -7,6 +7,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
         public class TypeSizeInstruction(DSharpBytecodeBuilder builder, DSharpBytecodeOperation operation, IDSharpMemberInfo memberInfo, DSharpLoadTypeSizeMode mode)
             : TypeInstruction(builder, operation, memberInfo)
         {
+            public override int SizeInBytes => base.SizeInBytes + sizeof(DSharpLoadTypeSizeMode);
             /// <summary>
             /// Load size mode
             /// </summary>

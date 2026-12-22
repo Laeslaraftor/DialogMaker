@@ -32,12 +32,12 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
             {
                 get
                 {
-                    int size = base.SizeInBytes + sizeof(DSharpMetadataToken) + sizeof(DSharpMethodCallingType);
+                    int size = base.SizeInBytes + DSharpBytecodeBuilderWriteContext.TokenIndexSize + sizeof(DSharpMethodCallingType);
 
                     if (CallingInfo != null)
                     {
                         var replacedTypes = CallingInfo.Callable.GetReplacedTypesByGenericParameters(BytecodeBuilder.Method.Assembly, [.. CallingInfo.GenericParameters.Values]);
-                        size += sizeof(int) + replacedTypes.Count * 2 * sizeof(DSharpMetadataToken);
+                        size += sizeof(int) + replacedTypes.Count * 2 * DSharpBytecodeBuilderWriteContext.TokenIndexSize;
                     }
 
                     return size;

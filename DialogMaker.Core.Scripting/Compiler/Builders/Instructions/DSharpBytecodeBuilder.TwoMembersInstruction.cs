@@ -15,7 +15,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
             /// Second argument member
             /// </summary>
             public IDSharpMemberInfo SecondMember { get; set; } = secondMember;
-            public override unsafe int SizeInBytes => base.SizeInBytes + sizeof(DSharpMetadataToken) * 2;
+            public override unsafe int SizeInBytes => base.SizeInBytes + DSharpBytecodeBuilderWriteContext.TokenIndexSize * 2;
 
             #region Controls
 
