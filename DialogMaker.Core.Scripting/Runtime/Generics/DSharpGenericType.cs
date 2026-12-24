@@ -5,21 +5,21 @@ namespace DialogMaker.Core.Scripting.Runtime.Generics
 {
     internal sealed class DSharpGenericType : DSharpGenericMember<IDSharpType>, IDSharpGenericType
     {
-        public DSharpGenericType(IDSharpAssembly assembly, IDSharpType genericTemplate, IReadOnlyList<IDSharpType> genericParameters, IDSharpGenericType? newDeclaringType)
-            : base(assembly, genericTemplate, newDeclaringType)
+        public DSharpGenericType(IDSharpGenericMemberRegistration registration, IDSharpType genericTemplate, IReadOnlyList<IDSharpType> genericParameters, IDSharpGenericType? newDeclaringType)
+            : base(registration, genericTemplate, newDeclaringType)
         {
             GenericParameters = genericParameters;
 
-            BaseTypes = new(this, genericTemplate.ChildrenTypes, static (t, m) => CreateGenericTypeIfNeed(t, m));
-            ChildrenTypes = new(this, genericTemplate.ChildrenTypes, static (t, m) => new(t.Assembly, m, _emptyGenericParameters, t));
-            Constructors = new(this, genericTemplate.Constructors, static (t, m) => new(t.Assembly, m, t));
-            Methods = new(this, genericTemplate.Methods, static (t, m) => new(t.Assembly, m, t));
-            Properties = new(this, genericTemplate.Properties, static (t, m) => new(t.Assembly, m, t));
-            Fields = new(this, genericTemplate.Fields, static (t, m) => new(t.Assembly, m, t));
-            Indexers = new(this, genericTemplate.Indexers, static (t, m) => new(t.Assembly, m, t));
-            Events = new(this, genericTemplate.Events, static (t, m) => new(t.Assembly, m, t));
-            CastOperators = new(this, genericTemplate.CastOperators, static (t, m) => new(t.Assembly, m, t));
-            Operators = new(this, genericTemplate.Operators, static (t, m) => new(t.Assembly, m, t));
+            BaseTypes = new(registration, this, genericTemplate.BaseTypes, static (r, t, m) => CreateGenericTypeIfNeed(t, m));
+            ChildrenTypes = new(registration, this, genericTemplate.ChildrenTypes, static (r, t, m) => new(r, m, _emptyGenericParameters, t));
+            Constructors = new(registration, this, genericTemplate.Constructors, static (r, t, m) => new(r, m, t));
+            Methods = new(registration, this, genericTemplate.Methods, static (r, t, m) => new(r, m, t));
+            Properties = new(registration, this, genericTemplate.Properties, static (r, t, m) => new(r, m, t));
+            Fields = new(registration, this, genericTemplate.Fields, static (r, t, m) => new(r, m, t));
+            Indexers = new(registration, this, genericTemplate.Indexers, static (r, t, m) => new(r, m, t));
+            Events = new(registration, this, genericTemplate.Events, static (r, t, m) => new(r, m, t));
+            CastOperators = new(registration, this, genericTemplate.CastOperators, static (r, t, m) => new(r, m, t));
+            Operators = new(registration, this, genericTemplate.Operators, static (r, t, m) => new(r, m, t));
         }
 
         public bool IsGeneric => false;
@@ -127,6 +127,8 @@ namespace DialogMaker.Core.Scripting.Runtime.Generics
             return this;
         }
 
+        public override string ToString() => DSharpMembersStringFormatter.TypeToString(this);
+
         private DSharpGenericOperator GetOperator(IDSharpMemberInfo memberInfo)
         {
             if (memberInfo is not IDSharpOperatorInfo operatorInfo)
@@ -163,7 +165,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Generics
 
         private static IDSharpType CreateGenericTypeIfNeed(IDSharpGenericType genericType, IDSharpType type)
         {
-            if (type.TryMakeGeneric(genericType, out var result))
+            if (type.TryMakeGeneric<IDSharpGenericType>(genericType, out var result))
             {
                 return result;
             }

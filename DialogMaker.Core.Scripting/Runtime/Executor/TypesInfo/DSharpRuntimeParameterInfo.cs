@@ -26,26 +26,6 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.TypesInfo
         #region Static
 
         /// <summary>
-        /// Read runtime parameter information from unmanaged stream
-        /// </summary>
-        /// <param name="typesProvider">Runtime types provider for finding parameter type by metadata token</param>
-        /// <param name="stream">Unmanaged stream for reading parameter information</param>
-        /// <returns>Runtime parameter information from stream</returns>
-        public static DSharpRuntimeParameterInfo Read(DSharpRuntimeInformationProvider typesProvider, in DSharpInstructionArgumentsParseArgs args)
-        {
-            var nameLength = args.Stream->Read<int>();
-            var name = args.Stream->ReadArray<char>(nameLength);
-            var typeToken = args.ReadMetadataToken();
-            var mode = args.Stream->Read<DSharpMethodParameterMode>();
-
-            return new()
-            {
-                Name = name,
-                Type = typesProvider.GetRuntimeInfo(args.Assembly, typeToken),
-                Mode = mode
-            };
-        }
-        /// <summary>
         /// Create runtime parameter info from parameter information
         /// </summary>
         /// <param name="typesProvider">Runtime types provider for finding runtime parameter type</param>

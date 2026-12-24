@@ -19,7 +19,8 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Bytecode.Instructions
             }
 #endif
 
-            var runtimeInfo = (T*)instruction->Arguments[0];
+            var runtimeInfoIndex = (int)instruction->Arguments[0];
+            var runtimeInfo = context.GetMemberInfo<T>(runtimeInfoIndex);
             runtimeInfo = RuntimeInformationHandler(instruction, ref context, runtimeInfo);
 
             Execute(instruction, ref context, runtimeInfo);
@@ -32,8 +33,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Bytecode.Instructions
         }
         public override void ReadArguments(DSharpRuntimeInformationProvider typesProvider, in DSharpInstructionArgumentsParseArgs args)
         {
-            var metadataToken = args.ReadMetadataToken();
-            args.Arguments[0] = (nint)GetRuntimeInformation(typesProvider, args, metadataToken);
+            args.Arguments[0] = args.ReadMetadataTokenIndex();
         }
 
         /// <summary>
@@ -111,7 +111,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Bytecode.Instructions
                 return;
             }
 
-            var args = DSharpCallInstructionExecutor.CreateArguments(context, accessor, 0);
+            var args = DSharpCallInstructionExecutor.CreateArguments(ref context, accessor, 0);
 
             *context.Callback = DSharpMethodExecutionCallback.Call(instance, accessor, args);
         }

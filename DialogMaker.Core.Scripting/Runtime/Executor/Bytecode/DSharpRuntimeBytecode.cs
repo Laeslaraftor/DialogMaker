@@ -10,9 +10,9 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Bytecode
     public unsafe struct DSharpRuntimeBytecode
     {
         /// <summary>
-        /// Metadata tokens of referenced members in current bytecode
+        /// Array of pointer referenced members in current bytecode
         /// </summary>
-        public UnmanagedArray<DSharpMetadataToken> MemberTokens;
+        public UnmanagedArray<Pointer<DSharpMetadataToken>> ReferencedMembers;
         /// <summary>
         /// Bytecode variables
         /// </summary>
@@ -62,7 +62,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Bytecode
             int parametersCount = 0;
             int variablesNameLength = 0;
             var variables = bytecode.Variables;
-            var typeTokens = bytecode.TypeTokens;
+            var typeTokens = bytecode.ReferencedMembers;
 
             for (int i = 0; i < variablesCount; i++)
             {
@@ -94,7 +94,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Bytecode
             MemoryBuilder builder = new((nint)runtimeBytecode, runtimeBytecodeSize);
             builder.Allocate(sizeof(DSharpRuntimeBytecode));
 
-            runtimeBytecode->MemberTokens = builder.AllocateArray<DSharpMetadataToken>(typesCount);
+            runtimeBytecode->ReferencedMembers = builder.AllocateArray<Pointer<DSharpMetadataToken>>(typesCount);
             runtimeBytecode->Variables = builder.AllocateArray<DSharpRuntimeParameterInfo>(variablesCount);
             runtimeBytecode->Instructions = builder.AllocateArray<DSharpRuntimeInstruction>(instructionsCount);
             runtimeBytecode->CatchBlocksCount = 0;
@@ -103,7 +103,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Bytecode
 
             for (int i = 0; i < typesCount; i++)
             {
-                runtimeBytecode->MemberTokens[i] = typeTokens[i];
+                runtimeBytecode->ReferencedMembers[i] = typesProvider.GetMember(typeTokens[i]);
             }
             for (int i = 0; i < variablesCount; i++)
             {

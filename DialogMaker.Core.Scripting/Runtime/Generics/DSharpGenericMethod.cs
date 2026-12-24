@@ -2,8 +2,8 @@
 
 namespace DialogMaker.Core.Scripting.Runtime.Generics
 {
-    internal sealed class DSharpGenericMethod(IDSharpAssembly assembly, IDSharpMethodInfo genericTemplate, IDSharpGenericType newDeclaringType)
-        : DSharpGenericCallableMember<IDSharpMethodInfo>(assembly, genericTemplate, newDeclaringType), IDSharpMethodInfo
+    internal sealed class DSharpGenericMethod(IDSharpGenericMemberRegistration registration, IDSharpMethodInfo genericTemplate, IDSharpGenericType newDeclaringType)
+        : DSharpGenericCallableMember<IDSharpMethodInfo>(registration, genericTemplate, newDeclaringType), IDSharpMethodInfo
     {
         public DSharpMethodType MethodType => GenericTemplate.MethodType;
         public bool IsVirtual => GenericTemplate.IsVirtual;
@@ -28,6 +28,8 @@ namespace DialogMaker.Core.Scripting.Runtime.Generics
         {
             throw new NotImplementedException();
         }
+
+        public override string ToString() => DSharpMembersStringFormatter.MethodToString(this);
 
         #endregion
     }

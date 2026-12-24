@@ -67,7 +67,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Bytecode.Instructions
                 }
             }
 
-            var argumentsInfo = CreateArguments(context, method, parameters.GenericParameters, argumentsOffset);
+            var argumentsInfo = CreateArguments(ref context, method, parameters.GenericParameters, argumentsOffset);
 
             if (!method->IsExtern && !method->HasBytecode)
             {

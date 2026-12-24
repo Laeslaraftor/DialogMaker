@@ -1,7 +1,7 @@
 ﻿namespace DialogMaker.Core.Scripting.Runtime.Generics
 {
-    internal class DSharpGenericCallableMember<T>(IDSharpAssembly assembly, T genericTemplate, IDSharpGenericType newDeclaringType)
-        : DSharpGenericMember<T>(assembly, genericTemplate, newDeclaringType), IDSharpCallableMember
+    internal class DSharpGenericCallableMember<T>(IDSharpGenericMemberRegistration registration, T genericTemplate, IDSharpGenericType newDeclaringType)
+        : DSharpGenericMember<T>(registration, genericTemplate, newDeclaringType), IDSharpCallableMember
         where T : IDSharpCallableMember
     {
         public IDSharpType? ReturnType => this.GetReplacedOrOriginalNullable(GenericTemplate.ReturnType);

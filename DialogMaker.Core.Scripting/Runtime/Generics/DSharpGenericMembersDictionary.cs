@@ -3,7 +3,7 @@ using System.Diagnostics.CodeAnalysis;
 
 namespace DialogMaker.Core.Scripting.Runtime.Generics
 {
-    internal class DSharpGenericMembersDictionary<TMember, TGeneric>(IDSharpGenericType genericType, IReadOnlyList<TMember> members, Func<IDSharpGenericType, TMember, TGeneric> fabric)
+    internal class DSharpGenericMembersDictionary<TMember, TGeneric>(IDSharpGenericMemberRegistration registration, IDSharpGenericType genericType, IReadOnlyList<TMember> members, Func<IDSharpGenericMemberRegistration, IDSharpGenericType, TMember, TGeneric> fabric)
         : IReadOnlyDictionary<TMember, TGeneric>
         where TMember : notnull, IDSharpMemberInfo
         where TGeneric : IDSharpMemberInfo
@@ -42,7 +42,9 @@ namespace DialogMaker.Core.Scripting.Runtime.Generics
         #region Controls
 
         public bool ContainsKey(TMember key) => Keys.Contains(key);
+#pragma warning disable CS8767 // Допустимость значений NULL для ссылочных типов в типе параметра не соответствует неявно реализованному элементу (возможно, из-за атрибутов допустимости значений NULL).
         public bool TryGetValue(TMember key, [MaybeNullWhen(false)] out TGeneric value)
+#pragma warning restore CS8767 // Допустимость значений NULL для ссылочных типов в типе параметра не соответствует неявно реализованному элементу (возможно, из-за атрибутов допустимости значений NULL).
         {
             for (int i = 0; i < Keys.Count; i++)
             {
@@ -69,7 +71,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Generics
                 if (currentGeneric == null ||
                     !Equals(currentGeneric.GenericTemplate, member))
                 {
-                    currentGeneric = fabric(genericType, member);
+                    currentGeneric = fabric(registration, genericType, member);
                     _genericMembers[index] = currentGeneric;
                 }
 
@@ -77,7 +79,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Generics
             }
             else
             {
-                genericMember = fabric(genericType, member);
+                genericMember = fabric(registration, genericType, member);
 
                 for (int i = 0; i < index - _genericMembers.Count; i++)
                 {

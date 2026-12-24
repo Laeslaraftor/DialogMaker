@@ -63,7 +63,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Bytecode.Instructions
 
                 if (constructor->ParametersType.Length > 0)
                 {
-                    args = DSharpCallInstructionExecutor.CreateArguments(context, constructor, 1);
+                    args = DSharpCallInstructionExecutor.CreateArguments(ref context, constructor, 1);
                 }
 
                 *context.Callback = DSharpMethodExecutionCallback.InitializeObject(newInstance, constructor, args);

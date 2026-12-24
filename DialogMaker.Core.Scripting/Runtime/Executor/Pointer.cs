@@ -1,4 +1,5 @@
 ﻿using System.Diagnostics.CodeAnalysis;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 
 namespace DialogMaker.Core.Scripting.Runtime.Executor
@@ -26,6 +27,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor
         /// Get pointer
         /// </summary>
         /// <returns>Pointer</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public T* AsPointer() => _value;
 
         public override bool Equals([NotNullWhen(true)] object? obj)

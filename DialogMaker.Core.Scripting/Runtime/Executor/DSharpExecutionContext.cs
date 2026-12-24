@@ -2,6 +2,7 @@
 using DialogMaker.Core.Scripting.Runtime.Executor.TypesInfo;
 #if DEBUG
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
 #endif
 
 namespace DialogMaker.Core.Scripting.Runtime.Executor
@@ -48,6 +49,10 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor
         /// Runtime information about current executing method
         /// </summary>
         public readonly DSharpRuntimeMethodInfo* CurrentMethod { get; } = currentMethod;
+        /// <summary>
+        /// <inheritdoc cref="DSharpMethodExecutor.ReferencedMembers"/>
+        /// </summary>
+        public readonly UnmanagedArray<Pointer<DSharpMetadataToken>> ReferencedMembers => _executor->ReferencedMembers;
         /// <summary>
         /// Current method local variables
         /// </summary>
@@ -231,7 +236,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor
 
             var messageInstance = ObjectsContainer.CreateString(message);
             Stack.PushReference(messageInstance);
-            var args = DSharpCallInstructionExecutor.CreateArguments(this, runtimeThrowMethod);
+            var args = DSharpCallInstructionExecutor.CreateArguments(ref this, runtimeThrowMethod);
 
             return DSharpMethodExecutionCallback.Call(null, runtimeThrowMethod, args);
         }
@@ -254,9 +259,22 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor
         {
             var throwMethod = TypesProvider.RuntimeHelperType.ThrowDivideByZeroExceptionMethod;
             var runtimeThrowMethod = TypesProvider.GetMethod(Assembly, throwMethod.MetadataToken);
-            var args = DSharpCallInstructionExecutor.CreateArguments(this, runtimeThrowMethod);
+            var args = DSharpCallInstructionExecutor.CreateArguments(ref this, runtimeThrowMethod);
 
             return DSharpMethodExecutionCallback.Call(null, runtimeThrowMethod, args);
+        }
+
+        /// <summary>
+        /// Get referenced member at spcified index
+        /// </summary>
+        /// <typeparam name="T">Type of member</typeparam>
+        /// <param name="index">Member reference index</param>
+        /// <returns>Pointer to runtime information about referenced member</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public readonly T* GetMemberInfo<T>(int index)
+            where T : unmanaged
+        {
+            return (T*)_executor->ReferencedMembers[index].AsPointer();
         }
 
         /// <summary>

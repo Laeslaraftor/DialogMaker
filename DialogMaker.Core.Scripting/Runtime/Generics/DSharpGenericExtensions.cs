@@ -5,7 +5,8 @@ namespace DialogMaker.Core.Scripting.Runtime.Generics
 {
     internal static class DSharpGenericExtensions
     {
-        extension(IDSharpGenericMember genericMember)
+        extension<T>(T replacedTypesProvider)
+            where T : IDSharpGenericReplacedTypesProvider
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
             public IDSharpType? GetReplacedOrOriginalNullable(IDSharpType? genericType)
@@ -15,13 +16,13 @@ namespace DialogMaker.Core.Scripting.Runtime.Generics
                     return null;
                 }
 
-                return genericMember.GetReplacedOrOriginal(genericType);
+                return replacedTypesProvider.GetReplacedOrOriginal(genericType);
             }
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
             public IDSharpType GetReplacedOrOriginal(IDSharpType genericType)
             {
-                if (genericMember.TryGetReplacedType(genericType, out var replacedType) ||
-                    genericType.TryMakeGenericRecursive(genericMember, out replacedType))
+                if (replacedTypesProvider.TryGetReplacedType(genericType, out var replacedType) ||
+                    genericType.TryMakeGenericRecursive(replacedTypesProvider, out replacedType))
                 {
                     return replacedType;
                 }
@@ -31,7 +32,8 @@ namespace DialogMaker.Core.Scripting.Runtime.Generics
         }
         extension(IDSharpType type)
         {
-            public bool TryMakeGenericRecursive(IDSharpGenericMember from, [NotNullWhen(true)] out IDSharpType? result)
+            public bool TryMakeGenericRecursive<T>(T replacedTypesProvider, [NotNullWhen(true)] out IDSharpType? result)
+                where T : IDSharpGenericReplacedTypesProvider
             {
                 if (type.DeclaringType == null && type.GenericTypes.Count == 0)
                 {
@@ -67,7 +69,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Generics
                         }
                     }
 
-                    if (currentType.TryMakeGeneric(from, out var newType))
+                    if (currentType.TryMakeGeneric<T>(replacedTypesProvider, out var newType))
                     {
                         lastFilledType = newType;
                         chain[i] = newType;
@@ -90,7 +92,8 @@ namespace DialogMaker.Core.Scripting.Runtime.Generics
                 result = null;
                 return false;
             }
-            public bool TryMakeGeneric(IDSharpGenericMember from, [NotNullWhen(true)] out IDSharpType? result)
+            public bool TryMakeGeneric<T>(IDSharpGenericReplacedTypesProvider replacedTypesProvider, [NotNullWhen(true)] out IDSharpType? result)
+                where T : IDSharpGenericReplacedTypesProvider
             {
                 if (type.GenericTemplate == null ||
                     type.GenericParameters.Count == 0)
@@ -107,8 +110,8 @@ namespace DialogMaker.Core.Scripting.Runtime.Generics
                 {
                     var parameterType = genericParameters[t];
 
-                    if (from.TryGetReplacedType(parameterType, out var replacedType) ||
-                        parameterType.TryMakeGenericRecursive(from, out replacedType))
+                    if (replacedTypesProvider.TryGetReplacedType(parameterType, out var replacedType) ||
+                        parameterType.TryMakeGenericRecursive(replacedTypesProvider, out replacedType))
                     {
                         newGenericParameters = new IDSharpType[genericParameters.Count];
                         newGenericParameters[t] = replacedType;
@@ -124,11 +127,11 @@ namespace DialogMaker.Core.Scripting.Runtime.Generics
                         if (t != settedIndex)
                         {
                             var parameterType = genericParameters[t];
-                            newGenericParameters[t] = from.GetReplacedOrOriginal(parameterType);
+                            newGenericParameters[t] = replacedTypesProvider.GetReplacedOrOriginal(parameterType);
                         }
                     }
 
-                    result = from.Assembly.MakeGenericType(type.GenericTemplate, newGenericParameters);
+                    result = replacedTypesProvider.CurrentAssembly.MakeGenericType(type.GenericTemplate, newGenericParameters);
                     return true;
                 }
 

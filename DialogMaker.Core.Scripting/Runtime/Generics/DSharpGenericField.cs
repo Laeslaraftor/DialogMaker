@@ -1,10 +1,16 @@
 ﻿namespace DialogMaker.Core.Scripting.Runtime.Generics
 {
-    internal sealed class DSharpGenericField(IDSharpAssembly assembly, IDSharpFieldInfo genericTemplate, IDSharpGenericType newDeclaringType)
-        : DSharpGenericMember<IDSharpFieldInfo>(assembly, genericTemplate, newDeclaringType), IDSharpFieldInfo
+    internal sealed class DSharpGenericField(IDSharpGenericMemberRegistration registration, IDSharpFieldInfo genericTemplate, IDSharpGenericType newDeclaringType)
+        : DSharpGenericMember<IDSharpFieldInfo>(registration, genericTemplate, newDeclaringType), IDSharpFieldInfo
     {
         public IDSharpType FieldType => this.GetReplacedOrOriginal(GenericTemplate.FieldType);
         public bool IsReadOnly => GenericTemplate.IsReadOnly;
         public DSharpPresetValue? RawValue => GenericTemplate.RawValue;
+
+        #region Controls
+
+        public override string ToString() => DSharpMembersStringFormatter.FieldToString(this);
+
+        #endregion
     }
 }

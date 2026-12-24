@@ -45,7 +45,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Bytecode.Instructions
                 return;
             }
 
-            var args = DSharpCallInstructionExecutor.CreateArguments(context, accessor, 0);
+            var args = DSharpCallInstructionExecutor.CreateArguments(ref context, accessor, 0);
 
             *context.Callback = DSharpMethodExecutionCallback.Call(instance, accessor, args);
         }

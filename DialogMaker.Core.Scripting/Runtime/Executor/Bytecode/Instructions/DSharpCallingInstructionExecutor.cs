@@ -11,13 +11,14 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Bytecode.Instructions
         public override void Execute(DSharpRuntimeInstruction* instruction, ref DSharpExecutionContext context)
         {
             var args = instruction->Arguments;
-            var member = (T*)args[0];
+            var memberIndex = (int)args[0];
+            var member = context.GetMemberInfo<T>(memberIndex);
             var callingType = (DSharpMethodCallingType)args[1];
-            UnmanagedArray<Pointer<DSharpMetadataToken>> genericParameters;
+            UnmanagedArray<nint> genericParameters;
 
             if (args.Length > 2)
             {
-                genericParameters = args.Slice(2).Cast<Pointer<DSharpMetadataToken>>();
+                genericParameters = args.Slice(2);
             }
             else
             {
@@ -77,11 +78,11 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Bytecode.Instructions
         }
         public override void ReadArguments(DSharpRuntimeInformationProvider typesProvider, in DSharpInstructionArgumentsParseArgs args)
         {
-            var methodToken = args.ReadMetadataToken();
+            var methodToken = args.ReadMetadataTokenIndex();
             var callingType = args.Stream->Read<DSharpMethodCallingType>();
             bool hasGenerics = args.Stream->Read<bool>();
 
-            args.Arguments[0] = (nint)GetMember(typesProvider, args, methodToken);
+            args.Arguments[0] = methodToken;
             args.Arguments[1] = (nint)callingType;
 
             if (hasGenerics)
@@ -90,8 +91,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Bytecode.Instructions
 
                 for (int i = 2; i < replacesCount + 2; i++)
                 {
-                    var typeToken = args.ReadMetadataToken();
-                    args.Arguments[i] = (nint)typesProvider.GetMember(args.Assembly, typeToken);
+                    args.Arguments[i] = args.ReadMetadataTokenIndex();
                 }
             }
         }
@@ -111,11 +111,11 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Bytecode.Instructions
         #region Static
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static UnmanagedArray<DSharpExecutionLocalVariable> CreateArguments(DSharpExecutionContext context, DSharpRuntimeMethodInfo* methodInfo, uint offset = 0)
+        internal static UnmanagedArray<DSharpExecutionLocalVariable> CreateArguments(ref DSharpExecutionContext context, DSharpRuntimeMethodInfo* methodInfo, uint offset = 0)
         {
-            return CreateArguments(context, methodInfo, default, offset).Arguments;
+            return CreateArguments(ref context, methodInfo, default, offset).Arguments;
         }
-        internal static ArgumentsInfo CreateArguments(DSharpExecutionContext context, DSharpRuntimeMethodInfo* methodInfo, UnmanagedArray<Pointer<DSharpMetadataToken>> genericParameters, uint offset = 0)
+        internal static ArgumentsInfo CreateArguments(ref DSharpExecutionContext context, DSharpRuntimeMethodInfo* methodInfo, UnmanagedArray<nint> genericParameters, uint offset = 0)
         {
             var parametersCount = methodInfo->ParametersType.Length;
             var genericParametersCount = genericParameters.Length;
@@ -199,8 +199,8 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Bytecode.Instructions
             genericParametersCount *= 2;
             for (int i = 0; i < genericParametersCount; i += 2)
             {
-                var genericType = genericParameters[i].AsPointer();
-                var replaceType = genericParameters[i + 1].AsPointer();
+                var genericType = context.GetMemberInfo<DSharpMetadataToken>((int)genericParameters[i]);
+                var replaceType = context.GetMemberInfo<DSharpMetadataToken>((int)genericParameters[i + 1]);
                 replaceType = context.ReplaceMember(replaceType);
 
                 generics.Add(genericType, replaceType);
@@ -223,7 +223,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Bytecode.Instructions
             public T* Member;
             public DSharpObject* Instance;
             public DSharpMethodCallingType CallingType;
-            public UnmanagedArray<Pointer<DSharpMetadataToken>> GenericParameters;
+            public UnmanagedArray<nint> GenericParameters;
             public uint ArgumentsCount;
         }
         internal struct ArgumentsInfo

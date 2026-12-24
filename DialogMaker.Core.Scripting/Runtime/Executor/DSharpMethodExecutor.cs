@@ -45,6 +45,10 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor
         /// </summary>
         public UnmanagedDictionary<Pointer<DSharpMetadataToken>, Pointer<DSharpMetadataToken>> GenericParameters;
         /// <summary>
+        /// Array of pointers to referenced members in current bytecode
+        /// </summary>
+        public UnmanagedArray<Pointer<DSharpMetadataToken>> ReferencedMembers;
+        /// <summary>
         /// List of try-catch-finally blocks descriptions
         /// </summary>
         public UnmanagedList<DSharpTryCatchFinallyDescription> TryCatchFinallyDescriptions;

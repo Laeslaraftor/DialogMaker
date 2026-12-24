@@ -36,7 +36,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
 
         #region Operators
 
-        public static implicit operator DSharpMetadataToken(DSharpTypeToken token) => new(token.Type, token.Mode, token.Index);
+        public static implicit operator DSharpMetadataToken(DSharpTypeToken token) => new(token.Type, token.Mode, false, token.Index);
         public static implicit operator DSharpTypeToken(DSharpMemberInfoBuilder memberBuilder) => new DSharpLocalTypeToken(memberBuilder);
 
         #endregion

@@ -245,8 +245,8 @@ namespace DialogMaker.Core.Scripting.CodeAnalyzer
             builder.AppendLine($"{indent2}[MethodImpl(MethodImplOptions.AggressiveInlining)]");
             builder.AppendLine($"{indent2}private static void InstanceExecute(DSharpRuntimeInstruction* instruction, ref DSharpExecutionContext context)");
             builder.AppendLine($"{indent2}{{");
-            builder.AppendLine($"{indent3}var leftField = (DSharpRuntimeFieldInfo*)context.ReplaceMember((DSharpMetadataToken*)instruction->Arguments[0]);");
-            builder.AppendLine($"{indent3}var rightField = (DSharpRuntimeFieldInfo*)context.ReplaceMember((DSharpMetadataToken*)instruction->Arguments[1]);");
+            builder.AppendLine($"{indent3}var leftField = context.GetMemberInfo<DSharpRuntimeFieldInfo>((int)instruction->Arguments[0]);");
+            builder.AppendLine($"{indent3}var rightField = context.GetMemberInfo<DSharpRuntimeFieldInfo>((int)instruction->Arguments[1]);");
             builder.AppendLine($"{indent3}DSharpObject* leftInstance = null;");
             builder.AppendLine($"{indent3}DSharpObject* rightInstance = null;");
             builder.AppendLine($"{indent3}uint offset = 0;");
@@ -348,7 +348,7 @@ namespace DialogMaker.Core.Scripting.CodeAnalyzer
             builder.AppendLine($"{indent2}private static void InstanceExecute(DSharpRuntimeInstruction* instruction, ref DSharpExecutionContext context)");
             builder.AppendLine($"{indent2}{{");
             builder.AppendLine($"{indent3}var variable = context.LocalVariables->GetItemReference((int)instruction->Arguments[0]);");
-            builder.AppendLine($"{indent3}var field = (DSharpRuntimeFieldInfo*)context.ReplaceMember((DSharpMetadataToken*)instruction->Arguments[1]);");
+            builder.AppendLine($"{indent3}var field = context.GetMemberInfo<DSharpRuntimeFieldInfo>((int)instruction->Arguments[1]);");
             builder.AppendLine($"{indent3}DSharpObject* instance = null;");
             builder.AppendLine();
             builder.AppendLine($"{indent3}if (!field->IsStatic)");
@@ -441,7 +441,7 @@ namespace DialogMaker.Core.Scripting.CodeAnalyzer
             builder.AppendLine($"{indent2}[MethodImpl(MethodImplOptions.AggressiveInlining)]");
             builder.AppendLine($"{indent2}private static void InstanceExecute(DSharpRuntimeInstruction* instruction, ref DSharpExecutionContext context)");
             builder.AppendLine($"{indent2}{{");
-            builder.AppendLine($"{indent3}var field = (DSharpRuntimeFieldInfo*)context.ReplaceMember((DSharpMetadataToken*)instruction->Arguments[0]);");
+            builder.AppendLine($"{indent3}var field = context.GetMemberInfo<DSharpRuntimeFieldInfo>((int)instruction->Arguments[0]);");
             builder.AppendLine($"{indent3}var variable = context.LocalVariables->GetItemReference((int)instruction->Arguments[1]);");
             builder.AppendLine($"{indent3}DSharpObject* instance = null;");
             builder.AppendLine();
@@ -625,8 +625,8 @@ namespace DialogMaker.Core.Scripting.CodeAnalyzer
             builder.AppendLine($"{indent2}[MethodImpl(MethodImplOptions.AggressiveInlining)]");
             builder.AppendLine($"{indent2}private static void InstanceExecute(DSharpRuntimeInstruction* instruction, ref DSharpExecutionContext context)");
             builder.AppendLine($"{indent2}{{");
-            builder.AppendLine($"{indent3}var leftField = (DSharpRuntimeFieldInfo*)context.ReplaceMember((DSharpMetadataToken*)instruction->Arguments[0]);");
-            builder.AppendLine($"{indent3}var rightField = (DSharpRuntimeFieldInfo*)context.ReplaceMember((DSharpMetadataToken*)instruction->Arguments[1]);");
+            builder.AppendLine($"{indent3}var leftField = context.GetMemberInfo<DSharpRuntimeFieldInfo>((int)instruction->Arguments[0]);");
+            builder.AppendLine($"{indent3}var rightField = context.GetMemberInfo<DSharpRuntimeFieldInfo>((int)instruction->Arguments[1]);");
             builder.AppendLine($"{indent3}DSharpObject* leftInstance = null;");
             builder.AppendLine($"{indent3}DSharpObject* rightInstance = null;");
             builder.AppendLine($"{indent3}uint offset = 0;");
@@ -734,7 +734,7 @@ namespace DialogMaker.Core.Scripting.CodeAnalyzer
             builder.AppendLine($"{indent2}private static void InstanceExecute(DSharpRuntimeInstruction* instruction, ref DSharpExecutionContext context)");
             builder.AppendLine($"{indent2}{{");
             builder.AppendLine($"{indent3}var variable = context.LocalVariables->GetItemReference((int)instruction->Arguments[0]);");
-            builder.AppendLine($"{indent3}var field = (DSharpRuntimeFieldInfo*)context.ReplaceMember((DSharpMetadataToken*)instruction->Arguments[1]);");
+            builder.AppendLine($"{indent3}var field = context.GetMemberInfo<DSharpRuntimeFieldInfo>((int)instruction->Arguments[1]);");
             builder.AppendLine($"{indent3}DSharpObject* instance = null;");
             builder.AppendLine();
             builder.AppendLine($"{indent3}if (!field->IsStatic)");
@@ -830,7 +830,7 @@ namespace DialogMaker.Core.Scripting.CodeAnalyzer
             builder.AppendLine($"{indent2}[MethodImpl(MethodImplOptions.AggressiveInlining)]");
             builder.AppendLine($"{indent2}private static void InstanceExecute(DSharpRuntimeInstruction* instruction, ref DSharpExecutionContext context)");
             builder.AppendLine($"{indent2}{{");
-            builder.AppendLine($"{indent3}var field = (DSharpRuntimeFieldInfo*)context.ReplaceMember((DSharpMetadataToken*)instruction->Arguments[0]);");
+            builder.AppendLine($"{indent3}var field = context.GetMemberInfo<DSharpRuntimeFieldInfo>((int)instruction->Arguments[0]);");
             builder.AppendLine($"{indent3}var variable = context.LocalVariables->GetItemReference((int)instruction->Arguments[1]);");
             builder.AppendLine($"{indent3}DSharpObject* instance = null;");
             builder.AppendLine();
@@ -996,8 +996,8 @@ namespace DialogMaker.Core.Scripting.CodeAnalyzer
             builder.AppendLine($"{indent2}[MethodImpl(MethodImplOptions.AggressiveInlining)]");
             builder.AppendLine($"{indent2}private static void InstanceExecute(DSharpRuntimeInstruction* instruction, ref DSharpExecutionContext context)");
             builder.AppendLine($"{indent2}{{");
-            builder.AppendLine($"{indent3}var leftField = (DSharpRuntimeFieldInfo*)context.ReplaceMember((DSharpMetadataToken*)instruction->Arguments[0]);");
-            builder.AppendLine($"{indent3}var rightField = (DSharpRuntimeFieldInfo*)context.ReplaceMember((DSharpMetadataToken*)instruction->Arguments[1]);");
+            builder.AppendLine($"{indent3}var leftField = context.GetMemberInfo<DSharpRuntimeFieldInfo>((int)instruction->Arguments[0]);");
+            builder.AppendLine($"{indent3}var rightField = context.GetMemberInfo<DSharpRuntimeFieldInfo>((int)instruction->Arguments[1]);");
             builder.AppendLine($"{indent3}DSharpObject* leftInstance = null;");
             builder.AppendLine($"{indent3}DSharpObject* rightInstance = null;");
             builder.AppendLine($"{indent3}uint offset = 0;");
@@ -1089,7 +1089,7 @@ namespace DialogMaker.Core.Scripting.CodeAnalyzer
             builder.AppendLine($"{indent2}private static void InstanceExecute(DSharpRuntimeInstruction* instruction, ref DSharpExecutionContext context)");
             builder.AppendLine($"{indent2}{{");
             builder.AppendLine($"{indent3}var variable = context.LocalVariables->GetItemReference((int)instruction->Arguments[0]);");
-            builder.AppendLine($"{indent3}var field = (DSharpRuntimeFieldInfo*)context.ReplaceMember((DSharpMetadataToken*)instruction->Arguments[1]);");
+            builder.AppendLine($"{indent3}var field = context.GetMemberInfo<DSharpRuntimeFieldInfo>((int)instruction->Arguments[1]);");
             builder.AppendLine($"{indent3}DSharpObject* instance = null;");
             builder.AppendLine();
             builder.AppendLine($"{indent3}if (!field->IsStatic)");

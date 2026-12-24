@@ -1,8 +1,10 @@
 ﻿using DialogMaker.Core.Scripting.Compiler.Ast.Nodes;
 using DialogMaker.Core.Scripting.Runtime;
+using DialogMaker.Core.Scripting.Runtime.Generics;
 using System.Collections;
 using System.Collections.ObjectModel;
 using System.Diagnostics.CodeAnalysis;
+using System.Runtime.InteropServices;
 
 namespace DialogMaker.Core.Scripting.Compiler.Builders
 {
@@ -57,6 +59,15 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
             get
             {
                 field ??= new MembersDictionary(this);
+                return field;
+            }
+        }
+
+        private DSharpExternalMembersRegistration ExternalMembersRegistration
+        {
+            get
+            {
+                field ??= new(this);
                 return field;
             }
         }
@@ -976,6 +987,29 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
         public IDSharpType ReplaceTypes(IDSharpType genericType, IDSharpType? parent, IDictionary<IDSharpType, IDSharpType> replacedTypes, out Dictionary<IDSharpMemberInfo, IDSharpMemberInfo> totalReplacedMembers)
         {
             totalReplacedMembers = [];
+            List<IDSharpType> parameters;
+
+            if (genericType.GenericTemplate != null)
+            {
+                parameters = [with(genericType.GenericParameters.Count)];
+
+                for (int p = 0; p < genericType.GenericParameters.Count; p++)
+                {
+                    if (!replacedTypes.TryGetValue(genericType.GenericParameters[p], out var replaced))
+                    {
+                        replaced = genericType.GenericParameters[p];
+                    }
+
+                    parameters.Add(replaced);
+                }
+            }
+            else
+            {
+                parameters = [.. genericType.GenericTypes.Select(t => replacedTypes[t])];
+            }
+
+            return MakeGenericType(genericType, parameters);
+            totalReplacedMembers = [];
             var replacedMembers = totalReplacedMembers;
             DSharpAssemblyBuilder assemblyBuilder = this;
 
@@ -1479,8 +1513,35 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
 
         public IDSharpType MakeGenericType(IDSharpType genericType, params IReadOnlyList<IDSharpType> parameters)
         {
-            return FillGeneric(genericType, parameters);
+            genericType = genericType.GenericTemplate ?? genericType;
+
+            if (genericType.GenericTypes.Count != parameters.Count)
+            {
+                throw new ArgumentException($"Generic parameters count not match to generic types count at \"{genericType}\"", nameof(parameters));
+            }
+
+            if (_genericTypes.TryGetValue(genericType, out var alreadyCreatedTypes))
+            {
+                var type = alreadyCreatedTypes.FirstOrDefault(t => t.GenericParameters.SequenceEqual(parameters));
+
+                if (type != null)
+                {
+                    return type;
+                }
+            }
+            else
+            {
+                alreadyCreatedTypes = [];
+                _genericTypes.Add(genericType, alreadyCreatedTypes);
+            }
+
+            DSharpGenericType result = new(ExternalMembersRegistration, genericType, parameters, null);
+            alreadyCreatedTypes.Add(result);
+
+            return result;
         }
+
+        private readonly Dictionary<IDSharpType, List<IDSharpType>> _genericTypes = [];
 
         #endregion
 
@@ -1786,6 +1847,11 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
         {
             if (metadata.Mode == DSharpMetadataTokenMode.Local)
             {
+                if (metadata.IsGeneric)
+                {
+                    return ExternalMembersRegistration[metadata];
+                }
+
                 return Members[metadata.Type][metadata.Index];
             }
 

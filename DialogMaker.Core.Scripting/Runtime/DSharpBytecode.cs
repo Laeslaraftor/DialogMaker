@@ -22,16 +22,16 @@ namespace DialogMaker.Core.Scripting.Runtime
                 return _instructionsCount;
             }
         }
-        public IReadOnlyList<DSharpMetadataToken> TypeTokens
+        public IReadOnlyList<IDSharpMemberInfo> ReferencedMembers
         {
             get
             {
-                if (_typeTokens == null)
+                if (_referencedMembers == null)
                 {
                     Parse();
                 }
 
-                return _typeTokens!;
+                return _referencedMembers!;
             }
         }
         public IReadOnlyList<IDSharpParameterInfo> Variables
@@ -43,7 +43,7 @@ namespace DialogMaker.Core.Scripting.Runtime
             }
         }
 
-        private IReadOnlyList<DSharpMetadataToken>? _typeTokens;
+        private IReadOnlyList<IDSharpMemberInfo>? _referencedMembers;
         private IReadOnlyList<IDSharpParameterInfo>? _variables;
         private int _instructionsStartIndex = -1;
         private int _instructionsCount;
@@ -89,16 +89,16 @@ namespace DialogMaker.Core.Scripting.Runtime
 
             using MemoryStream memory = new(bytecode);
             int typesCount = memory.Read<int>();
-            var typeTokens = new DSharpMetadataToken[typesCount];
+            var referencedMemberTokens = new DSharpMetadataToken[typesCount];
 
             for (int i = 0; i < typesCount; i++)
             {
-                typeTokens[i] = DSharpMetadataToken.Read(memory);
+                referencedMemberTokens[i] = DSharpMetadataToken.Read(memory);
             }
 
-            var parameters = DSharpDataFormatter.ReadAllParameterInfo(MethodInfo.Assembly, typeTokens, memory);
+            var parameters = DSharpDataFormatter.ReadAllParameterInfo(MethodInfo.Assembly, referencedMemberTokens, memory);
             var variables = parameters.Length > 0 ? new(parameters) : _emptyParameters;
-            _typeTokens = new ArrayReadOnlyList<DSharpMetadataToken>(typeTokens);
+            _referencedMembers = new DSharpLazyMembersReadOnlyList<IDSharpMemberInfo>(MethodInfo.Assembly, referencedMemberTokens);
             _variables = variables;
             _instructionsCount = memory.Read<int>();
             _instructionsStartIndex = (int)memory.Position;

@@ -2,10 +2,10 @@
 using DialogMaker.Core.Scripting.Compiler.Builders;
 using DialogMaker.Core.Scripting.Compiler.Formatter;
 using DialogMaker.Core.Scripting.Runtime.Executor;
+using DialogMaker.Core.Scripting.Runtime.Generics;
 using System.Collections.ObjectModel;
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
-using System.Transactions;
 
 namespace DialogMaker.Core.Scripting.Runtime
 {
@@ -1762,6 +1762,114 @@ namespace DialogMaker.Core.Scripting.Runtime
                 }
 
                 return result;
+            }
+        }
+        extension(IDSharpMethodInfo methodInfo)
+        {
+            /// <summary>
+            /// Try to replace generics in referenced members at current method bytecode
+            /// </summary>
+            /// <param name="types">
+            /// List of type that should replace method generics. 
+            /// This list should have same size to method generic parameters
+            /// </param>
+            /// <param name="result">List of replaced members. It has same order and size to bytecode referenced members</param>
+            /// <returns><c>True</c> when any type was replaced, otherwise - <c>False</c></returns>
+            /// <exception cref="InvalidOperationException">Unable to find generic member</exception>
+            public bool TryReplaceGenericsAtBytecode(IReadOnlyList<IDSharpType> types, [NotNullWhen(true)] out IReadOnlyList<IDSharpMemberInfo>? result)
+            {
+                return methodInfo.TryReplaceGenericsAtBytecode(methodInfo.Assembly, types, out result);
+            }
+            /// <summary>
+            /// Try to replace generics in referenced members at current method bytecode
+            /// </summary>
+            /// <param name="assembly">Assembly in which generic types will be created</param>
+            /// <param name="types">
+            /// List of type that should replace method generics. 
+            /// This list should have same size to method generic parameters
+            /// </param>
+            /// <param name="result">List of replaced members. It has same order and size to bytecode referenced members</param>
+            /// <returns><c>True</c> when any type was replaced, otherwise - <c>False</c></returns>
+            /// <exception cref="InvalidOperationException">Unable to find generic member</exception>
+            public bool TryReplaceGenericsAtBytecode(IDSharpAssembly assembly, IReadOnlyList<IDSharpType> types, [NotNullWhen(true)] out IReadOnlyList<IDSharpMemberInfo>? result)
+            {
+                var bytecode = methodInfo.Bytecode;
+
+                if (bytecode == null ||
+                    bytecode.ReferencedMembers.Count == 0 ||
+                    types.Count != methodInfo.GenericParameters.Count)
+                {
+                    result = null;
+                    return false;
+                }
+
+                var referencedMembers = bytecode.ReferencedMembers;
+                DSharpMethodGenericReplacedTypes replacedTypes = new(assembly, methodInfo, types);
+                IDSharpMemberInfo?[]? newMembers = null;
+
+                static IDSharpMemberInfo? GetSameMember(IEnumerable<IDSharpMemberInfo> members, IDSharpMemberInfo genericTemplate)
+                {
+                    foreach (var member in members)
+                    {
+                        if (member.GenericTemplate == genericTemplate)
+                        {
+                            return member;
+                        }
+                    }
+
+                    return null;
+                }
+
+                for (int i = 0; i < referencedMembers.Count; i++)
+                {
+                    var member = referencedMembers[i];
+                    IDSharpType? declaringType;
+                    bool memberIsType = false;
+
+                    if (member is IDSharpType typeMember)
+                    {
+                        memberIsType = true;
+                        declaringType = typeMember;
+                    }
+                    else
+                    {
+                        declaringType = member.DeclaringType;
+                    }
+                    if (declaringType == null ||
+                        !declaringType.TryMakeGenericRecursive(replacedTypes, out var replacedType))
+                    {
+                        newMembers?[i] = member;
+                        continue;
+                    }
+
+                    newMembers ??= new IDSharpMemberInfo[referencedMembers.Count];
+
+                    if (memberIsType)
+                    {
+                        member = replacedType;
+                    }
+                    else
+                    {
+                        member = GetSameMember(replacedType[member.MemberType], member)
+                            ?? throw new InvalidOperationException($"Unable to find generic member of \"{member}\"");
+                    }
+
+                    newMembers[i] = member;
+                }
+
+                if (newMembers == null)
+                {
+                    result = null;
+                    return false;
+                }
+
+                for (int i = 0; i < newMembers.Length; i++)
+                {
+                    newMembers[i] ??= referencedMembers[i];
+                }
+
+                result = new ArrayReadOnlyList<IDSharpMemberInfo>(newMembers!);
+                return true;
             }
         }
     }

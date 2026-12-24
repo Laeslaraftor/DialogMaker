@@ -62,7 +62,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
         /// Flag for disabling member access checking/
         /// </summary>
         public bool DisableAccessCheck { get; set; }
-        public IReadOnlyList<DSharpMetadataToken> TypeTokens
+        public IReadOnlyList<IDSharpMemberInfo> ReferencedMembers
         {
             get
             {

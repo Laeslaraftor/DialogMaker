@@ -26,8 +26,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Bytecode.Instructions
         }
         public override void ReadArguments(DSharpRuntimeInformationProvider typesProvider, in DSharpInstructionArgumentsParseArgs args)
         {
-            var typeToken = args.ReadMetadataToken();
-            args.Arguments[0] = (nint)typesProvider.GetRuntimeInfo(args.Assembly, typeToken);
+            args.Arguments[0] = args.ReadMetadataTokenIndex();
         }
 
         #endregion
@@ -49,7 +48,8 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Bytecode.Instructions
             }
 #endif
 
-            var type = (DSharpRuntimeTypeInfo*)instruction->Arguments[0];
+            var typeIndex = (int)instruction->Arguments[0];
+            var type = context.GetMemberInfo<DSharpRuntimeTypeInfo>(typeIndex);
             type = context.ReplaceType(type);
             context.Stack.PushTypedNull(type);
         }

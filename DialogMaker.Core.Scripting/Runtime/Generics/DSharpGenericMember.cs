@@ -2,16 +2,16 @@
 
 namespace DialogMaker.Core.Scripting.Runtime.Generics
 {
-    internal abstract class DSharpGenericMember<T>(IDSharpAssembly assembly, T genericTemplate, IDSharpGenericType? newDeclaringType) 
+    internal abstract class DSharpGenericMember<T>(IDSharpGenericMemberRegistration registration, T genericTemplate, IDSharpGenericType? newDeclaringType)
         : IDSharpMemberInfo, IDSharpGenericMember
         where T : IDSharpMemberInfo
     {
-        public IDSharpAssembly Assembly { get; } = assembly;
+        public IDSharpAssembly Assembly => Registration.Assembly;
         public DSharpMetadataToken MetadataToken
         {
             get
             {
-                _metadataToken ??= Assembly.CreateToken(this);
+                _metadataToken ??= Registration.Register(this);
                 return _metadataToken.Value;
             }
         }
@@ -25,7 +25,10 @@ namespace DialogMaker.Core.Scripting.Runtime.Generics
         public IReadOnlyList<IDSharpAttributeData> Attributes => GenericTemplate.Attributes;
         public T GenericTemplate { get; } = genericTemplate;
 
+        protected IDSharpGenericMemberRegistration Registration { get; } = registration;
+
         IDSharpMemberInfo? IDSharpMemberInfo.GenericTemplate => GenericTemplate;
+        IDSharpAssembly IDSharpGenericReplacedTypesProvider.CurrentAssembly => Assembly;
 
         private DSharpMetadataToken? _metadataToken;
 
@@ -37,16 +40,23 @@ namespace DialogMaker.Core.Scripting.Runtime.Generics
 
             while (currentMember != null)
             {
-                if (currentMember is IDSharpType typeMember &&
-                    typeMember.GenericTypes.Count > 0 &&
-                    typeMember.GenericTypes.Count == typeMember.GenericParameters.Count)
+                if (currentMember is IDSharpType typeMember)
                 {
-                    var genericIndex = typeMember.GenericTypes.IndexOf(genericType);
-
-                    if (genericIndex != -1)
+                    if (typeMember.GenericTemplate == genericType)
                     {
-                        result = typeMember.GenericParameters[genericIndex];
+                        result = typeMember;
                         return true;
+                    }
+                    if (typeMember.GenericTypes.Count > 0 &&
+                        typeMember.GenericTypes.Count == typeMember.GenericParameters.Count)
+                    {
+                        var genericIndex = typeMember.GenericTypes.IndexOf(genericType);
+
+                        if (genericIndex != -1)
+                        {
+                            result = typeMember.GenericParameters[genericIndex];
+                            return true;
+                        }
                     }
                 }
 
@@ -56,7 +66,9 @@ namespace DialogMaker.Core.Scripting.Runtime.Generics
             result = null;
             return false;
         }
-        
+
+        public override string ToString() => DSharpMembersStringFormatter.MemberToString(this);
+
         protected TMember GetGenericMember<TMember>(TMember memberInfo)
             where TMember : IDSharpMemberInfo
         {

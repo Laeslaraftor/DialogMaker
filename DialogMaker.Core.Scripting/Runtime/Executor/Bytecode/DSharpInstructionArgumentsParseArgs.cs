@@ -44,10 +44,11 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Bytecode
         /// </summary>
         /// <returns>Metadata token at index that was read from stream</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        [Obsolete("Не надо так. Лучше получать тип во время выполнения", true)]
         public DSharpMetadataToken ReadMetadataToken()
         {
             var index = ReadMetadataTokenIndex();
-            return Bytecode.TypeTokens[index];
+            return Bytecode.ReferencedMembers[index].MetadataToken;
         }
     }
 }

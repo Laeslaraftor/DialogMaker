@@ -15,7 +15,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Bytecode.Instructions
         }
         public override void ReadArguments(DSharpRuntimeInformationProvider typesProvider, in DSharpInstructionArgumentsParseArgs args)
         {
-            args.Arguments[0] = (nint)typesProvider.GetField(args.Assembly, args.ReadMetadataToken());
+            args.Arguments[0] = args.ReadMetadataTokenIndex();
             args.Arguments[1] = (int)args.Stream->Read<uint>();
         }
     }

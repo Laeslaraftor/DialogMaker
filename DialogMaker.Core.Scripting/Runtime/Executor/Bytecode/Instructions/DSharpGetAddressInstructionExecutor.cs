@@ -45,8 +45,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Bytecode.Instructions
             }
             else if (member == DSharpGetAddressMember.Field)
             {
-                var fieldToken = args.ReadMetadataToken();
-                args.Arguments[1] = (nint)typesProvider.GetField(args.Assembly, fieldToken);
+                args.Arguments[1] = args.ReadMetadataTokenIndex();
             }
         }
 
@@ -97,7 +96,8 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Bytecode.Instructions
             }
             else
             {
-                var field = (DSharpRuntimeFieldInfo*)instruction->Arguments[0];
+                var fieldIndex = (int)instruction->Arguments[0];
+                var field = context.GetMemberInfo<DSharpRuntimeFieldInfo>(fieldIndex);
 
                 if (field->IsStatic)
                 {

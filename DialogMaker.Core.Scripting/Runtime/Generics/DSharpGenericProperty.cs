@@ -1,7 +1,7 @@
 ﻿namespace DialogMaker.Core.Scripting.Runtime.Generics
 {
-    internal class DSharpGenericProperty(IDSharpAssembly assembly, IDSharpPropertyInfo genericTemplate, IDSharpGenericType newDeclaringType)
-        : DSharpGenericMember<IDSharpPropertyInfo>(assembly, genericTemplate, newDeclaringType), IDSharpPropertyInfo
+    internal class DSharpGenericProperty(IDSharpGenericMemberRegistration registration, IDSharpPropertyInfo genericTemplate, IDSharpGenericType newDeclaringType)
+        : DSharpGenericMember<IDSharpPropertyInfo>(registration, genericTemplate, newDeclaringType), IDSharpPropertyInfo
     {
         public IDSharpType PropertyType => this.GetReplacedOrOriginal(GenericTemplate.PropertyType);
         public IDSharpMethodInfo? Getter => GetGenericMemberOrDefault(GenericTemplate.Getter);
@@ -23,5 +23,11 @@
         }
         public IDSharpPropertyInfo? OverrideProperty => GenericTemplate.OverrideProperty;
         public IDSharpOverridableMember? OverridenMember => GenericTemplate.OverridenMember;
+
+        #region Controls
+
+        public override string ToString() => DSharpMembersStringFormatter.PropertyToString(this);
+
+        #endregion
     }
 }

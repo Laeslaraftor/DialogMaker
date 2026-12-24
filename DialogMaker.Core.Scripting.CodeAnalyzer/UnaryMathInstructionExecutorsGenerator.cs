@@ -227,7 +227,7 @@ namespace DialogMaker.Core.Scripting.CodeAnalyzer
             builder.AppendLine($"{indent2}[MethodImpl(MethodImplOptions.AggressiveInlining)]");
             builder.AppendLine($"{indent2}private static void InstanceExecute(DSharpRuntimeInstruction* instruction, ref DSharpExecutionContext context)");
             builder.AppendLine($"{indent2}{{");
-            builder.AppendLine($"{indent3}var field = (DSharpRuntimeFieldInfo*)context.ReplaceMember((DSharpMetadataToken*)instruction->Arguments[0]);");
+            builder.AppendLine($"{indent3}var field = context.GetMemberInfo<DSharpRuntimeFieldInfo>((int)instruction->Arguments[0]);");
             builder.AppendLine($"{indent3}DSharpObject* instance = null;");
             builder.AppendLine();
             builder.AppendLine($"{indent3}if (!field->IsStatic)");
