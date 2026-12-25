@@ -50,7 +50,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Bytecode.Instructions
 
             var typeIndex = (int)instruction->Arguments[0];
             var type = context.GetMemberInfo<DSharpRuntimeTypeInfo>(typeIndex);
-            type = context.ReplaceType(type);
+            //type = context.ReplaceType(type);
             context.Stack.PushTypedNull(type);
         }
 

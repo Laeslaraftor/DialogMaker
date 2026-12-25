@@ -2,9 +2,7 @@
 using DialogMaker.Core.Scripting.Compiler.Ast.Nodes;
 using DialogMaker.Core.Scripting.Compiler.Lexer;
 using DialogMaker.Core.Scripting.Runtime;
-using DialogMaker.Core.Scripting.Runtime.Executor;
 using System.Diagnostics.CodeAnalysis;
-using System.Runtime.CompilerServices;
 using System.Text;
 
 namespace DialogMaker.Core.Scripting.Compiler.Builders
@@ -143,7 +141,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
             lock (_lock)
             {
                 using MemoryStream bytecodeStream = new();
-                DSharpBytecodeBuilderWriteContext context = new(this, bytecodeStream, []);
+                DSharpBytecodeBuilderWriteContext context = new(Method.Assembly, bytecodeStream, []);
 
                 foreach (var parameterType in Method.Parameters.Cast<IDSharpParameterInfo>()
                                                                .Select(static p => p.Type)
@@ -350,7 +348,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
         ReadOnlySpan<byte> IDSharpMethodBytecode.GetBytes()
         {
             using MemoryStream memory = new();
-            DSharpBytecodeBuilderWriteContext context = new(this, memory, []);
+            DSharpBytecodeBuilderWriteContext context = new(Method.Assembly, memory, []);
 
             foreach (var parameterType in Method.Parameters.Cast<IDSharpParameterInfo>()
                                                            .Select(static p => p.Type)
@@ -371,7 +369,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
 
         private void WriteOnlyInstructions(Stream stream, bool writeInstructionsCount = true)
         {
-            WriteOnlyInstructions(new DSharpBytecodeBuilderWriteContext(this, stream, []), writeInstructionsCount);
+            WriteOnlyInstructions(new DSharpBytecodeBuilderWriteContext(Method.Assembly, stream, []), writeInstructionsCount);
         }
         private void WriteOnlyInstructions(DSharpBytecodeBuilderWriteContext context, bool writeInstructionsCount = true)
         {

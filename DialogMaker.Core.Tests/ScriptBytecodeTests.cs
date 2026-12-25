@@ -45,6 +45,7 @@ namespace DialogMaker.Core.Tests
         [TestCase("System.Array<System.String>.Enumerator", "init")]
         [TestCase("System.Array<System.String>", "get_Item")]
         [TestCase("System.Array<System.String>", "set_Item")]
+        [TestCase("System.Array<System.String>", "GetEnumerator")]
         [TestCase("System.Span`1", "get_Length")]
         [TestCase("System.Span`1", "get_Item")]
         [TestCase("System.Span`1", "set_Item")]
@@ -169,15 +170,7 @@ namespace DialogMaker.Core.Tests
             else
             {
                 var type = assembly.GetType(typeName);
-
-                if (type is DSharpTypeBuilder builder)
-                {
-                    ReadMethod(builder, methodName);
-                }
-                else
-                {
-                    Debug.Fail($"Type \"{type}\" is not builder");
-                }
+                ReadMethod(type, methodName);
             }
         }
         private static void ReadFunction(DSharpAssemblyBuilder assembly, string functionName)
@@ -236,31 +229,44 @@ namespace DialogMaker.Core.Tests
                 yield return method;
             }
         }
-        private static void ReadMethod(DSharpTypeBuilder type, string methodName)
+        private static void ReadMethod(IDSharpType type, string methodName)
         {
             bool isAnyMethodFound = false;
-            Dictionary<DSharpMethodBuilder, string> methodsRawCode = [];
-            Dictionary<DSharpMethodBuilder, string> methodsOptimizedCode = [];
+            Dictionary<IDSharpMethodInfo, string> methodsRawCode = [];
+            Dictionary<IDSharpMethodInfo, string> methodsOptimizedCode = [];
             var methods = type.Methods.Union(type.Constructors).Where(f => f.Name == methodName);
 
             foreach (var method in methods)
             {
-                methodsRawCode.Add(method, method.GetBytecodeBuilder().ToString());
-            }
-
-            try
-            {
-                DSharpBytecodeOptimizer.Optimize(type.Assembly);
-
-                foreach (var method in methods)
+                if (method.Bytecode != null)
                 {
-                    methodsOptimizedCode.Add(method, method.GetBytecodeBuilder().ToString());
+                    methodsRawCode.Add(method, method.Bytecode.ToString() ?? "Empty bytecode");
                 }
             }
-            catch (Exception error)
+
+            if (type.Assembly is DSharpAssemblyBuilder assemblyBuilder)
             {
-                Console.WriteLine($"Failed to optimize bytecode: {error}");
-                Console.WriteLine();
+                try
+                {
+                    DSharpBytecodeOptimizer.Optimize(assemblyBuilder);
+
+                    foreach (var method in methods)
+                    {
+                        if (method.Bytecode != null)
+                        {
+                            methodsOptimizedCode.Add(method, method.Bytecode.ToString() ?? "Empty bytecode");
+                        }
+                    }
+                }
+                catch (Exception error)
+                {
+                    Console.WriteLine($"Failed to optimize bytecode: {error}");
+                    Console.WriteLine();
+                }
+            }
+            else
+            {
+                Console.WriteLine("Assembly not optimized because it's not a builder");
             }
 
             foreach (var method in methods)
@@ -279,12 +285,19 @@ namespace DialogMaker.Core.Tests
                 Debug.Fail($"Unable to find method \"{methodName}\" at \"{type}\"");
             }
         }
-        private static void ReadCode(DSharpMethodBuilder method, string rawCode, string? optimizedCode)
+        private static void ReadCode(IDSharpMethodInfo method, string rawCode, string? optimizedCode)
         {
-            var code = method.GetBytecodeBuilder();
+            var code = method.Bytecode;
+
+            if (code == null)
+            {
+                Console.WriteLine($"Bytecode not exists for \"{method}\"");
+                return;
+            }
+
             Console.WriteLine("Variables:");
 
-            foreach (var variable in code.Method.Parameters.Union(code.LocalVariables))
+            foreach (var variable in method.Parameters.Union(code.Variables))
             {
                 Console.WriteLine(variable.ToString(null));
             }

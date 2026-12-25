@@ -66,7 +66,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Bytecode.Instructions
 
             if (hasGenerics)
             {
-                replacesCount += stream->Read<int>() * 2;
+                replacesCount += stream->Read<int>();
 
                 for (int i = 0; i < replacesCount; i++)
                 {
@@ -87,7 +87,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Bytecode.Instructions
 
             if (hasGenerics)
             {
-                var replacesCount = args.Stream->Read<int>() * 2;
+                var replacesCount = args.Stream->Read<int>();
 
                 for (int i = 2; i < replacesCount + 2; i++)
                 {
@@ -125,12 +125,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Bytecode.Instructions
             {
                 return new();
             }
-            if (genericParametersCount % 2 != 0)
-            {
-                throw new ArgumentException($"Generic parameters count should be even, got {genericParametersCount}");
-            }
 
-            genericParametersCount /= 2;
             int refVariablesExtraSize = 0;
 
             for (int i = 0; i < parametersCount; i++)
@@ -147,9 +142,9 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Bytecode.Instructions
 
             int variablesSize = sizeof(DSharpExecutionLocalVariable) * parametersCount;
             var argsFrame = *context.Stack.Push(DSharpStackValueType.MethodParametersBuffer, variablesSize + refVariablesExtraSize +
-                                                                                             sizeof(UnmanagedPair<Pointer<DSharpRuntimeTypeInfo>, Pointer<DSharpRuntimeTypeInfo>>) * genericParametersCount);
+                                                                                             sizeof(Pointer<DSharpRuntimeTypeInfo>) * genericParametersCount);
             UnmanagedArray<DSharpExecutionLocalVariable> arguments = new(argsFrame.StackPointer, parametersCount);
-            UnmanagedDictionary<Pointer<DSharpMetadataToken>, Pointer<DSharpMetadataToken>> generics = new(argsFrame.StackPointer + variablesSize + refVariablesExtraSize, genericParametersCount);
+            UnmanagedArray<Pointer<DSharpRuntimeTypeInfo>> generics = new(argsFrame.StackPointer + variablesSize + refVariablesExtraSize, genericParametersCount);
             MemoryBuilder refParametersBuilder = new(argsFrame.StackPointer + variablesSize, refVariablesExtraSize);
 
             for (int i = 0; i < parametersCount; i++)
@@ -157,7 +152,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Bytecode.Instructions
                 var peekOffset = (uint)(parametersCount - 1 - i) + offset;
                 var frame = context.Stack.PeekOnlyValues(peekOffset);
                 var parameterInfo = methodInfo->ParametersType[i];
-                parameterInfo.Type = context.ReplaceType(parameterInfo.Type);
+                //parameterInfo.Type = context.ReplaceType(parameterInfo.Type);
 
                 if (parameterInfo.Mode == DSharpMethodParameterMode.Ref)
                 {
@@ -196,14 +191,9 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Bytecode.Instructions
                 };
             }
 
-            genericParametersCount *= 2;
             for (int i = 0; i < genericParametersCount; i += 2)
             {
-                var genericType = context.GetMemberInfo<DSharpMetadataToken>((int)genericParameters[i]);
-                var replaceType = context.GetMemberInfo<DSharpMetadataToken>((int)genericParameters[i + 1]);
-                replaceType = context.ReplaceMember(replaceType);
-
-                generics.Add(genericType, replaceType);
+                generics[i] = context.GetMemberInfo<DSharpRuntimeTypeInfo>((int)genericParameters[i]);
             }
 
             return new()
@@ -229,7 +219,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Bytecode.Instructions
         internal struct ArgumentsInfo
         {
             public UnmanagedArray<DSharpExecutionLocalVariable> Arguments;
-            public UnmanagedDictionary<Pointer<DSharpMetadataToken>, Pointer<DSharpMetadataToken>> GenericParameters;
+            public UnmanagedArray<Pointer<DSharpRuntimeTypeInfo>> GenericParameters;
         }
 
         #endregion

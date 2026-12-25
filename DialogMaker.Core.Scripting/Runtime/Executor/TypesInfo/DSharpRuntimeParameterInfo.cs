@@ -19,6 +19,10 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.TypesInfo
         /// </summary>
         public DSharpRuntimeTypeInfo* Type;
         /// <summary>
+        /// Index of type reference
+        /// </summary>
+        public int TypeReferenceIndex;
+        /// <summary>
         /// Parameter mode
         /// </summary>
         public DSharpMethodParameterMode Mode;
@@ -38,6 +42,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.TypesInfo
             {
                 Name = builder.AllocateString(parameter.Name),
                 Type = typesProvider.GetRuntimeInfo(parameter.Type),
+                TypeReferenceIndex = -1,
                 Mode = parameter.Mode
             };
         }

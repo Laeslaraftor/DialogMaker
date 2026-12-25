@@ -52,7 +52,8 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Bytecode.Instructions
 
         protected override DSharpRuntimePropertyInfo* ReplaceMember(DSharpRuntimeInstruction* instruction, ref DSharpExecutionContext context, DSharpRuntimePropertyInfo* member)
         {
-            return context.ReplaceProperty(member);
+            //return context.ReplaceProperty(member);
+            return member;
         }
         protected override DSharpRuntimePropertyInfo* GetMember(DSharpRuntimeInformationProvider typesProvider, in DSharpInstructionArgumentsParseArgs args, DSharpMetadataToken metadataToken)
         {

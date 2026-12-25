@@ -107,7 +107,11 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Bytecode
             }
             for (int i = 0; i < variablesCount; i++)
             {
-                runtimeBytecode->Variables[i] = DSharpRuntimeParameterInfo.Create(typesProvider, variables[i], ref builder);
+                var variable = variables[i];
+                var info = DSharpRuntimeParameterInfo.Create(typesProvider, variable, ref builder);
+                info.TypeReferenceIndex = bytecode.ReferencedMembers.IndexOf(variable.Type);
+
+                runtimeBytecode->Variables[i] = info;
             }
 
             stream.Position = 0;

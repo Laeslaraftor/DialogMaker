@@ -43,7 +43,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor
         /// <summary>
         /// Execution generic parameter
         /// </summary>
-        public UnmanagedDictionary<Pointer<DSharpMetadataToken>, Pointer<DSharpMetadataToken>> GenericParameters;
+        public UnmanagedArray<Pointer<DSharpRuntimeTypeInfo>> GenericParameters;
         /// <summary>
         /// Array of pointers to referenced members in current bytecode
         /// </summary>

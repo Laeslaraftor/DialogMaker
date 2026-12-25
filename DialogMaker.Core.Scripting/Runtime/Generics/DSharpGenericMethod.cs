@@ -10,7 +10,20 @@ namespace DialogMaker.Core.Scripting.Runtime.Generics
         public bool IsAbstract => GenericTemplate.IsAbstract;
         public bool IsSealed => GenericTemplate.IsSealed;
         public bool IsExtern => GenericTemplate.IsExtern;
-        public IDSharpMethodBytecode? Bytecode => throw new NotImplementedException();
+        public IDSharpMethodBytecode? Bytecode
+        {
+            get
+            {
+                if (GenericTemplate.Bytecode == null)
+                {
+                    return null;
+                }
+
+                field ??= new DSharpGenericBytecode(_genericDeclaringType, GenericTemplate.Bytecode);
+
+                return field;
+            }
+        }
         public IReadOnlyList<IDSharpMethodInfo> ImplementedMethods
         {
             get
@@ -21,6 +34,8 @@ namespace DialogMaker.Core.Scripting.Runtime.Generics
         }
         public IDSharpMethodInfo? OverrideMethod => GenericTemplate.OverrideMethod;
         public IDSharpOverridableMember? OverridenMember => GenericTemplate.OverridenMember;
+
+        private readonly IDSharpGenericType _genericDeclaringType = newDeclaringType;
 
         #region Controls
 

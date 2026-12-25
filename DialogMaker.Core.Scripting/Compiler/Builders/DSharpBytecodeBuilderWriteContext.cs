@@ -5,10 +5,10 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
     /// <summary>
     /// D# bytecode builder write context
     /// </summary>
-    /// <param name="builder">Bytecode builder which provide current context</param>
+    /// <param name="assembly">Assembly that contains building bytecode</param>
     /// <param name="stream">Stream for bytecode writing</param>
     /// <param name="memberTokens">List of referenced members</param>
-    public readonly struct DSharpBytecodeBuilderWriteContext(DSharpBytecodeBuilder builder, Stream stream, List<KeyValuePair<IDSharpMemberInfo, DSharpMetadataToken>> memberTokens)
+    public readonly struct DSharpBytecodeBuilderWriteContext(IDSharpAssembly assembly, Stream stream, List<KeyValuePair<IDSharpMemberInfo, DSharpMetadataToken>> memberTokens)
     {
         /// <summary>
         /// Stream for bytecode writing
@@ -62,7 +62,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
             }
 
             var result = MemberTokens.Count;
-            token = builder.Method.Assembly.CreateToken(member);
+            token = assembly.CreateToken(member);
             MemberTokens.Add(new(member, token));
 
             return result;

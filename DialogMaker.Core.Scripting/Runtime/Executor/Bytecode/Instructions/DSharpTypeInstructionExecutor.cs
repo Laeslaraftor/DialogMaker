@@ -16,7 +16,8 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Bytecode.Instructions
 
         protected override DSharpRuntimeTypeInfo* RuntimeInformationHandler(DSharpRuntimeInstruction* instruction, ref DSharpExecutionContext context, DSharpRuntimeTypeInfo* runtimeInfo)
         {
-            return context.ReplaceType(runtimeInfo);
+            //return context.ReplaceType(runtimeInfo);
+            return runtimeInfo;
         }
 
         #endregion

@@ -1891,7 +1891,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
         }
         public bool TryGetType(string fullName, [NotNullWhen(true)] out IDSharpType? result)
         {
-            result = _types.List.FirstOrDefault(t => t.FullName == fullName);
+            result = _types.List.Union(_genericTypes.SelectMany(static p => p.Value)).FirstOrDefault(t => t.FullName == fullName);
 
             if (result != null)
             {

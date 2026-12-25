@@ -58,7 +58,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Bytecode.Instructions
             int instructionIndex = (int)instruction->Arguments[0];
             int exceptionTypeIndex = (int)instruction->Arguments[1];
             var exceptionType = context.GetMemberInfo<DSharpRuntimeTypeInfo>(exceptionTypeIndex);
-            exceptionType = context.ReplaceType(exceptionType);
+            //exceptionType = context.ReplaceType(exceptionType);
 
             if (!context.AddCatchBlock(exceptionType, instructionIndex))
             {

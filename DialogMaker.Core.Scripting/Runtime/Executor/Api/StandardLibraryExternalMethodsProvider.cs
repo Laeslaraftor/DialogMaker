@@ -265,12 +265,12 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Api
         }
         private static DSharpExternalMethodResult? CanStackAlloc(DSharpExternalCallingArgs args)
         {
-            if (args.GenericParameter.Count == 0 || args.Arguments.Length == 0)
+            if (args.GenericParameter.Length == 0 || args.Arguments.Length == 0)
             {
                 return false;
             }
 
-            var valueType = (DSharpRuntimeTypeInfo*)args.GenericParameter[0].Value.AsPointer();
+            var valueType = args.GenericParameter[0].AsPointer();
             var lengthArgument = args.Arguments[0].Buffer.ReadAsObject();
 
             if (lengthArgument == null)
@@ -626,7 +626,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Api
         private static DSharpExternalMethodResult? CompilerServicesGetObjectContentAddress(DSharpExternalCallingArgs args)
         {
             var arguments = args.Arguments;
-            var valueType = (DSharpRuntimeTypeInfo*)args.GenericParameter[2].Value.AsPointer();
+            var valueType = args.RuntimeMethodInfo->ReturnType;
 
             if (arguments.Length != 1)
             {

@@ -21,7 +21,8 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Bytecode.Instructions
 
             if (member->Type == DSharpMetadataTokenType.TypeDefinition)
             {
-                typeToInstantiate = context.ReplaceType((DSharpRuntimeTypeInfo*)member);
+                //typeToInstantiate = context.ReplaceType((DSharpRuntimeTypeInfo*)member);
+                typeToInstantiate = (DSharpRuntimeTypeInfo*)member;
 
                 for (int i = 0; i < typeToInstantiate->Constructors.Length; i++)
                 {
@@ -36,7 +37,8 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Bytecode.Instructions
             }
             else if (member->Type == DSharpMetadataTokenType.Method)
             {
-                constructor = context.ReplaceMethod((DSharpRuntimeMethodInfo*)member);
+                //constructor = context.ReplaceMethod((DSharpRuntimeMethodInfo*)member);
+                constructor = (DSharpRuntimeMethodInfo*)member;
                 typeToInstantiate = constructor->DeclaringType;
             }
             else
@@ -85,10 +87,10 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Bytecode.Instructions
 
         protected override DSharpMetadataToken* RuntimeInformationHandler(DSharpRuntimeInstruction* instruction, ref DSharpExecutionContext context, DSharpMetadataToken* runtimeInfo)
         {
-            if (runtimeInfo->Type == DSharpMetadataTokenType.TypeDefinition)
-            {
-                return (DSharpMetadataToken*)context.GetType(*runtimeInfo);
-            }
+            //if (runtimeInfo->Type == DSharpMetadataTokenType.TypeDefinition)
+            //{
+            //    return (DSharpMetadataToken*)context.GetType(*runtimeInfo);
+            //}
 
             return runtimeInfo;
         }

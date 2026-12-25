@@ -109,6 +109,8 @@ namespace DialogMaker.Core.Scripting.Runtime.Generics
 
         public IDSharpMemberInfo GetGenericMember(IDSharpMemberInfo memberInfo)
         {
+            memberInfo = memberInfo.GenericTemplate ?? memberInfo;
+
             return memberInfo.MemberType switch
             {
                 DSharpMetadataTokenType.TypeDefinition => ChildrenTypes[(IDSharpType)memberInfo],

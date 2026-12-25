@@ -1,6 +1,8 @@
 ﻿using DialogMaker.Core.Scripting.Runtime.Executor.TypesInfo;
+using DialogMaker.Core.Scripting.Runtime.Generics;
 using System.Runtime.CompilerServices;
 using System.Runtime.ExceptionServices;
+using static DialogMaker.Core.Scripting.Compiler.DSharpCaptureInfo;
 
 namespace DialogMaker.Core.Scripting.Runtime.Executor
 {
@@ -109,7 +111,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor
 #endif
 
         private DSharpObject* _startInstance;
-        private UnmanagedDictionary<Pointer<DSharpMetadataToken>, Pointer<DSharpMetadataToken>> _startGenericParameters;
+        private UnmanagedArray<Pointer<DSharpRuntimeTypeInfo>> _startGenericParameters;
         private UnmanagedArray<DSharpExecutionLocalVariable> _startArguments;
         private DSharpRuntimeMethodInfo* _startMethodInfo;
 
@@ -266,7 +268,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor
         /// <returns>Value that executed method returned</returns>
         /// <exception cref="InvalidOperationException">Thread already executing</exception>
         /// <exception cref="InvalidOperationException">Stopped thread cannot be started</exception>
-        public void Start(DSharpObject* instance, UnmanagedDictionary<Pointer<DSharpMetadataToken>, Pointer<DSharpMetadataToken>> genericParameters, UnmanagedArray<DSharpExecutionLocalVariable> arguments, DSharpRuntimeMethodInfo* methodInfo)
+        public void Start(DSharpObject* instance, UnmanagedArray<Pointer<DSharpRuntimeTypeInfo>> genericParameters, UnmanagedArray<DSharpExecutionLocalVariable> arguments, DSharpRuntimeMethodInfo* methodInfo)
         {
             lock (_lock)
             {
@@ -319,7 +321,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor
             Stop();
         }
 
-        private DSharpObject* ThreadLoop(DSharpObject* instance, UnmanagedDictionary<Pointer<DSharpMetadataToken>, Pointer<DSharpMetadataToken>> genericParameters, UnmanagedArray<DSharpExecutionLocalVariable> arguments, DSharpRuntimeMethodInfo* methodInfo)
+        private DSharpObject* ThreadLoop(DSharpObject* instance, UnmanagedArray<Pointer<DSharpRuntimeTypeInfo>> genericParameters, UnmanagedArray<DSharpExecutionLocalVariable> arguments, DSharpRuntimeMethodInfo* methodInfo)
         {
             var typesProvider = Executor.RuntimeTypesProvider;
             var objectContainer = _objectsContainer;
@@ -415,7 +417,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor
                 }
                 if (!methodInfo->IsStatic && !instance->Type->IsInheritFrom(methodInfo->DeclaringType))
                 {
-                    throw new InvalidOperationException($"Unable to invoke method \"{methodInfo->ToString()}\" ({methodInfo->MetadataToken}) with object instance \"{instance->Type->ToString()}\" ({instance->Type->MetadataToken}) that not declares calling method");
+                    throw new DSharpException($"Unable to invoke method \"{methodInfo->ToString()}\" ({methodInfo->MetadataToken}){(methodExecutor->PreviousExecutor != null ? $" at {methodExecutor->PreviousExecutor->MethodInfo->Name} " : string.Empty)} with object instance \"{instance->Type->ToString()}\" ({instance->Type->MetadataToken}) that not declares calling method");
                 }
 
                 if (!continueExecuting)
@@ -429,8 +431,35 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor
 
                     var bytecode = typesProvider.GetRuntimeBytecode(methodInfo);
                     int variablesCount = bytecode->Variables.Length;
+                    int referencedMembersCount = bytecode->ReferencedMembers.Length;
                     uint catchFinallyCount = bytecode->CatchBlocksCount + bytecode->FinallyBlocksCount;
+                    int referencedMembersSize = 0;
+                    DSharpRuntimeExecutingGenericParametersProvider? genericParametersProvider = null;
+                    int firstReplacedReferencedMemberIndex = -1;
+                    DSharpMetadataToken* firstReplacedReferencedMember = null;
+
+                    if (!genericParameters.IsNull && genericParameters.Length > 0)
+                    {
+                        genericParametersProvider = new(typesProvider, genericParameters);
+                        var normalProvider = genericParametersProvider.Value;
+
+                        for (int i = 0; i < referencedMembersCount; i++)
+                        {
+                            var runtimeMember = bytecode->ReferencedMembers[i].AsPointer();
+                            var managedMember = typesProvider.GetManagedMember(runtimeMember);
+
+                            if (managedMember.TryMakeGenericRecursive(normalProvider, out var replacedMember))
+                            {
+                                firstReplacedReferencedMember = typesProvider.GetMember(replacedMember);
+                                firstReplacedReferencedMemberIndex = i;
+                                referencedMembersSize = referencedMembersCount * sizeof(Pointer<DSharpMetadataToken>);
+                                break;
+                            }
+                        }
+                    }
+
                     int extraSize = variablesCount * sizeof(DSharpExecutionLocalVariable) +
+                                    referencedMembersSize +
                                     (int)bytecode->ScopesCount * sizeof(DSharpStack.Scope) +
                                     (int)catchFinallyCount * sizeof(DSharpTryCatchFinallyDescription) +
                                     (int)bytecode->FinallyBlocksCount * sizeof(uint);
@@ -470,13 +499,45 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor
                         instance->IsInitialized = true;
                     }
 
+                    if (firstReplacedReferencedMember != null && genericParametersProvider != null)
+                    {
+                        var normalProvider = genericParametersProvider.Value;
+                        var referencedMembers = builder.AllocateArray<Pointer<DSharpMetadataToken>>(referencedMembersCount);
+
+                        if (firstReplacedReferencedMemberIndex > 0)
+                        {
+                            Unsafe.CopyBlockUnaligned(referencedMembers.GetItemReference(0), bytecode->ReferencedMembers.GetItemReference(0), (uint)(firstReplacedReferencedMemberIndex * sizeof(Pointer<DSharpMetadataToken>)));
+                        }
+
+                        referencedMembers[firstReplacedReferencedMemberIndex] = firstReplacedReferencedMember;
+
+                        for (int i = firstReplacedReferencedMemberIndex + 1; i < referencedMembersCount; i++)
+                        {
+                            var runtimeMember = bytecode->ReferencedMembers[i].AsPointer();
+                            var managedMember = typesProvider.GetManagedMember(runtimeMember);
+
+                            if (managedMember.TryMakeGenericRecursive(normalProvider, out var replacedMember))
+                            {
+                                referencedMembers[i] = typesProvider.GetMember(replacedMember);
+                            }
+                            else
+                            {
+                                referencedMembers[i] = runtimeMember;
+                            }
+                        }
+                    }
+                    else
+                    {
+                        newMethodExecutor->ReferencedMembers = bytecode->ReferencedMembers;
+                    }
+
                     for (int i = arguments.Length; i < bytecode->Variables.Length; i++)
                     {
                         var variable = bytecode->Variables[i];
 
-                        if (genericParameters.TryGetValue(variable.Type, out var newVariableType))
+                        if (variable.TypeReferenceIndex != -1)
                         {
-                            variable.Type = (DSharpRuntimeTypeInfo*)newVariableType.Value.AsPointer();
+                            variable.Type = (DSharpRuntimeTypeInfo*)newMethodExecutor->ReferencedMembers[variable.TypeReferenceIndex].AsPointer();
                         }
 
                         newMethodExecutor->LocalVariables[i] = DSharpExecutionLocalVariable.Create(stack, variable);

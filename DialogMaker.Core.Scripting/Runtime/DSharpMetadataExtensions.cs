@@ -1809,6 +1809,8 @@ namespace DialogMaker.Core.Scripting.Runtime
 
                 static IDSharpMemberInfo? GetSameMember(IEnumerable<IDSharpMemberInfo> members, IDSharpMemberInfo genericTemplate)
                 {
+                    genericTemplate = genericTemplate.GenericTemplate ?? genericTemplate;
+
                     foreach (var member in members)
                     {
                         if (member.GenericTemplate == genericTemplate)

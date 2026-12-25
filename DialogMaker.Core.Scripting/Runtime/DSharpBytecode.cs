@@ -1,8 +1,11 @@
 ﻿using DialogMaker.Core.Scripting.Compiler.Builders;
 using DialogMaker.Core.Scripting.Compiler.Formatter;
 using DialogMaker.Core.Scripting.Runtime.Executor;
+using DialogMaker.Core.Scripting.Runtime.Executor.Bytecode;
+using DialogMaker.Core.Scripting.Runtime.Executor.TypesInfo;
 using System.Collections.ObjectModel;
 using System.Runtime.CompilerServices;
+using System.Text;
 
 namespace DialogMaker.Core.Scripting.Runtime
 {
@@ -78,6 +81,34 @@ namespace DialogMaker.Core.Scripting.Runtime
             }
         }
         public void Write(Stream stream) => stream.Write(bytecode);
+
+        public unsafe override string ToString()
+        {
+            var bytes = GetBytes();
+            StringBuilder builder = new();
+            using DSharpVmMemoryManager memoryManager = new();
+            using DSharpRuntimeInformationProvider runtimeInfoProvider = new(MethodInfo.Assembly, memoryManager);
+
+            fixed (byte* pointer = bytes)
+            {
+                UnmanagedStream bytecodeStream = new((nint)pointer, bytes.Length);
+
+                for (int i = 0; i < _instructionsCount; i++)
+                {
+                    var operation = bytecodeStream.Read<DSharpBytecodeOperation>();
+
+                    if (!DSharpOperationExecutorInfos.Operations.TryGetValue(operation, out var info))
+                    {
+                        builder.AppendLine($"Invalid instruction: {operation}");
+                        continue;
+                    }
+
+                    info.ExecutorInstance.GetArgumentsCount(runtimeInfoProvider, &bytecodeStream);
+                }
+            }
+
+            return builder.ToString();
+        }
 
         [MethodImpl(MethodImplOptions.Synchronized)]
         private IReadOnlyList<IDSharpParameterInfo> Parse()

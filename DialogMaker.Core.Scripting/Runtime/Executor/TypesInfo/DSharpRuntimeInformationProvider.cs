@@ -22,6 +22,10 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.TypesInfo
         /// D# virtual machine
         /// </summary>
         public DSharpVm? Vm { get; set; }
+        /// <summary>
+        /// Enable types initialization
+        /// </summary>
+        public bool InitializeTypes { get; set; } = true;
         public DSharpRuntimeTypeInfo* Object
         {
             get
@@ -893,7 +897,12 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.TypesInfo
             }
             if (Vm == null)
             {
-                throw new InvalidOperationException($"Unable to initialize \"{type->ToString()}\" because virtual machine not provided");
+                if (InitializeTypes)
+                {
+                    throw new InvalidOperationException($"Unable to initialize \"{type->ToString()}\" because virtual machine not provided");
+                }
+
+                return;
             }
 
             static void WaitThread(DSharpThread thread)

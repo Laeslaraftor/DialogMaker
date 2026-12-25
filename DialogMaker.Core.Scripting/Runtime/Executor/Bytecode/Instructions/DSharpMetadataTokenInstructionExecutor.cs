@@ -71,7 +71,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Bytecode.Instructions
 
         internal static void CallAccessor(DSharpRuntimeInstruction instruction, ref DSharpExecutionContext context, DSharpRuntimePropertyInfo* property, DSharpPropertyAccessor accessorType, bool isInstance, bool isBase)
         {
-            property = context.ReplaceProperty(property);
+            //property = context.ReplaceProperty(property);
             DSharpObject* instance = null;
             DSharpRuntimeMethodInfo* accessor = GetAccessor(property, accessorType);
             uint parametersCount = property->GetterParametersCount;

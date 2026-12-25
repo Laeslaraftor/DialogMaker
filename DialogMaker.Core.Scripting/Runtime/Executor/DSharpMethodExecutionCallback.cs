@@ -26,7 +26,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor
         /// <summary>
         /// Generic parameter for next calling method
         /// </summary>
-        public UnmanagedDictionary<Pointer<DSharpMetadataToken>, Pointer<DSharpMetadataToken>> CallingGenericParameters;
+        public UnmanagedArray<Pointer<DSharpRuntimeTypeInfo>> CallingGenericParameters;
         /// <summary>
         /// Arguments for next calling method
         /// </summary>
@@ -79,12 +79,12 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor
             return Call(objectInstance, nextMethod, default, arguments);
         }
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static DSharpMethodExecutionCallback Call(DSharpObject* objectInstance, DSharpRuntimeMethodInfo* nextMethod, UnmanagedDictionary<Pointer<DSharpMetadataToken>, Pointer<DSharpMetadataToken>> genericParameters, UnmanagedArray<DSharpExecutionLocalVariable> arguments)
+        public static DSharpMethodExecutionCallback Call(DSharpObject* objectInstance, DSharpRuntimeMethodInfo* nextMethod, UnmanagedArray<Pointer<DSharpRuntimeTypeInfo>> genericParameters, UnmanagedArray<DSharpExecutionLocalVariable> arguments)
         {
             return Call(objectInstance, nextMethod, genericParameters, arguments, 0);
         }
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static DSharpMethodExecutionCallback Call(DSharpObject* objectInstance, DSharpRuntimeMethodInfo* nextMethod, UnmanagedDictionary<Pointer<DSharpMetadataToken>, Pointer<DSharpMetadataToken>> genericParameters, UnmanagedArray<DSharpExecutionLocalVariable> arguments, uint extraScopeOffset)
+        public static DSharpMethodExecutionCallback Call(DSharpObject* objectInstance, DSharpRuntimeMethodInfo* nextMethod, UnmanagedArray<Pointer<DSharpRuntimeTypeInfo>> genericParameters, UnmanagedArray<DSharpExecutionLocalVariable> arguments, uint extraScopeOffset)
         {
             DSharpMethodExecutionCallback result = default;
             result.Type = DSharpMethodExecutionCallbackType.RequiredCallingNextMethod;

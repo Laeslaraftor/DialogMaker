@@ -283,22 +283,23 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor
         /// </summary>
         /// <param name="metadataToken">Type metadata token</param>
         /// <returns>Runtime type info</returns>
+        [Obsolete("Use types provider for getting runtime type", true)]
         public DSharpRuntimeTypeInfo* GetType(DSharpMetadataToken metadataToken)
         {
-            var genericParameters = _executor->GenericParameters;
+            //var genericParameters = _executor->GenericParameters;
 
-            if (genericParameters.Count > 0)
-            {
-                for (int i = 0; i < genericParameters.Count; i++)
-                {
-                    var pair = genericParameters[i];
+            //if (genericParameters.Count > 0)
+            //{
+            //    for (int i = 0; i < genericParameters.Count; i++)
+            //    {
+            //        var pair = genericParameters[i];
 
-                    if (*pair.Key.AsPointer() == metadataToken)
-                    {
-                        return (DSharpRuntimeTypeInfo*)pair.Value.AsPointer();
-                    }
-                }
-            }            
+            //        if (*pair.Key.AsPointer() == metadataToken)
+            //        {
+            //            return (DSharpRuntimeTypeInfo*)pair.Value.AsPointer();
+            //        }
+            //    }
+            //}            
 
             return TypesProvider.GetRuntimeInfo(Assembly, metadataToken);
         }
@@ -308,12 +309,13 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor
         /// </summary>
         /// <param name="type">Type for replacing</param>
         /// <returns>Replaced type</returns>
+        [Obsolete("Types replacing is outdated", true)]
         public readonly DSharpRuntimeTypeInfo* ReplaceType(DSharpRuntimeTypeInfo* type)
         {
-            if (_executor->GenericParameters.TryGetValue((DSharpMetadataToken*)type, out var result))
-            {
-                return (DSharpRuntimeTypeInfo*)result.Value.AsPointer();
-            }
+            //if (_executor->GenericParameters.TryGetValue((DSharpMetadataToken*)type, out var result))
+            //{
+            //    return (DSharpRuntimeTypeInfo*)result.Value.AsPointer();
+            //}
 
             return type;
         }
@@ -323,12 +325,13 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor
         /// </summary>
         /// <param name="method">Method for replacing</param>
         /// <returns>Replaced method</returns>
+        [Obsolete("Methods replacing is outdated", true)]
         public readonly DSharpRuntimeMethodInfo* ReplaceMethod(DSharpRuntimeMethodInfo* method)
         {
-            if (_executor->GenericParameters.TryGetValue((DSharpMetadataToken*)method, out var result))
-            {
-                return (DSharpRuntimeMethodInfo*)result.Value.AsPointer();
-            }
+            //if (_executor->GenericParameters.TryGetValue((DSharpMetadataToken*)method, out var result))
+            //{
+            //    return (DSharpRuntimeMethodInfo*)result.Value.AsPointer();
+            //}
 
             return method;
         }
@@ -338,12 +341,13 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor
         /// </summary>
         /// <param name="property">Property for replacing</param>
         /// <returns>Replaced property</returns>
+        [Obsolete("Properties replacing is outdated", true)]
         public readonly DSharpRuntimePropertyInfo* ReplaceProperty(DSharpRuntimePropertyInfo* property)
         {
-            if (_executor->GenericParameters.TryGetValue((DSharpMetadataToken*)property, out var result))
-            {
-                return (DSharpRuntimePropertyInfo*)result.Value.AsPointer();
-            }
+            //if (_executor->GenericParameters.TryGetValue((DSharpMetadataToken*)property, out var result))
+            //{
+            //    return (DSharpRuntimePropertyInfo*)result.Value.AsPointer();
+            //}
 
             return property;
         }
@@ -353,12 +357,13 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor
         /// </summary>
         /// <param name="memberToken">Member token for replacing</param>
         /// <returns>Replaced member</returns>
+        [Obsolete("Members replacing is outdated", true)]
         public readonly DSharpMetadataToken* ReplaceMember(DSharpMetadataToken* memberToken)
         {
-            if (_executor->GenericParameters.TryGetValue(memberToken, out var result))
-            {
-                return result.Value.AsPointer();
-            }
+            //if (_executor->GenericParameters.TryGetValue(memberToken, out var result))
+            //{
+            //    return result.Value.AsPointer();
+            //}
 
             return memberToken;
         }

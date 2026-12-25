@@ -55,13 +55,16 @@ namespace DialogMaker.Core.Scripting.Runtime.Generics
             {
                 return original;
             }
+
+            var memberTemplate = original.GenericTemplate ?? original;
+
             if (declaringType is DSharpGenericType declaringGenericType)
             {
-                return (T)declaringGenericType.GetGenericMember(original);
+                return (T)declaringGenericType.GetGenericMember(memberTemplate);
             }
             else
             {
-                return (T)declaringType[original.MemberType].First(m => Equals(m.GenericTemplate, original));
+                return (T)declaringType[original.MemberType].First(m => Equals(m.GenericTemplate, memberTemplate));
             }
         }
 

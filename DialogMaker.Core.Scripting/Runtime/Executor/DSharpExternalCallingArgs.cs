@@ -7,7 +7,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor
     /// </summary>
     public unsafe struct DSharpExternalCallingArgs(DSharpObject* instance, 
                                                    DSharpRuntimeMethodInfo* runtimeMethodInfo,
-                                                   UnmanagedDictionary<Pointer<DSharpMetadataToken>, Pointer<DSharpMetadataToken>> genericParameter,
+                                                   UnmanagedArray<Pointer<DSharpRuntimeTypeInfo>> genericParameter,
                                                    UnmanagedArray<DSharpExecutionLocalVariable> arguments,
                                                    DSharpStack stack,
                                                    IDSharpAssembly assembly)
@@ -23,7 +23,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor
         /// <summary>
         /// Called method generic parameters
         /// </summary>
-        public UnmanagedDictionary<Pointer<DSharpMetadataToken>, Pointer<DSharpMetadataToken>> GenericParameter { get; } = genericParameter;
+        public UnmanagedArray<Pointer<DSharpRuntimeTypeInfo>> GenericParameter { get; } = genericParameter;
         /// <summary>
         /// Calling arguments
         /// </summary>

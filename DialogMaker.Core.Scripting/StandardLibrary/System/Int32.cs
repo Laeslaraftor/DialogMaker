@@ -25,6 +25,7 @@ public struct Int32
             }
 
             char symbol = value[i];
+            Console.WriteLine("current symbol: " + symbol);
 
             if (char.TryParseDigit(symbol, out int number))
             {

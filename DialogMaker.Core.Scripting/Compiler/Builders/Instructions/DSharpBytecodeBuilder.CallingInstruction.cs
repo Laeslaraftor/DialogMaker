@@ -1,4 +1,5 @@
 ﻿using DialogMaker.Core.Scripting.Runtime;
+using static DialogMaker.Core.Scripting.Runtime.DSharpDelegateType;
 
 namespace DialogMaker.Core.Scripting.Compiler.Builders
 {
@@ -36,8 +37,9 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
 
                     if (CallingInfo != null)
                     {
-                        var replacedTypes = CallingInfo.Callable.GetReplacedTypesByGenericParameters(BytecodeBuilder.Method.Assembly, [.. CallingInfo.GenericParameters.Values]);
-                        size += sizeof(int) + replacedTypes.Count * 2 * DSharpBytecodeBuilderWriteContext.TokenIndexSize;
+                        size += sizeof(int) + CallingInfo.GenericParameters.Count * DSharpBytecodeBuilderWriteContext.TokenIndexSize;
+                        //var replacedTypes = CallingInfo.Callable.GetReplacedTypesByGenericParameters(BytecodeBuilder.Method.Assembly, [.. CallingInfo.GenericParameters.Values]);
+                        //size += sizeof(int) + replacedTypes.Count * 2 * DSharpBytecodeBuilderWriteContext.TokenIndexSize;
                     }
 
                     return size;
@@ -65,15 +67,22 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
 
                 if (callingInfo != null)
                 {
-                    var replacedTypes = callingInfo.Callable.GetReplacedTypesByGenericParameters(BytecodeBuilder.Method.Assembly, [.. callingInfo.GenericParameters.Values]);
+                    context.BytecodeStream.Write(callingInfo.GenericParameters.Count);
 
-                    context.BytecodeStream.Write(replacedTypes.Count);
-
-                    foreach (var info in replacedTypes)
+                    foreach (var genericParameter in callingInfo.GenericParameters.Values)
                     {
-                        context.AddMemberReferenceAndWrite(info.Key);
-                        context.AddMemberReferenceAndWrite(info.Value);
+                        context.AddMemberReferenceAndWrite(genericParameter);
                     }
+
+                    //var replacedTypes = callingInfo.Callable.GetReplacedTypesByGenericParameters(BytecodeBuilder.Method.Assembly, [.. callingInfo.GenericParameters.Values]);
+
+                    //context.BytecodeStream.Write(replacedTypes.Count);
+
+                    //foreach (var info in replacedTypes)
+                    //{
+                    //    context.AddMemberReferenceAndWrite(info.Key);
+                    //    context.AddMemberReferenceAndWrite(info.Value);
+                    //}
                 }
             }
 
@@ -115,13 +124,17 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
 
                 if (callingInfo != null)
                 {
-                    var replacedTypes = callingInfo.Callable.GetReplacedTypesByGenericParameters(BytecodeBuilder.Method.Assembly, [.. callingInfo.GenericParameters.Values]);
-
-                    foreach (var info in replacedTypes)
+                    foreach (var genericParameter in callingInfo.GenericParameters.Values)
                     {
-                        yield return info.Key;
-                        yield return info.Value;
+                        yield return genericParameter;
                     }
+                    //var replacedTypes = callingInfo.Callable.GetReplacedTypesByGenericParameters(BytecodeBuilder.Method.Assembly, [.. callingInfo.GenericParameters.Values]);
+
+                    //foreach (var info in replacedTypes)
+                    //{
+                    //    yield return info.Key;
+                    //    yield return info.Value;
+                    //}
                 }
             }
 
