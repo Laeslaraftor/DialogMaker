@@ -380,7 +380,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.TypesInfo
 
             if (result == null)
             {
-                result = GetMember(methodInfo, cachedInfo.Methods, t => t.AsPointer()->Constructors);
+                result = GetMember(methodInfo, cachedInfo.Methods, static t => t.AsPointer()->Constructors);
             }
 
             return result;

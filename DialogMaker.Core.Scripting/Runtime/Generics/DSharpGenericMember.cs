@@ -11,8 +11,11 @@ namespace DialogMaker.Core.Scripting.Runtime.Generics
         {
             get
             {
-                _metadataToken ??= Registration.Register(this);
-                return _metadataToken.Value;
+                lock (_lock)
+                {
+                    _metadataToken ??= Registration.Register(this);
+                    return _metadataToken.Value;
+                }
             }
         }
         public DSharpMetadataTokenType MemberType => GenericTemplate.MemberType;
@@ -31,6 +34,11 @@ namespace DialogMaker.Core.Scripting.Runtime.Generics
         IDSharpAssembly IDSharpGenericReplacedTypesProvider.CurrentAssembly => Assembly;
 
         private DSharpMetadataToken? _metadataToken;
+#if NET9_0_OR_GREATER
+        private readonly Lock _lock = new();
+#else
+        private readonly object _lock = new();
+#endif
 
         #region Controls
 

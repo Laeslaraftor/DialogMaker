@@ -38,6 +38,11 @@ namespace DialogMaker.Core.Scripting.Runtime.Generics
         IEnumerable<TGeneric> IReadOnlyDictionary<TMember, TGeneric>.Values => Values;
 
         private readonly List<TGeneric?> _genericMembers = [];
+#if NET9_0_OR_GREATER
+        private readonly Lock _lock = new();
+#else
+        private readonly object _lock = new();
+#endif
 
         #region Controls
 
@@ -61,35 +66,38 @@ namespace DialogMaker.Core.Scripting.Runtime.Generics
 
         private TGeneric GetMember(int index)
         {
-            TGeneric genericMember;
-            var member = Keys[index];
-
-            if (index < _genericMembers.Count)
+            lock (_lock)
             {
-                var currentGeneric = _genericMembers[index];
+                TGeneric genericMember;
+                var member = Keys[index];
 
-                if (currentGeneric == null ||
-                    !Equals(currentGeneric.GenericTemplate, member))
+                if (index < _genericMembers.Count)
                 {
-                    currentGeneric = fabric(registration, genericType, member);
-                    _genericMembers[index] = currentGeneric;
+                    var currentGeneric = _genericMembers[index];
+
+                    if (currentGeneric == null ||
+                        !Equals(currentGeneric.GenericTemplate, member))
+                    {
+                        currentGeneric = fabric(registration, genericType, member);
+                        _genericMembers[index] = currentGeneric;
+                    }
+
+                    genericMember = currentGeneric;
+                }
+                else
+                {
+                    genericMember = fabric(registration, genericType, member);
+
+                    for (int i = 0; i < index - _genericMembers.Count; i++)
+                    {
+                        _genericMembers.Add(default);
+                    }
+
+                    _genericMembers.Add(genericMember);
                 }
 
-                genericMember = currentGeneric;
+                return genericMember;
             }
-            else
-            {
-                genericMember = fabric(registration, genericType, member);
-
-                for (int i = 0; i < index - _genericMembers.Count; i++)
-                {
-                    _genericMembers.Add(default);
-                }
-
-                _genericMembers.Add(genericMember);
-            }
-
-            return genericMember;
         }
 
         #endregion

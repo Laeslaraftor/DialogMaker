@@ -85,7 +85,7 @@ namespace DialogMaker.Core.Tests
         [TestCase("System.Linq.Enumerator.<>Enumerable_Union_112_34`1", "GetEnumerator")]
         [TestCase("System.Linq.Enumerator.<>Enumerable_Union_112_34`1.<>Enumerator_Union_112_34", "MoveNext")]
         [TestCase("System.Linq.Enumerator.<>Enumerable_Union_208_34`1.<>Enumerator_Union_208_34", "MoveNext")]
-        [TestCase("System.Linq.<>Enumerable_Union_208_34<System.String>.<>Enumerator_Union_208_34", "MoveNext")]
+        [TestCase("System.Linq.Enumerator.<>Enumerable_Union_208_34<System.String>.<>Enumerator_Union_208_34", "MoveNext")]
         [TestCase("Program", "TestPlayersArray")]
         [TestCase("Program", "TestExceptionHandling")]
         [TestCase("Program", "Main")]

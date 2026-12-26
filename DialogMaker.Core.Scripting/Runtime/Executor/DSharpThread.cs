@@ -440,7 +440,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor
 
                     if (!genericParameters.IsNull && genericParameters.Length > 0)
                     {
-                        genericParametersProvider = new(typesProvider, genericParameters);
+                        genericParametersProvider = new(typesProvider, methodInfo, genericParameters);
                         var normalProvider = genericParametersProvider.Value;
 
                         for (int i = 0; i < referencedMembersCount; i++)
@@ -525,6 +525,8 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor
                                 referencedMembers[i] = runtimeMember;
                             }
                         }
+
+                        newMethodExecutor->ReferencedMembers = referencedMembers;
                     }
                     else
                     {

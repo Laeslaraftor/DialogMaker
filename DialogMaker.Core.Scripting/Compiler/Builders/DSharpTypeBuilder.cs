@@ -312,6 +312,15 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
         public bool RemoveBaseType(IDSharpType type) => _baseTypes.Remove(type);
         public void ClearBaseTypes() => _baseTypes.Clear();
 
+        internal void InjectGenericType(DSharpTypeBuilder genericType)
+        {
+            if (!genericType.IsGeneric)
+            {
+                throw new ArgumentException($"Type should be generic", nameof(genericType));
+            }
+
+            _genericTypes.Add(genericType);
+        }
         public DSharpTypeBuilder CreateGenericType(string name)
         {
             var type = CreateType(name, true);

@@ -348,10 +348,13 @@ namespace DialogMaker.Core.Scripting.Compiler
             Dictionary<DSharpTypeBuilder, DSharpTypeBuilder>? methodToGenericTypes = null;
             Dictionary<DSharpMethodBuilderParameter, DSharpFieldBuilder>? methodParametersToEnumeratorFields = null;
             DSharpMethodBuilder? getEnumeratorMethod = null;
-            DSharpMethodBuilderParameter? enumerableClosureParameter = null;
             DSharpMethodBuilderParameter? enumeratorClosureParameter = null;
             DSharpFieldBuilder? closureContainerField = null;
             bool enumerableAsGenericsRoot = false;
+            IDSharpType? genericEnumerable = null;
+            IDSharpMethodInfo? genericEnumerableConstructor = null;
+            IDSharpType? genericEnumerator = null;
+            IDSharpMethodInfo? genericEnumeratorConstructor = null;
 
             if (returnType == assembly.IEnumerableType ||
                 returnType.GenericTemplate == assembly.TypedIEnumerableType)
@@ -376,14 +379,20 @@ namespace DialogMaker.Core.Scripting.Compiler
                 if (methodToGenericTypes != null)
                 {
                     newReturnType = assembly.ReplaceTypes(returnType, method.DeclaringType, methodToGenericTypes);
+                    genericEnumerable = assembly.FillGeneric(enumerableType, method.GenericParameters);
                 }
                 if (method.Parameters.Count > 0 || methodClosure != null)
                 {
                     enumerableConstructor = CreateConstructor(method, enumerableType, methodToGenericTypes);
 
+                    if (genericEnumerable != null)
+                    {
+                        genericEnumerableConstructor = genericEnumerable.Constructors.First(c => c.GenericTemplate == enumerableConstructor);
+                    }
+
                     if (methodClosure != null)
                     {
-                        enumerableClosureParameter = InsertClosureParameter(enumerableConstructor, methodClosure);
+                        InsertClosureParameter(enumerableConstructor, methodClosure);
                     }
                 }
 
@@ -414,10 +423,20 @@ namespace DialogMaker.Core.Scripting.Compiler
             if (methodToGenericTypes != null)
             {
                 enumeratorInterface = assembly.ReplaceTypes(enumeratorInterface, null, methodToGenericTypes);
+                
+                if (enumerableType == null)
+                {
+                    genericEnumerator = assembly.FillGeneric(enumeratorType, method.GenericParameters);
+                }
             }
             if (method.Parameters.Count > 0 || methodClosure != null)
             {
                 enumeratorConstructor = CreateConstructor(method, enumeratorType, methodToGenericTypes);
+
+                if (genericEnumerator != null)
+                {
+                    genericEnumeratorConstructor = genericEnumerator.Constructors.First(c => c.GenericParameters == enumeratorConstructor);
+                }
 
                 if (methodClosure != null)
                 {
@@ -479,13 +498,13 @@ namespace DialogMaker.Core.Scripting.Compiler
                         throw new DSharpCompilerException("Enumerator constructor not created when method have parameters", methodNode);
                     }
 
-                    methodCode.New(enumerableConstructor);
-                    getEnumeratorCode.New(enumeratorConstructor);
+                    methodCode.New(genericEnumerableConstructor ?? enumerableConstructor);
+                    getEnumeratorCode.New(genericEnumeratorConstructor ?? enumeratorConstructor);
                 }
                 else
                 {
-                    methodCode.New(enumerableType);
-                    getEnumeratorCode.New(enumeratorType);
+                    methodCode.New(genericEnumerable ?? enumerableType);
+                    getEnumeratorCode.New(genericEnumerator ?? enumeratorType);
                 }
 
                 getEnumeratorCode.Return();
@@ -494,11 +513,11 @@ namespace DialogMaker.Core.Scripting.Compiler
             {
                 if (enumeratorConstructor != null)
                 {
-                    methodCode.New(enumeratorConstructor);
+                    methodCode.New(genericEnumeratorConstructor ?? enumeratorConstructor);
                 }
                 else
                 {
-                    methodCode.New(enumeratorType);
+                    methodCode.New(genericEnumerator ?? enumeratorType);
                 }
             }
 
@@ -578,11 +597,12 @@ namespace DialogMaker.Core.Scripting.Compiler
 
             foreach (var genericType in method.GenericParameters)
             {
-                var newGenericType = type.CreateGenericType(genericType.Name);
-                newGenericType.GenericAttributes = genericType.GenericAttributes;
+                type.InjectGenericType(genericType);
+                //var newGenericType = type.CreateGenericType(genericType.Name);
+                //newGenericType.GenericAttributes = genericType.GenericAttributes;
 
-                replacedTypes ??= [];
-                replacedTypes.Add(genericType, newGenericType);
+                //replacedTypes ??= [];
+                //replacedTypes.Add(genericType, newGenericType);
             }
 
             return replacedTypes;

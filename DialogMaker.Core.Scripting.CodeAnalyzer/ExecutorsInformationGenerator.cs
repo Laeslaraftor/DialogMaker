@@ -70,7 +70,7 @@ namespace DialogMaker.Core.Scripting.CodeAnalyzer
                 var textValue = executorAttribute.ConstructorArguments[0].Value?.ToString();
 
                 if (textValue == null ||
-                    !GeneratedTypes.TryGetValue(textValue, out executorTypeFullName))
+                    !TryGetGeneratedType(textValue, out executorTypeFullName))
                 {
                     executorTypeFullName = $"global::DialogMaker.Core.Scripting.Runtime.Executor.Bytecode.Instructions.DSharp{fieldSymbol.Name}InstructionExecutor";
                 }

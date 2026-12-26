@@ -94,7 +94,7 @@ namespace DialogMaker.Core.Scripting.CodeAnalyzer
                     string? name = typedConstant.Value?.ToString();
 
                     if (name != null && typedConstant.Value is IErrorTypeSymbol && 
-                        CodeGeneratorHelper.GeneratedTypes.TryGetValue(name, out name))
+                        CodeGeneratorHelper.TryGetGeneratedType(name, out name))
                     {
                     }
 
