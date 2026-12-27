@@ -35,9 +35,9 @@ namespace DialogMaker.Core.Scripting.Runtime.Generics
                 result = CreateImplementedMember(original);
                 var startIndex = _replacedMembers.Count;
 
-                for (int i = 0; i < index - _replacedMembers.Count; i++)
+                while (_replacedMembers.Count < index)
                 {
-                    _replacedMembers.Add(new(originalImplemented[startIndex + i], default));
+                    _replacedMembers.Add(new(originalImplemented[_replacedMembers.Count], default));
                 }
 
                 _replacedMembers.Add(new(original, result));

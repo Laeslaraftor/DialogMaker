@@ -88,7 +88,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Generics
                 {
                     genericMember = fabric(registration, genericType, member);
 
-                    for (int i = 0; i < index - _genericMembers.Count; i++)
+                    while (_genericMembers.Count < index)
                     {
                         _genericMembers.Add(default);
                     }
