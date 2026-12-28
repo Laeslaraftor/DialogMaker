@@ -3,8 +3,8 @@ using DialogMaker.Core.Scripting.Runtime;
 
 namespace DialogMaker.Core.Scripting.Compiler.Builders.References
 {
-    internal class DSharpIndexerReferenceBuilder(DSharpAssemblyReferencesBuilder builder, IDSharpIndexerInfo indexerInfo)
-        : DSharpParameterizedMemberReferenceBuilder<IDSharpIndexerInfo>(builder, indexerInfo)
+    internal class DSharpIndexerReferenceBuilder(IDSharpReferencesProvider referencesProvider, IDSharpIndexerInfo indexerInfo)
+        : DSharpParameterizedMemberReferenceBuilder<IDSharpIndexerInfo>(referencesProvider, indexerInfo)
     {
         public override DSharpMetadataTokenType MemberType => DSharpMetadataTokenType.Indexer;
 

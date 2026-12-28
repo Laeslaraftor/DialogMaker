@@ -3,7 +3,7 @@
 namespace DialogMaker.Core.Scripting.Runtime.Generics
 {
     internal abstract class DSharpGenericMember<T>(IDSharpGenericMemberRegistration registration, T genericTemplate, IDSharpGenericType? newDeclaringType)
-        : IDSharpMemberInfo, IDSharpGenericMember
+        : IDSharpMemberInfo, IDSharpGenericMember, IDSharpTypeContainedMemberReference
         where T : IDSharpMemberInfo
     {
         public IDSharpAssembly Assembly => Registration.Assembly;
@@ -32,6 +32,24 @@ namespace DialogMaker.Core.Scripting.Runtime.Generics
 
         IDSharpMemberInfo? IDSharpMemberInfo.GenericTemplate => GenericTemplate;
         IDSharpAssembly IDSharpGenericReplacedTypesProvider.CurrentAssembly => Assembly;
+        IDSharpTypeReference? IDSharpTypeContainedMemberReference.DeclaringTypeReference
+        {
+            get
+            {
+                var declaringType = DeclaringType;
+
+                if (declaringType == null)
+                {
+                    return null;
+                }
+                if (declaringType is IDSharpTypeReference reference)
+                {
+                    return reference;
+                }
+
+                return Assembly.MembersInfoProvider.GetReference<IDSharpTypeReference>(declaringType);
+            }
+        }
 
         private DSharpMetadataToken? _metadataToken;
 #if NET9_0_OR_GREATER
@@ -41,6 +59,9 @@ namespace DialogMaker.Core.Scripting.Runtime.Generics
 #endif
 
         #region Controls
+
+        IDSharpMemberInfo IDSharpMemberReference.Resolve() => this;
+        void IDSharpMemberReference.Write(Stream stream) => WriteAsReference(stream);
 
         public bool TryGetReplacedType(IDSharpType genericType, [NotNullWhen(true)] out IDSharpType? result)
         {
@@ -97,6 +118,8 @@ namespace DialogMaker.Core.Scripting.Runtime.Generics
 
             return (TMember)genericDeclaringType.GetGenericMember(memberInfo);
         }
+
+        protected abstract void WriteAsReference(Stream stream);
 
         #endregion
     }

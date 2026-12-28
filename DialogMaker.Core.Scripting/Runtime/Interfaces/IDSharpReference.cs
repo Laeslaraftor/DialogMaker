@@ -9,5 +9,9 @@
         /// Type of referenced member
         /// </summary>
         public DSharpMetadataTokenType MemberType { get; }
+        /// <summary>
+        /// Name of assembly that contains referenced member
+        /// </summary>
+        public string AssemblyName { get; }
     }
 }

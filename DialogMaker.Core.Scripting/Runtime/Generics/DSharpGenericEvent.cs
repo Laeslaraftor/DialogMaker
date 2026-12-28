@@ -1,4 +1,6 @@
-﻿namespace DialogMaker.Core.Scripting.Runtime.Generics
+﻿using DialogMaker.Core.Scripting.Compiler.Formatter;
+
+namespace DialogMaker.Core.Scripting.Runtime.Generics
 {
     internal sealed class DSharpGenericEvent(IDSharpGenericMemberRegistration registration, IDSharpEventInfo genericTemplate, IDSharpGenericType newDeclaringType)
         : DSharpGenericMember<IDSharpEventInfo>(registration, genericTemplate, newDeclaringType), IDSharpEventInfo
@@ -19,6 +21,8 @@
         #region Controls
 
         public override string ToString() => DSharpMembersStringFormatter.EventToString(this);
+
+        protected override void WriteAsReference(Stream stream) => DSharpReferenceFormatter.Write(this, stream);
 
         #endregion
     }

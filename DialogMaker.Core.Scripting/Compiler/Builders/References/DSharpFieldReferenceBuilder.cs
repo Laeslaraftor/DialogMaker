@@ -3,8 +3,8 @@ using DialogMaker.Core.Scripting.Runtime;
 
 namespace DialogMaker.Core.Scripting.Compiler.Builders.References
 {
-    internal class DSharpFieldReferenceBuilder(DSharpAssemblyReferencesBuilder builder, IDSharpFieldInfo fieldInfo) 
-        : DSharpMemberReferenceBuilder<IDSharpFieldInfo>(builder, fieldInfo)
+    internal class DSharpFieldReferenceBuilder(IDSharpReferencesProvider referencesProvider, IDSharpFieldInfo fieldInfo) 
+        : DSharpMemberReferenceBuilder<IDSharpFieldInfo>(referencesProvider, fieldInfo)
     {
         public override DSharpMetadataTokenType MemberType => DSharpMetadataTokenType.Field;
 

@@ -3,8 +3,8 @@ using DialogMaker.Core.Scripting.Runtime;
 
 namespace DialogMaker.Core.Scripting.Compiler.Builders.References
 {
-    internal class DSharpEventReferenceBuilder(DSharpAssemblyReferencesBuilder builder, IDSharpEventInfo eventInfo)
-        : DSharpMemberReferenceBuilder<IDSharpEventInfo>(builder, eventInfo)
+    internal class DSharpEventReferenceBuilder(IDSharpReferencesProvider referencesProvider, IDSharpEventInfo eventInfo)
+        : DSharpMemberReferenceBuilder<IDSharpEventInfo>(referencesProvider, eventInfo)
     {
         public override DSharpMetadataTokenType MemberType => DSharpMetadataTokenType.Event;
 

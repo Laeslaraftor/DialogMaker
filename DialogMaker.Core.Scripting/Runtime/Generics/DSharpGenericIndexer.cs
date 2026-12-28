@@ -1,4 +1,6 @@
-﻿namespace DialogMaker.Core.Scripting.Runtime.Generics
+﻿using DialogMaker.Core.Scripting.Compiler.Formatter;
+
+namespace DialogMaker.Core.Scripting.Runtime.Generics
 {
     internal sealed class DSharpGenericIndexer(IDSharpGenericMemberRegistration registration, IDSharpIndexerInfo genericTemplate, IDSharpGenericType newDeclaringType)
         : DSharpGenericCallableMember<IDSharpIndexerInfo>(registration, genericTemplate, newDeclaringType), IDSharpIndexerInfo
@@ -27,6 +29,8 @@
         #region Controls
 
         public override string ToString() => DSharpMembersStringFormatter.IndexerToString(this);
+
+        protected override void WriteAsReference(Stream stream) => DSharpReferenceFormatter.WriteParameterized(this, stream);
 
         #endregion
     }

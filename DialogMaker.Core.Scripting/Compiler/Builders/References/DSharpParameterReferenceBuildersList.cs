@@ -3,7 +3,7 @@ using System.Collections;
 
 namespace DialogMaker.Core.Scripting.Compiler.Builders.References
 {
-    internal class DSharpParameterReferenceBuildersList(DSharpAssemblyReferencesBuilder builder, IReadOnlyList<IDSharpParameterInfo> parameters) 
+    internal class DSharpParameterReferenceBuildersList(IDSharpReferencesProvider referencesProvider, IReadOnlyList<IDSharpParameterInfo> parameters) 
         : IReadOnlyList<IDSharpParameterReference>
     {
         public IDSharpParameterReference this[int index]
@@ -42,7 +42,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders.References
             for (int i = 0; i < references.Length; i++)
             {
                 var parameter = parameters[i];
-                DSharpParameterReferenceBuilder reference = new(builder, parameter);
+                DSharpParameterReferenceBuilder reference = new(referencesProvider, parameter);
                 references[i] = new(parameter, reference);
             }
 

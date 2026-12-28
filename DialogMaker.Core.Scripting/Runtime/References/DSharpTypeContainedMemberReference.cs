@@ -7,6 +7,7 @@ namespace DialogMaker.Core.Scripting.Runtime.References
     {
         public IDSharpAssembly Assembly { get; } = assembly;
         public DSharpMetadataTokenType MemberType { get; } = data.MemberType;
+        public string AssemblyName { get; } = data.AssemblyName;
         public string Name { get; } = data.Name;
         public IDSharpTypeReference? DeclaringTypeReference { get; } = data.DeclaringTypeReference;
 

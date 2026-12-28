@@ -9,6 +9,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Formatter
         public static void WriteBase(IDSharpReference reference, Stream stream)
         {
             stream.Write(reference.MemberType);
+            stream.WriteString(reference.AssemblyName);
         }
         public static void Write(IDSharpTypeContainedMemberReference reference, Stream stream)
         {
@@ -101,10 +102,11 @@ namespace DialogMaker.Core.Scripting.Compiler.Formatter
         private static DSharpTypeContainedMemberReferenceFormattedData ReadMember(IDSharpAssembly assembly, Stream stream)
         {
             var type = stream.Read<DSharpMetadataTokenType>();
+            var assemblyName = stream.ReadString();
             var name = stream.ReadString();
             var declaringTypeReference = ReadNullableType(assembly, stream);
 
-            return new(type, name, declaringTypeReference);
+            return new(type, assemblyName, name, declaringTypeReference);
         }
 
         private static ReadOnlyCollection<IDSharpParameterReference> ReadAllParameters(IDSharpAssembly assembly, Stream stream)

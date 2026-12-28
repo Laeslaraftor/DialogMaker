@@ -21,7 +21,8 @@ namespace DialogMaker.Core.Scripting.Runtime
                 result = null;
                 return false;
             }
-            if (assembly.MembersInfoProvider.Members.TryGetValue(reference.MemberType, out var members))
+            if (reference.AssemblyName == assembly.Name &&
+                assembly.MembersInfoProvider.Members.TryGetValue(reference.MemberType, out var members))
             {
                 for (int i = 0; i < members.Count; i++)
                 {
@@ -57,7 +58,8 @@ namespace DialogMaker.Core.Scripting.Runtime
         /// <returns>Is provided member equals to reference described</returns>
         public static bool Equals(IDSharpMemberReference reference, IDSharpMemberInfo memberInfo)
         {
-            if (reference.Name != memberInfo.Name)
+            if (reference.AssemblyName != memberInfo.Assembly.Name ||
+                reference.Name != memberInfo.Name)
             {
                 return false;
             }

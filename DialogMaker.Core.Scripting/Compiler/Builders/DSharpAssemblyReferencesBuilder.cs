@@ -23,7 +23,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
     /// Member references inside assembly builder
     /// </summary>
     /// <param name="owner">Assembly that should owns references</param>
-    public sealed class DSharpAssemblyReferencesBuilder(IDSharpAssembly owner) : IReadOnlyCollection<ReferenceInfo>
+    public sealed class DSharpAssemblyReferencesBuilder(IDSharpAssembly owner) : IDSharpReferencesProvider, IReadOnlyCollection<ReferenceInfo>
     {
         /// <summary>
         /// Assembly that owns references
@@ -38,6 +38,8 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
         private readonly Dictionary<IDSharpMemberInfo, ReferenceInfo> _localMemberReferences = [];
 
         #region Controls
+
+        IDSharpMemberReference IDSharpReferencesProvider.GetReference(IDSharpMemberInfo memberInfo) => GetReference(memberInfo).Reference;
 
         /// <summary>
         /// Check member availability for creating reference for it.
@@ -139,14 +141,14 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
                 throw new ArgumentException($"Unable to create reference to \"{memberInfo}\" because it from unknown assembly. Add reference to this assembly first.", nameof(memberInfo));
             }
 
+            referenceInfo = CreateReference(memberInfo);
+
             if (memberInfo.Assembly == Owner)
             {
-                referenceInfo = CreateLocalReference(memberInfo);
                 _localMemberReferences.Add(memberInfo, referenceInfo);
             }
             else
             {
-                referenceInfo = CreateReference(memberInfo);
                 _memberReferences.Add(memberInfo, referenceInfo);
             }
 
@@ -162,47 +164,13 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
             return _memberReferences.Remove(memberInfo);
         }
 
-        private ReferenceInfo CreateLocalReference(IDSharpMemberInfo memberInfo)
-        {
-            DSharpLocalMemberReferenceBuilder reference = new(this, memberInfo);
-
-            return new(reference, new DSharpLocalTypeToken(memberInfo));
-        }
         private ReferenceInfo CreateReference(IDSharpMemberInfo memberInfo)
         {
-            IDSharpMemberReference reference;
+            var reference = CreateReference(this, memberInfo);
 
-            if (memberInfo is IDSharpType type)
+            if (memberInfo.Assembly == Owner)
             {
-                reference = new DSharpTypeReferenceBuilder(this, type);
-            }
-            else if (memberInfo is IDSharpFieldInfo field)
-            {
-                reference = new DSharpFieldReferenceBuilder(this, field);
-            }
-            else if (memberInfo is IDSharpIndexerInfo indexer)
-            {
-                reference = new DSharpIndexerReferenceBuilder(this, indexer);
-            }
-            else if (memberInfo is IDSharpPropertyInfo propertyInfo)
-            {
-                reference = new DSharpPropertyReferenceBuilder(this, propertyInfo);
-            }
-            else if (memberInfo is IDSharpMethodInfo method)
-            {
-                reference = new DSharpMethodReferenceBuilder(this, method);
-            }
-            else if (memberInfo is IDSharpOperatorInfo @operator)
-            {
-                reference = new DSharpOperatorReferenceBuilder(this, @operator);
-            }
-            else if (memberInfo is IDSharpEventInfo @event)
-            {
-                reference = new DSharpEventReferenceBuilder(this, @event);
-            }
-            else
-            {
-                throw new ArgumentException($"Invalid member type: {memberInfo}", nameof(memberInfo));
+                return new(reference, new DSharpLocalTypeToken(memberInfo));
             }
 
             return new(reference, new DSharpReferenceTypeToken(this, reference));
@@ -216,6 +184,55 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
         IEnumerator IEnumerable.GetEnumerator()
         {
             return GetEnumerator();
+        }
+
+        #endregion
+
+        #region Static
+
+        internal static IDSharpMemberReference CreateReference(IDSharpReferencesProvider referencesProvider, IDSharpMemberInfo memberInfo)
+        {
+            if (memberInfo.Assembly == referencesProvider.Owner)
+            {
+                return new DSharpLocalMemberReferenceBuilder(referencesProvider, memberInfo);
+            }
+
+            IDSharpMemberReference reference;
+
+            if (memberInfo is IDSharpType type)
+            {
+                reference = new DSharpTypeReferenceBuilder(referencesProvider, type);
+            }
+            else if (memberInfo is IDSharpFieldInfo field)
+            {
+                reference = new DSharpFieldReferenceBuilder(referencesProvider, field);
+            }
+            else if (memberInfo is IDSharpIndexerInfo indexer)
+            {
+                reference = new DSharpIndexerReferenceBuilder(referencesProvider, indexer);
+            }
+            else if (memberInfo is IDSharpPropertyInfo propertyInfo)
+            {
+                reference = new DSharpPropertyReferenceBuilder(referencesProvider, propertyInfo);
+            }
+            else if (memberInfo is IDSharpMethodInfo method)
+            {
+                reference = new DSharpMethodReferenceBuilder(referencesProvider, method);
+            }
+            else if (memberInfo is IDSharpOperatorInfo @operator)
+            {
+                reference = new DSharpOperatorReferenceBuilder(referencesProvider, @operator);
+            }
+            else if (memberInfo is IDSharpEventInfo @event)
+            {
+                reference = new DSharpEventReferenceBuilder(referencesProvider, @event);
+            }
+            else
+            {
+                throw new ArgumentException($"Invalid member type: {memberInfo}", nameof(memberInfo));
+            }
+
+            return reference;
         }
 
         #endregion

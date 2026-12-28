@@ -2,13 +2,14 @@
 
 namespace DialogMaker.Core.Scripting.Compiler.Builders.References
 {
-    internal abstract class DSharpMemberReferenceBuilder<T>(DSharpAssemblyReferencesBuilder builder, T memberInfo)
+    internal abstract class DSharpMemberReferenceBuilder<T>(IDSharpReferencesProvider referencesProvider, T memberInfo)
         : IDSharpTypeContainedMemberReference
         where T : IDSharpMemberInfo
     {
-        public DSharpAssemblyReferencesBuilder Builder { get; } = builder;
-        public bool IsLocal => Member.Assembly == Builder.Owner;
+        public IDSharpReferencesProvider ReferencesProvider { get; } = referencesProvider;
+        public bool IsLocal => Member.Assembly == ReferencesProvider.Owner;
         public T Member { get; } = memberInfo;
+        public string AssemblyName => Member.Assembly.Name;
         public string Name => Member.Name;
         public abstract DSharpMetadataTokenType MemberType { get; }
         public IDSharpTypeReference? DeclaringTypeReference
@@ -22,7 +23,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders.References
                     return null;
                 }
 
-                field ??= Builder.GetReference(declaringType).Reference as IDSharpTypeReference;
+                field ??= ReferencesProvider.GetReference(declaringType) as IDSharpTypeReference;
 
                 return field;
             }

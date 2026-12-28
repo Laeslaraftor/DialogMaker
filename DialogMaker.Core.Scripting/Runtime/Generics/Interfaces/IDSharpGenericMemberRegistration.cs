@@ -4,6 +4,6 @@
     {
         public IDSharpAssembly Assembly { get; }
 
-        public DSharpMetadataToken Register(IDSharpMemberInfo memberInfo);
+        public DSharpMetadataToken Register(IDSharpGenericMember memberInfo);
     }
 }

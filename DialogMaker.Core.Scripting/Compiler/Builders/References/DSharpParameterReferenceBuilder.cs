@@ -2,7 +2,7 @@
 
 namespace DialogMaker.Core.Scripting.Compiler.Builders.References
 {
-    internal class DSharpParameterReferenceBuilder(DSharpAssemblyReferencesBuilder builder, IDSharpParameterInfo parameterInfo) 
+    internal class DSharpParameterReferenceBuilder(IDSharpReferencesProvider referencesProvider, IDSharpParameterInfo parameterInfo) 
         : IDSharpParameterReference
     {
         public DSharpMethodParameterMode Mode => parameterInfo.Mode;
@@ -17,7 +17,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders.References
 
                     if (field == null || _lastReferenceType != type)
                     {
-                        if (builder.GetReference(type).Reference is not IDSharpTypeReference typeReference)
+                        if (referencesProvider.GetReference(type) is not IDSharpTypeReference typeReference)
                         {
                             throw new InvalidOperationException($"Created reference is not type reference for \"{type}\"");
                         }
@@ -30,6 +30,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders.References
                 }
             }
         }
+        public string AssemblyName => referencesProvider.Owner.Name;
 
         private IDSharpType? _lastReferenceType;
     }

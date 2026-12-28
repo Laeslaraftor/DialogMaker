@@ -1,9 +1,10 @@
 ﻿using DialogMaker.Core.Scripting.Compiler.Builders;
+using DialogMaker.Core.Scripting.Compiler.Formatter;
 
 namespace DialogMaker.Core.Scripting.Runtime.Generics
 {
     internal sealed class DSharpGenericMethod(IDSharpGenericMemberRegistration registration, IDSharpMethodInfo genericTemplate, IDSharpGenericType newDeclaringType)
-        : DSharpGenericCallableMember<IDSharpMethodInfo>(registration, genericTemplate, newDeclaringType), IDSharpMethodInfo
+        : DSharpGenericCallableMember<IDSharpMethodInfo>(registration, genericTemplate, newDeclaringType), IDSharpMethodInfo, IDSharpMethodReference
     {
         public DSharpMethodType MethodType => GenericTemplate.MethodType;
         public bool IsVirtual => GenericTemplate.IsVirtual;
@@ -34,6 +35,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Generics
         }
         public IDSharpMethodInfo? OverrideMethod => GenericTemplate.OverrideMethod;
         public IDSharpOverridableMember? OverridenMember => GenericTemplate.OverridenMember;
+        int IDSharpMethodReference.GenericParametersCount => GenericParameters.Count;
 
         private readonly IDSharpGenericType _genericDeclaringType = newDeclaringType;
 
@@ -45,6 +47,8 @@ namespace DialogMaker.Core.Scripting.Runtime.Generics
         }
 
         public override string ToString() => DSharpMembersStringFormatter.MethodToString(this);
+
+        protected override void WriteAsReference(Stream stream) => DSharpReferenceFormatter.WriteMethod(this, stream);
 
         #endregion
     }

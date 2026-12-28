@@ -14,6 +14,16 @@ namespace DialogMaker.Core.Scripting.Compiler.Formatter
             [DSharpMetadataTokenType.Operator] = static (a, m, s) => DSharpOperatorFormatter.Write(a, (m as IDSharpOperatorInfo) ?? throw new ArgumentException($"Member should be a operator, got \"{m}\"", nameof(m)), s),
             [DSharpMetadataTokenType.Event] = static (a, m, s) => DSharpEventFormatter.Write(a, (m as IDSharpEventInfo) ?? throw new ArgumentException($"Member should be a event, got \"{m}\"", nameof(m)), s),
         };
+        public static readonly Dictionary<DSharpMetadataTokenType, Func<IDSharpAssembly, Stream, IDSharpMemberInfo>> Readers = new()
+        {
+            [DSharpMetadataTokenType.TypeDefinition] = static (a, s) => DSharpTypeFormatter.Read(a, s),
+            [DSharpMetadataTokenType.Field] = static (a, s) => DSharpFieldFormatter.Read(a, s),
+            [DSharpMetadataTokenType.Method] = static (a, s) => DSharpMethodFormatter.Read(a, s),
+            [DSharpMetadataTokenType.Property] = static (a, s) => DSharpPropertyFormatter.Read(a, s),
+            [DSharpMetadataTokenType.Indexer] = static (a, s) => DSharpPropertyFormatter.ReadIndexer(a, s),
+            [DSharpMetadataTokenType.Operator] = static (a, s) => DSharpOperatorFormatter.Read(a, s),
+            [DSharpMetadataTokenType.Event] = static (a, s) => DSharpEventFormatter.Read(a, s),
+        };
 
         public static void WriteAllPairTokens<TKey, TValue>(IDSharpAssembly assembly, IReadOnlyDictionary<TKey, TValue> members, Stream stream)
             where TKey : notnull, IDSharpMemberInfo
@@ -163,6 +173,19 @@ namespace DialogMaker.Core.Scripting.Compiler.Formatter
             }
 
             throw new ArgumentException($"Unable to get writer for \"{memberInfo}\"");
+        }
+        public static IDSharpMemberInfo ReadAuto(IDSharpAssembly assembly, Stream stream)
+        {
+            var startPosition = stream.Position;
+            var tokenType = stream.Read<DSharpMetadataTokenType>();
+            stream.Position = startPosition;
+
+            if (Readers.TryGetValue(tokenType, out var reader))
+            {
+                return reader(assembly, stream);
+            }
+
+            throw new ArgumentException($"Unable to get writer for \"{tokenType}\"");
         }
     }
 }

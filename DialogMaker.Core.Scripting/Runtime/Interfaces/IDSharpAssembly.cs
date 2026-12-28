@@ -16,9 +16,13 @@ namespace DialogMaker.Core.Scripting.Runtime
         /// </summary>
         public string Name { get; }
         /// <summary>
+        /// Assembly version
+        /// </summary>
+        public DSharpAssemblyVersion Version { get; }
+        /// <summary>
         /// All types in current assembly
         /// </summary>
-        public IReadOnlyCollection<IDSharpType> Types { get; }
+        public IReadOnlyList<IDSharpType> Types { get; }
         /// <summary>
         /// Root type of all D# object (<see cref="DSharpBuildInTypes.Object"/>)
         /// </summary>

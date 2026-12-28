@@ -3,8 +3,8 @@ using DialogMaker.Core.Scripting.Runtime;
 
 namespace DialogMaker.Core.Scripting.Compiler.Builders.References
 {
-    internal class DSharpTypeReferenceBuilder(DSharpAssemblyReferencesBuilder builder, IDSharpType type)
-        : DSharpMemberReferenceBuilder<IDSharpType>(builder, type), IDSharpTypeReference
+    internal class DSharpTypeReferenceBuilder(IDSharpReferencesProvider referencesProvider, IDSharpType type)
+        : DSharpMemberReferenceBuilder<IDSharpType>(referencesProvider, type), IDSharpTypeReference
     {
         public override DSharpMetadataTokenType MemberType => DSharpMetadataTokenType.TypeDefinition;
         public string? Namespace => Member.Namespace;
@@ -18,7 +18,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders.References
                     return null;
                 }
 
-                field ??= new DSharpTypeReferenceBuildersList(Builder, Member.GenericParameters);
+                field ??= new DSharpTypeReferenceBuildersList(ReferencesProvider, Member.GenericParameters);
 
                 return field;
             }

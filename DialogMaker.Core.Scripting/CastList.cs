@@ -2,7 +2,7 @@
 
 namespace DialogMaker.Core.Scripting
 {
-    internal class CastList<TOriginal, TValue>(IList<TOriginal> list, Func<TOriginal, TValue> cast) : IReadOnlyList<TValue>
+    internal sealed class CastList<TOriginal, TValue>(IReadOnlyList<TOriginal> list, Func<TOriginal, TValue> cast) : IReadOnlyList<TValue>
     {
         public TValue this[int index] => cast(list[index]);
         public int Count => list.Count;

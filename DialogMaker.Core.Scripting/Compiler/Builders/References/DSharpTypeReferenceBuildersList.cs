@@ -3,7 +3,7 @@ using System.Collections;
 
 namespace DialogMaker.Core.Scripting.Compiler.Builders.References
 {
-    internal class DSharpTypeReferenceBuildersList(DSharpAssemblyReferencesBuilder builder, IReadOnlyList<IDSharpType> types)
+    internal class DSharpTypeReferenceBuildersList(IDSharpReferencesProvider referencesProvider, IReadOnlyList<IDSharpType> types)
         : IReadOnlyList<IDSharpTypeReference>
     {
         public IDSharpTypeReference this[int index]
@@ -42,9 +42,9 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders.References
             for (int i = 0; i < references.Length; i++)
             {
                 var type = types[i];
-                var reference = builder.GetReference(type);
+                var reference = referencesProvider.GetReference(type);
 
-                if (reference.Reference is not IDSharpTypeReference typeReference)
+                if (reference is not IDSharpTypeReference typeReference)
                 {
                     throw new InvalidOperationException($"Created reference is not type reference for \"{type}\"");
                 }

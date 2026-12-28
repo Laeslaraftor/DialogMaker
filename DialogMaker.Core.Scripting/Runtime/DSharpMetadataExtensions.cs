@@ -1440,6 +1440,203 @@ namespace DialogMaker.Core.Scripting.Runtime
             /// <param name="stream">Stream in which assembly will be wrote</param>
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
             public void Save(Stream stream) => DSharpAssemblyFormatter.Write(assembly, stream);
+
+            public IDSharpType FillGeneric(IDSharpType genericType, params IEnumerable<IDSharpType> genericParameters)
+            {
+                return assembly.FillGeneric(genericType, out _, genericParameters);
+            }
+            public IDSharpType FillGeneric(IDSharpType genericType, out Dictionary<IDSharpMemberInfo, IDSharpMemberInfo> totalReplacedMembers, params IEnumerable<IDSharpType> genericParameters)
+            {
+                return assembly.FillGeneric(genericType, null, out totalReplacedMembers, genericParameters);
+            }
+            public IDSharpType FillGeneric(IDSharpType genericType, IDSharpType genericParameter)
+            {
+                return assembly.FillGeneric(genericType, genericParameter, out _);
+            }
+            public IDSharpType FillGeneric(IDSharpType genericType, IDSharpType genericParameter, out Dictionary<IDSharpMemberInfo, IDSharpMemberInfo> totalReplacedMembers)
+            {
+                return assembly.FillGeneric(genericType, null, out totalReplacedMembers, genericParameter);
+            }
+            public IDSharpType FillGeneric(IDSharpType genericType, IDSharpType? parent, params IEnumerable<IDSharpType> genericParameters)
+            {
+                return assembly.FillGeneric(genericType, parent, out _, genericParameters);
+            }
+            public IDSharpType FillGeneric(IDSharpType genericType, IDSharpType? parent, out Dictionary<IDSharpMemberInfo, IDSharpMemberInfo> totalReplacedMembers, params IEnumerable<IDSharpType> genericParameters)
+            {
+                return assembly.FillGeneric(genericType, parent, null, out totalReplacedMembers, genericParameters);
+            }
+            public IDSharpType FillGeneric(IDSharpType genericType, IDSharpType? parent, IDictionary<IDSharpMemberInfo, IDSharpMemberInfo>? extraReplacedMembers, out Dictionary<IDSharpMemberInfo, IDSharpMemberInfo> totalReplacedMembers, params IEnumerable<IDSharpType> genericParameters)
+            {
+                if (genericType.GenericTemplate != null)
+                {
+                    genericType = genericType.GenericTemplate;
+                }
+                if (assembly.TryFindGenericImplementationType(genericType, out var result, genericParameters))
+                {
+                    totalReplacedMembers = [];
+                    return result;
+                }
+
+                var genericsCount = genericParameters.Count();
+                var genericTypes = genericType.GenericTypes;
+
+                if (genericTypes.Count != genericsCount)
+                {
+                    throw new ArgumentException($"Generic parameters count must match to amount of generic types in filling type. Required types {genericTypes.Count} for \"{genericType}\", got {genericsCount}.", nameof(genericParameters));
+                }
+
+                Dictionary<IDSharpType, IDSharpType> replacedTypes = [];
+                int i = 0;
+
+                foreach (var parameter in genericParameters)
+                {
+                    var genericTypeParameter = genericTypes[i];
+
+                    if (!genericTypeParameter.CanReplaceGenericType(parameter))
+                    {
+                        throw new ArgumentException($"Generic type {genericTypeParameter} can not be replaced by {parameter}");
+                    }
+
+                    replacedTypes.Add(genericTypeParameter, parameter);
+                    i++;
+                }
+
+                if (extraReplacedMembers != null)
+                {
+                    foreach (var info in extraReplacedMembers)
+                    {
+                        if (info.Key is IDSharpType typeKey &&
+                            info.Value is IDSharpType typeValue)
+                        {
+                            replacedTypes.TryAdd(typeKey, typeValue);
+                        }
+                    }
+                }
+
+                return assembly.ReplaceTypes(genericType, parent, replacedTypes, out totalReplacedMembers);
+            }
+            public IDSharpType ReplaceTypes<T>(IDSharpType genericType, IDSharpType? parent, IDictionary<T, T> replacedTypes)
+                where T : IDSharpType
+            {
+                return assembly.ReplaceTypes(genericType, parent, replacedTypes, out _);
+            }
+            public IDSharpType ReplaceTypes<T>(IDSharpType genericType, IDSharpType? parent, IDictionary<T, T> replacedTypes, out Dictionary<IDSharpMemberInfo, IDSharpMemberInfo> totalReplacedMembers)
+                where T : IDSharpType
+            {
+                Dictionary<IDSharpType, IDSharpType> types = [];
+
+                foreach (var info in replacedTypes)
+                {
+                    types.Add(info.Key, info.Value);
+                }
+
+                return assembly.ReplaceTypes(genericType, parent, types, out totalReplacedMembers);
+            }
+            public IDSharpType ReplaceTypes(IDSharpType genericType, IDSharpType? parent, IDictionary<IDSharpType, IDSharpType> replacedTypes)
+            {
+                return assembly.ReplaceTypes(genericType, parent, replacedTypes, out _);
+            }
+            public IDSharpType ReplaceTypes(IDSharpType genericType, IDSharpType? parent, IDictionary<IDSharpType, IDSharpType> replacedTypes, out Dictionary<IDSharpMemberInfo, IDSharpMemberInfo> totalReplacedMembers)
+            {
+                totalReplacedMembers = [];
+                List<IDSharpType> parameters;
+
+                if (genericType.GenericTemplate != null)
+                {
+                    parameters = [with(genericType.GenericParameters.Count)];
+
+                    for (int p = 0; p < genericType.GenericParameters.Count; p++)
+                    {
+                        if (!replacedTypes.TryGetValue(genericType.GenericParameters[p], out var replaced))
+                        {
+                            replaced = genericType.GenericParameters[p];
+                        }
+
+                        parameters.Add(replaced);
+                    }
+                }
+                else
+                {
+                    parameters = [.. genericType.GenericTypes.Select(t => replacedTypes[t])];
+                }
+
+                return assembly.MakeGenericType(genericType, parameters);
+            }
+            public IDSharpType ReplaceGenericParameters(IDSharpType genericType, IReadOnlyDictionary<IDSharpMemberInfo, IDSharpMemberInfo> replacedMembers)
+            {
+                Dictionary<IDSharpType, IDSharpType> replacedTypes = [];
+
+                foreach (var info in replacedMembers)
+                {
+                    if (info.Key is IDSharpType sourceType &&
+                        info.Value is IDSharpType destinationType)
+                    {
+                        replacedTypes.Add(sourceType, destinationType);
+                    }
+                }
+
+                return assembly.ReplaceGenericParameters(genericType, replacedTypes);
+            }
+            public IDSharpType ReplaceGenericParameters(IDSharpType genericType, IDictionary<IDSharpType, IDSharpType> replacedTypes)
+            {
+                if (replacedTypes.Count == 0)
+                {
+                    return genericType;
+                }
+                if (replacedTypes.TryGetValue(genericType, out var directReplacedType))
+                {
+                    return directReplacedType;
+                }
+
+                IDSharpType[] baseTypeGenericParameters = [.. genericType.GenericParameters];
+                IDSharpType[] baseTypeGenericTypes = [.. genericType.GenericTypes];
+
+                bool ReplaceTypes(IDSharpType[] types)
+                {
+                    bool replaced = false;
+
+                    for (int i = 0; i < types.Length; i++)
+                    {
+                        var parameter = types[i];
+
+                        if (replacedTypes.TryGetValue(parameter, out var replacedType))
+                        {
+                            types[i] = replacedType;
+                            replaced = true;
+                        }
+                    }
+
+                    return replaced;
+                }
+
+                IDSharpType[] newTypes;
+
+                if (baseTypeGenericParameters.Length > 0)
+                {
+                    newTypes = baseTypeGenericParameters;
+
+                    if (!ReplaceTypes(baseTypeGenericParameters))
+                    {
+                        return genericType;
+                    }
+                }
+                else if (baseTypeGenericTypes.Length > 0)
+                {
+                    newTypes = baseTypeGenericTypes;
+
+                    if (!ReplaceTypes(baseTypeGenericTypes))
+                    {
+                        return genericType;
+                    }
+                }
+                else
+                {
+                    return genericType;
+                }
+
+                return assembly.FillGeneric(genericType, newTypes);
+            }
+
         }
         extension(IDSharpCallableMember callable)
         {
@@ -1872,6 +2069,28 @@ namespace DialogMaker.Core.Scripting.Runtime
 
                 result = new ArrayReadOnlyList<IDSharpMemberInfo>(newMembers!);
                 return true;
+            }
+        }
+        extension(IDSharpAssemblyMembersInfoProvider membersInfoProvider)
+        {
+            /// <summary>
+            /// Get reference with specified type for provided member
+            /// </summary>
+            /// <typeparam name="T">Type of required referencve</typeparam>
+            /// <param name="memberInfo">Member for which need to get reference</param>
+            /// <returns>Reference to provided member with required type</returns>
+            /// <exception cref="InvalidOperationException">Provided reference is not match not required type</exception>
+            public T GetReference<T>(IDSharpMemberInfo memberInfo)
+                where T : IDSharpMemberReference
+            {
+                var reference = membersInfoProvider.GetReference(memberInfo);
+
+                if (reference is not T typedReference)
+                {
+                    throw new InvalidOperationException($"Provided reference for \"{memberInfo}\" is not match not required type: \"{reference}\"");
+                }
+
+                return typedReference;
             }
         }
     }

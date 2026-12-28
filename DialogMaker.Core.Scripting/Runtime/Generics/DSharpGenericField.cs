@@ -1,4 +1,6 @@
-﻿namespace DialogMaker.Core.Scripting.Runtime.Generics
+﻿using DialogMaker.Core.Scripting.Compiler.Formatter;
+
+namespace DialogMaker.Core.Scripting.Runtime.Generics
 {
     internal sealed class DSharpGenericField(IDSharpGenericMemberRegistration registration, IDSharpFieldInfo genericTemplate, IDSharpGenericType newDeclaringType)
         : DSharpGenericMember<IDSharpFieldInfo>(registration, genericTemplate, newDeclaringType), IDSharpFieldInfo
@@ -10,6 +12,8 @@
         #region Controls
 
         public override string ToString() => DSharpMembersStringFormatter.FieldToString(this);
+
+        protected override void WriteAsReference(Stream stream) => DSharpReferenceFormatter.Write(this, stream);
 
         #endregion
     }

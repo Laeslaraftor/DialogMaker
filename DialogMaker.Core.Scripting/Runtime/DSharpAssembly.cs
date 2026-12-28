@@ -1,114 +1,139 @@
-﻿using System.Collections.ObjectModel;
+﻿using DialogMaker.Core.Scripting.Compiler.Formatter;
+using System.Collections.ObjectModel;
 using System.Diagnostics.CodeAnalysis;
 
 namespace DialogMaker.Core.Scripting.Runtime
 {
     public class DSharpAssembly : IDSharpAssembly
     {
-        /// <summary>
-        /// List of names that requires for this assembly
-        /// </summary>
-        public ReadOnlyCollection<string> RequiredAssembliesReferenceName { get; }
+        private DSharpAssembly(DSharpAssemblyFormattedInfo info, out DSharpAssemblyData data)
+        {
+            Name = info.Name;
+            Version = info.Version;
+
+            data = new(this);
+            _data = data;
+        }
+
         public string Name { get; }
-        public ReadOnlyCollection<DSharpType> Types { get; }
-        public ReadOnlyCollection<DSharpFieldInfo> GlobalVariables { get; }
-        public ReadOnlyCollection<DSharpMethodInfo> GlobalFunctions { get; }
-
-        IReadOnlyCollection<IDSharpType> IDSharpAssembly.Types => Types;
-
-        public IDSharpType ObjectType => throw new NotImplementedException();
-
+        public DSharpAssemblyVersion Version { get; }
         public IReadOnlyList<IDSharpAssembly> Dependencies => throw new NotImplementedException();
-
-        public IDSharpAssemblyMembersInfoProvider MembersInfoProvider => throw new NotImplementedException();
-
-        public IReadOnlyList<IDSharpMemberReference> MemberReferences => throw new NotImplementedException();
-
-        private readonly Dictionary<string, DSharpAssembly> _references = [];
-
-        #region Управление
-
-        public DSharpMemberInfo GetType(DSharpMetadataToken metadataToken)
+        public IReadOnlyList<IDSharpType> Types
         {
-            throw new NotImplementedException();
-        }
-        public DSharpType GetType(string fullName)
-        {
-            return Types.First(t => t.FullName == fullName);
-        }
-        public DSharpFieldInfo GetGlobalVariable(string name)
-        {
-            if (!TryGetGlobalVariable(name, out var result))
+            get
             {
-                throw new ArgumentException($"Unknown global variable: {name}", nameof(name));
-            }
+                if (field == null)
+                {
+                    if (_data.Members.TryGetValue(DSharpMetadataTokenType.TypeDefinition, out var typesList))
+                    {
+                        field = new CastList<IDSharpMemberInfo, IDSharpType>(typesList, static m => (IDSharpType)m);
+                    }
+                    else
+                    {
+                        field = _emptyTypes;
+                    }
+                }
 
-            return result;
+                return field;
+            }
         }
-        public DSharpMethodInfo GetGlobalFunction(string name)
+        public IDSharpAssemblyMembersInfoProvider MembersInfoProvider => _data;
+        public IReadOnlyList<IDSharpMemberReference> MemberReferences => _data.MemberReferences;
+        public IDSharpType ObjectType
         {
-            if (!TryGetGlobalFunction(name, out var result))
+            get
             {
-                throw new ArgumentException($"Unknown global function: {name}", nameof(name));
+                field ??= GetType(DSharpBuildInTypes.Object);
+                return field;
             }
-
-            return result;
-        }
-        public bool TryGetType(string fullName, [NotNullWhen(true)] out IDSharpType? result)
-        {
-            result = Types.FirstOrDefault(t => t.FullName == fullName);
-            return result != null;
-        }
-        public bool TryGetGlobalVariable(string name, [NotNullWhen(true)] out DSharpFieldInfo? result)
-        {
-            result = GlobalVariables.FirstOrDefault(v => v.Name == name);
-            return result != null;
-        }
-        public bool TryGetGlobalFunction(string name, [NotNullWhen(true)] out DSharpMethodInfo? result)
-        {
-            result = GlobalFunctions.FirstOrDefault(f => f.Name == name);
-            return result != null;
         }
 
-        IDSharpMemberInfo IDSharpAssembly.GetType(DSharpMetadataToken metadataToken)
-        {
-            return GetType(metadataToken);
-        }
+        private readonly DSharpAssemblyData _data;
 
-        public IDSharpFieldInfo[] GetGlobalVariables()
-        {
-            throw new NotImplementedException();
-        }
-
-        public IDSharpMethodInfo[] GetGlobalFunctions()
-        {
-            throw new NotImplementedException();
-        }
-
-        IDSharpType IDSharpAssembly.GetType(string fullName)
-        {
-            return GetType(fullName);
-        }
-
-        public List<IDSharpType> GetTypes(string fullName)
-        {
-            throw new NotImplementedException();
-        }
-
-        public List<IDSharpType> GetTypes(string? @namespace, string name)
-        {
-            throw new NotImplementedException();
-        }
+        #region Controls
 
         public DSharpMetadataToken CreateToken(IDSharpMemberInfo memberInfo)
         {
             throw new NotImplementedException();
         }
-
         public IDSharpType MakeGenericType(IDSharpType genericType, params IReadOnlyList<IDSharpType> parameters)
         {
             throw new NotImplementedException();
         }
+
+        #endregion
+
+        #region Type getting
+
+        IDSharpMethodInfo[] IDSharpAssembly.GetGlobalFunctions() => [];
+        IDSharpFieldInfo[] IDSharpAssembly.GetGlobalVariables() => [];
+
+        public IDSharpMemberInfo GetType(DSharpMetadataToken metadataToken)
+        {
+            throw new NotImplementedException();
+        }
+
+        public IDSharpType GetType(string fullName)
+        {
+            throw new NotImplementedException();
+        }
+        public List<IDSharpType> GetTypes(string fullName)
+        {
+            throw new NotImplementedException();
+        }
+        public List<IDSharpType> GetTypes(string? @namespace, string name)
+        {
+            throw new NotImplementedException();
+        }
+
+        public bool TryGetType(string fullName, [NotNullWhen(true)] out IDSharpType? result)
+        {
+            throw new NotImplementedException();
+        }
+
+        #endregion
+
+        #region Constants
+
+        /// <summary>
+        /// D# assembly file extesion (D-Sharp Assembly)
+        /// </summary>
+        public const string FileExtension = "dsa";
+
+        #endregion
+
+        #region Static
+
+        private static readonly ReadOnlyCollection<IDSharpType> _emptyTypes = new([]);
+
+        internal static DSharpAssembly Create(DSharpAssemblyFormattedInfo info, out DSharpAssemblyData data) => new(info, out data);
+
+        /// <summary>
+        /// Read D# assembly from file and create it's instance
+        /// </summary>
+        /// <param name="filePath">Path to file that contains D# assembly</param>
+        /// <returns>New D# assembly instance that was read from provided stream</returns>
+        public static IDSharpAssembly FromFile(string filePath)
+        {
+            using FileStream stream = File.OpenRead(filePath);
+            return FromStream(stream);
+        }
+        /// <summary>
+        /// Read D# assembly from byte array and create it's instance
+        /// </summary>
+        /// <param name="data">Byte array that represents D# assembly</param>
+        /// <returns>New D# assembly instance that was read from provided stream</returns>
+        public static IDSharpAssembly FromData(byte[] data)
+        {
+            using MemoryStream stream = new(data);
+            return FromStream(stream);
+        }
+        /// <summary>
+        /// Read D# assembly from stream and create it's instance
+        /// </summary>
+        /// <param name="stream">Stream that contains D# assembly</param>
+        /// <returns>New D# assembly instance that was read from provided stream</returns>
+        public static IDSharpAssembly FromStream(Stream stream) => DSharpAssemblyFormatter.Read(stream);
 
         #endregion
     }

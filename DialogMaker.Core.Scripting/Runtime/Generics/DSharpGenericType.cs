@@ -1,9 +1,10 @@
 ﻿using DialogMaker.Core.Scripting.Compiler;
+using DialogMaker.Core.Scripting.Compiler.Formatter;
 using System.Collections.ObjectModel;
 
 namespace DialogMaker.Core.Scripting.Runtime.Generics
 {
-    internal sealed class DSharpGenericType : DSharpGenericMember<IDSharpType>, IDSharpGenericType
+    internal sealed class DSharpGenericType : DSharpGenericMember<IDSharpType>, IDSharpGenericType, IDSharpTypeReference
     {
         public DSharpGenericType(IDSharpGenericMemberRegistration registration, IDSharpType genericTemplate, IReadOnlyList<IDSharpType> genericParameters, IDSharpGenericType? newDeclaringType)
             : base(registration, genericTemplate, newDeclaringType)
@@ -89,6 +90,15 @@ namespace DialogMaker.Core.Scripting.Runtime.Generics
         public DSharpGenericMembersDictionary<IDSharpEventInfo, DSharpGenericEvent> Events { get; }
         public DSharpGenericMembersDictionary<IDSharpOperatorInfo, DSharpGenericOperator> CastOperators { get; }
         public DSharpGenericMembersDictionary<IDSharpOperatorInfo, DSharpGenericOperator> Operators { get; }
+        int IDSharpTypeReference.GenericTypesCount => GenericTypes.Count;
+        IReadOnlyList<IDSharpTypeReference>? IDSharpTypeReference.GenericParameters
+        {
+            get
+            {
+                field ??= new DSharpGenericParameterReferencesList(Assembly, GenericParameters);
+                return field;
+            }
+        }
 
         #region IDSharpType
 
@@ -131,6 +141,8 @@ namespace DialogMaker.Core.Scripting.Runtime.Generics
 
         public override string ToString() => DSharpMembersStringFormatter.TypeToString(this);
 
+        protected override void WriteAsReference(Stream stream) => DSharpReferenceFormatter.WriteType(this, stream);
+
         private DSharpGenericOperator GetOperator(IDSharpMemberInfo memberInfo)
         {
             if (memberInfo is not IDSharpOperatorInfo operatorInfo)
@@ -167,7 +179,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Generics
 
         private static IDSharpType CreateGenericTypeIfNeed(IDSharpGenericType genericType, IDSharpType type)
         {
-            if (type.TryMakeGeneric<IDSharpGenericType>(genericType, out var result))
+            if (type.TryMakeGeneric(genericType, out var result))
             {
                 return result;
             }
