@@ -33,7 +33,6 @@ namespace DialogMaker.Core.Scripting.Runtime.Generics
             else
             {
                 result = CreateImplementedMember(original);
-                var startIndex = _replacedMembers.Count;
 
                 while (_replacedMembers.Count < index)
                 {

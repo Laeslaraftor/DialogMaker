@@ -40,6 +40,16 @@ namespace DialogMaker.Core.Scripting.Runtime.Generics
 
                 return genericType;
             }
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            public IDSharpMemberInfo MakeGenericRecursiveOrOriginal(IDSharpMemberInfo memberInfo)
+            {
+                if (memberInfo.TryMakeGenericRecursive(replacedTypesProvider, out var replacedMember))
+                {
+                    return replacedMember;
+                }
+
+                return memberInfo;
+            }
         }
         extension<TMember>(TMember memberInfo)
             where TMember : IDSharpMemberInfo

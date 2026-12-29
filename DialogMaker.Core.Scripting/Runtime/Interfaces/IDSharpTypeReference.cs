@@ -14,6 +14,15 @@
         /// </summary>
         public int GenericTypesCount { get; }
         /// <summary>
+        /// Index of generic declaration. 
+        /// Generic type can have same names, so searching by name not working properly for it.
+        /// For normal types this property returns <c>-1</c>
+        /// </summary>
+        /// <remarks>
+        /// Example: <c>DeclaringType.GenericTypes[GenericIndex]</c>
+        /// </remarks>
+        public int GenericIndex { get; }
+        /// <summary>
         /// Collection of references to D# types that should fill type generics
         /// </summary>
         public IReadOnlyList<IDSharpTypeReference>? GenericParameters { get; }

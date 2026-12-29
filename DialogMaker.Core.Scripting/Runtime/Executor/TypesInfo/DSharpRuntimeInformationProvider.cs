@@ -729,7 +729,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.TypesInfo
                 };
             }
 
-            Console.WriteLine($"Creating runtime type info: {type}");
+            // Console.WriteLine($"Creating runtime type info: {type}");
 
             for (int i = 0; i < constructors.Count; i++)
             {

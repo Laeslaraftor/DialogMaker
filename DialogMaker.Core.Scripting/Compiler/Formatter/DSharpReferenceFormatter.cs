@@ -56,6 +56,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Formatter
             Write(assembly, reference, stream);
             stream.WriteNullableString(reference.Namespace);
             stream.Write(reference.GenericTypesCount);
+            stream.Write(reference.GenericIndex);
             WriteAllTypes(assembly, reference.GenericParameters, stream);
         }
 
@@ -203,9 +204,10 @@ namespace DialogMaker.Core.Scripting.Compiler.Formatter
         {
             var @namespace = stream.ReadNullableString();
             var genericTypesCount = stream.Read<int>();
+            var genericIndex = stream.Read<int>();
             var genericParameters = ReadAllTypes(assembly, stream);
 
-            return new(assembly, new(member, @namespace, genericTypesCount, genericParameters));
+            return new(assembly, new(member, @namespace, genericTypesCount, genericIndex, genericParameters));
         }
 
         private static DSharpParameterizedMemberReferenceFormattedData ReadParameterizedData(IDSharpAssembly assembly, DSharpTypeContainedMemberReferenceFormattedData member, Stream stream)

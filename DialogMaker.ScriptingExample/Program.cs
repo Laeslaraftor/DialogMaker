@@ -1,21 +1,27 @@
 ﻿using DialogMaker.Core.Scripting;
+using DialogMaker.Core.Scripting.Compiler.Builders;
 using DialogMaker.Core.Scripting.Runtime;
 using DialogMaker.Core.Scripting.Runtime.Executor;
 using DialogMaker.ScriptingExample;
 
-Console.WriteLine("Compiling assembly...");
+Console.Write("Compiling assembly...");
 
-IDSharpAssembly assembly = Projects.CompileStandardLibrary(true);
+DSharpAssemblyBuilder assemblyBuilder = Projects.CompileStandardLibrary(optimize: true);
 
-Console.WriteLine($"Assembly successfully compiled: {assembly}");
-Console.WriteLine("Writing assembly to stream...");
+Console.RewriteLine($"Assembly successfully compiled: {assemblyBuilder}");
+Console.Write("Writing assembly to stream...");
+
 using MemoryStream assemblyStream = new();
-assembly.Save(assemblyStream);
+assemblyBuilder.Save(assemblyStream);
 
-Console.WriteLine($"Assembly size: {assemblyStream.Length} bytes, {(float)assemblyStream.Length / 1024}kb");
-Console.WriteLine("Restoring assembly from stream...");
+Console.RewriteLine($"Raw assembly data size: {assemblyStream.Length} bytes, {(float)assemblyStream.Length / 1024}kb");
+Console.Write("Restoring assembly from stream...");
+
 assemblyStream.Position = 0;
-assembly = DSharpAssembly.FromStream(assemblyStream);
+IDSharpAssembly assembly = DSharpAssembly.FromStream(assemblyStream);
+
+Console.RewriteLine($"Assembly restored: {assembly}");
+Console.WriteLine();
 
 IDSharpType entryType;
 

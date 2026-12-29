@@ -152,7 +152,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
                     context.AddMemberReference(parameterType);
                 }
 
-                WriteOnlyInstructions(bytecodeStream);
+                WriteOnlyInstructions(context);
 
                 stream.Write(context.MemberTokens.Count);
 
@@ -172,6 +172,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
                     variable.Write(Method.Assembly, context, stream);
                 }
 
+                bytecodeStream.Position = 0;
                 bytecodeStream.CopyTo(stream);
             }
         }

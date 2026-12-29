@@ -50,6 +50,11 @@ namespace DialogMaker.Core.Scripting.Runtime
         private IReadOnlyList<IDSharpParameterInfo>? _variables;
         private int _instructionsStartIndex = -1;
         private int _instructionsCount;
+#if NET9_0_OR_GREATER
+        private readonly Lock _lock = new();
+#else
+        private readonly object _lock = new();
+#endif
 
         #region Controls
 
@@ -110,31 +115,33 @@ namespace DialogMaker.Core.Scripting.Runtime
             return builder.ToString();
         }
 
-        [MethodImpl(MethodImplOptions.Synchronized)]
         private IReadOnlyList<IDSharpParameterInfo> Parse()
         {
-            if (_variables != null)
+            lock (_lock)
             {
-                return _variables;
+                if (_variables != null)
+                {
+                    return _variables;
+                }
+
+                using MemoryStream memory = new(bytecode);
+                int typesCount = memory.Read<int>();
+                var referencedMemberTokens = new DSharpMetadataToken[typesCount];
+
+                for (int i = 0; i < typesCount; i++)
+                {
+                    referencedMemberTokens[i] = DSharpMetadataToken.Read(memory);
+                }
+
+                var parameters = DSharpDataFormatter.ReadAllParameterInfo(MethodInfo.Assembly, referencedMemberTokens, memory);
+                var variables = parameters.Length > 0 ? new(parameters) : _emptyParameters;
+                _referencedMembers = new DSharpLazyMembersReadOnlyList<IDSharpMemberInfo>(MethodInfo.Assembly, referencedMemberTokens);
+                _variables = variables;
+                _instructionsCount = memory.Read<int>();
+                _instructionsStartIndex = (int)memory.Position;
+
+                return variables;
             }
-
-            using MemoryStream memory = new(bytecode);
-            int typesCount = memory.Read<int>();
-            var referencedMemberTokens = new DSharpMetadataToken[typesCount];
-
-            for (int i = 0; i < typesCount; i++)
-            {
-                referencedMemberTokens[i] = DSharpMetadataToken.Read(memory);
-            }
-
-            var parameters = DSharpDataFormatter.ReadAllParameterInfo(MethodInfo.Assembly, referencedMemberTokens, memory);
-            var variables = parameters.Length > 0 ? new(parameters) : _emptyParameters;
-            _referencedMembers = new DSharpLazyMembersReadOnlyList<IDSharpMemberInfo>(MethodInfo.Assembly, referencedMemberTokens);
-            _variables = variables;
-            _instructionsCount = memory.Read<int>();
-            _instructionsStartIndex = (int)memory.Position;
-
-            return variables;
         }
 
         #endregion

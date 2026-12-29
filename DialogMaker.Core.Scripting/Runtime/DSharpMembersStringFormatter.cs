@@ -4,7 +4,7 @@
     {
         public static string AssemblyToString(DSharpAssemblyHeader header)
         {
-            return $"Name: {header.Name}, Version: {header.Version}";
+            return $"{header.Name}, Version={header.Version}";
         }
 
         public static string ParameterToString(IDSharpParameterInfo parameter)

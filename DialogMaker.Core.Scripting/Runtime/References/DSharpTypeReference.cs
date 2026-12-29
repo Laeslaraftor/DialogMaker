@@ -1,5 +1,4 @@
 ﻿using DialogMaker.Core.Scripting.Compiler.Formatter;
-using System.Buffers;
 
 namespace DialogMaker.Core.Scripting.Runtime.References
 {
@@ -9,6 +8,7 @@ namespace DialogMaker.Core.Scripting.Runtime.References
         public string? Namespace { get; } = data.Namespace;
         public int GenericTypesCount { get; } = data.GenericTypesCount;
         public IReadOnlyList<IDSharpTypeReference>? GenericParameters { get; } = data.GenericParameters;
+        public int GenericIndex { get; } = data.GenericIndex;
 
         private readonly DSharpTypeReferenceFormattedData _formattedData = data;
 
@@ -41,6 +41,21 @@ namespace DialogMaker.Core.Scripting.Runtime.References
 
         protected override IDSharpMemberInfo? ResolveMember(IDSharpAssembly assembly)
         {
+            if (GenericIndex != -1)
+            {
+                if (DeclaringTypeReference != null)
+                {
+                    var declaringType = (IDSharpType)DeclaringTypeReference.Resolve();
+
+                    if (GenericIndex < declaringType.GenericTypes.Count)
+                    {
+                        return declaringType.GenericTypes[GenericIndex];
+                    }
+                }
+
+                return Assembly.Resolve().MembersInfoProvider.GetMember(new(DSharpMetadataTokenType.TypeDefinition, GenericIndex));
+            }
+
             IDSharpMemberInfo? result;
 
             var genericParameters = GenericParameters;

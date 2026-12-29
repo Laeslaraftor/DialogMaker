@@ -23,6 +23,29 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders.References
                 return field;
             }
         }
+        public int GenericIndex
+        {
+            get
+            {
+                if (Member.IsGeneric)
+                {
+                    var index = -1;
+
+                    if (Member.DeclaringType != null)
+                    {
+                        index = Member.DeclaringType.GenericTypes.IndexOf(Member);
+                    }
+                    if (index == -1)
+                    {
+                        index = Member.Assembly.MembersInfoProvider.GetMemberInfo(Member).Index;
+                    }
+
+                    return index;
+                }
+
+                return -1;
+            }
+        }
 
         protected override void WriteImpl(Stream stream) => DSharpReferenceFormatter.WriteType(ReferencesProvider.Owner, this, stream);
     }

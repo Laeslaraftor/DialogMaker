@@ -1,8 +1,8 @@
 ﻿using DialogMaker.Core.Scripting.Runtime.Executor.Bytecode.Instructions;
 using DialogMaker.Core.Scripting.Runtime.Executor.TypesInfo;
+using System.Runtime.CompilerServices;
 #if DEBUG
 using System.Diagnostics;
-using System.Runtime.CompilerServices;
 #endif
 
 namespace DialogMaker.Core.Scripting.Runtime.Executor

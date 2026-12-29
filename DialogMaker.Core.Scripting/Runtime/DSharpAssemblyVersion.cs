@@ -79,7 +79,7 @@ namespace DialogMaker.Core.Scripting.Runtime
 
         #region Controls
 
-        public override bool Equals(object obj)
+        public override bool Equals(object? obj)
         {
             return obj is DSharpAssemblyVersion other && Equals(other);
         }
@@ -217,6 +217,11 @@ namespace DialogMaker.Core.Scripting.Runtime
         #endregion
 
         #region Static
+
+        /// <summary>
+        /// First version
+        /// </summary>
+        public static readonly DSharpAssemblyVersion First = new(1, 0, 0, 0);
 
         /// <summary>
         /// Try to parse D# assembly version from provided string value

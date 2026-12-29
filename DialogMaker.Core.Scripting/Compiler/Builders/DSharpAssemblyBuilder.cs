@@ -20,7 +20,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
         }
 
         public string Name { get; } = name;
-        public DSharpAssemblyVersion Version { get; set; }
+        public DSharpAssemblyVersion Version { get; set; } = DSharpAssemblyVersion.First;
         public DSharpAssemblyBuilderDependencies Dependencies { get; } = new();
         public ReadOnlyCollection<DSharpTypeBuilder> Types
         {

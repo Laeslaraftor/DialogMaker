@@ -99,6 +99,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Generics
                 return field;
             }
         }
+        int IDSharpTypeReference.GenericIndex => -1;
 
         #region IDSharpType
 

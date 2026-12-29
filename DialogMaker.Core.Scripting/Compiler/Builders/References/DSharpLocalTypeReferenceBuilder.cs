@@ -21,5 +21,28 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders.References
                 return field;
             }
         }
+        public int GenericIndex
+        {
+            get
+            {
+                if (type.IsGeneric)
+                {
+                    var index = -1;
+
+                    if (type.DeclaringType != null)
+                    {
+                        index = type.DeclaringType.GenericTypes.IndexOf(type);
+                    }
+                    if (index == -1)
+                    {
+                        index = type.Assembly.MembersInfoProvider.GetMemberInfo(type).Index;
+                    }
+
+                    return index;
+                }
+
+                return -1;
+            }
+        }
     }
 }
