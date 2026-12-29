@@ -7,7 +7,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Formatter
         public static void Write(IDSharpAssembly assembly, IDSharpFieldInfo fieldInfo, Stream stream)
         {
             DSharpMemberFormatter.Write(assembly, fieldInfo, stream);
-            assembly.CreateToken(fieldInfo).Write(stream);
+            assembly.CreateToken(fieldInfo.FieldType).Write(stream);
             stream.Write(fieldInfo.IsReadOnly);
             DSharpDataFormatter.WriteNullablePresetValue(assembly, fieldInfo.RawValue, stream);
         }

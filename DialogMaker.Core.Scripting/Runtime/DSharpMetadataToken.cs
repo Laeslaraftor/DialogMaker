@@ -7,7 +7,7 @@ namespace DialogMaker.Core.Scripting.Runtime
     /// </summary>
     /// <param name="index">Metadata token value</param>
     [StructLayout(LayoutKind.Explicit)]
-    public readonly struct DSharpMetadataToken(DSharpMetadataTokenType type, DSharpMetadataTokenMode mode, bool isGeneric, int index)
+    public readonly struct DSharpMetadataToken(DSharpMetadataTokenType type, DSharpMetadataTokenMode mode, bool isGeneric, int index, bool isExtra = false)
         : IEquatable<DSharpMetadataToken>
     {
         /// <summary>
@@ -23,6 +23,10 @@ namespace DialogMaker.Core.Scripting.Runtime
         /// </summary>
         public bool IsGeneric => _isGeneric;
         /// <summary>
+        /// Is metadata token represents extra member
+        /// </summary>
+        public bool IsExtra => _isExtra;
+        /// <summary>
         /// Index of this token
         /// </summary>
         public int Index => _index;
@@ -33,6 +37,8 @@ namespace DialogMaker.Core.Scripting.Runtime
         private readonly DSharpMetadataTokenMode _mode = mode;
         [FieldOffset(2)]
         private readonly bool _isGeneric = isGeneric;
+        [FieldOffset(3)]
+        private readonly bool _isExtra = isExtra;
         [FieldOffset(4)]
         private readonly int _index = index;
 

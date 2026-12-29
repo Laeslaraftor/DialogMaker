@@ -1,5 +1,4 @@
-﻿using DialogMaker.Core.Scripting.Compiler.Builders;
-using DialogMaker.Core.Scripting.Runtime;
+﻿using DialogMaker.Core.Scripting.Runtime;
 using DialogMaker.Core.Scripting.Runtime.Executor;
 using System.Collections.ObjectModel;
 
@@ -12,6 +11,12 @@ namespace DialogMaker.Core.Scripting.Compiler.Formatter
         /// </summary>
         public const string Magic = "dsa";
 
+
+        public static void WriteHeader(IDSharpAssemblyDescription assembly, Stream stream)
+        {
+            stream.WriteString(assembly.Name);
+            stream.Write(assembly.Version);
+        }
         public static void Write(IDSharpAssembly assembly, Stream stream)
         {
             for (int i = 0; i < Magic.Length; i++)
@@ -19,26 +24,20 @@ namespace DialogMaker.Core.Scripting.Compiler.Formatter
                 stream.Write(Magic[i]);
             }
 
-            stream.WriteString(assembly.Name);
-            stream.Write(assembly.Version);
-
-            List<IDSharpAssembly> secondaryDependencies = [];
+            WriteHeader(assembly, stream);
 
             stream.Write(assembly.Dependencies.Count);
             
-            foreach (var dependency in assembly.Dependencies)
+            foreach (var dependency in assembly.Dependencies.Main)
             {
-                stream.WriteString(dependency.Name);
-                stream.Write(dependency.Version);
-                secondaryDependencies.AddRange(dependency.GetAllDependencies());
+                WriteHeader(dependency, stream);
             }
 
-            stream.Write(secondaryDependencies.Count);
+            stream.Write(assembly.Dependencies.Secondary.Count);
 
-            foreach (var secondaryDependency in secondaryDependencies)
+            foreach (var secondaryDependency in assembly.Dependencies.Secondary)
             {
-                stream.WriteString(secondaryDependency.Name);
-                stream.Write(secondaryDependency.Version);
+                WriteHeader(secondaryDependency, stream);
             }
 
             Dictionary<DSharpMetadataTokenType, FormattedMembers> membersInfo = [];
@@ -92,7 +91,20 @@ namespace DialogMaker.Core.Scripting.Compiler.Formatter
                 }
             }
         }
-        public static IDSharpAssembly Read(Stream stream)
+
+        public static DSharpAssemblyHeader ReadHeader(Stream stream, bool readMagic = false)
+        {
+            if (readMagic && !IsValidMagic(stream))
+            {
+                throw new ArgumentException("Invalid magic value", nameof(stream));
+            }
+
+            var name = stream.ReadString();
+            var version = stream.Read<DSharpAssemblyVersion>();
+
+            return new(name, version);
+        }
+        public static IDSharpAssembly Read(DSharpAssemblyLoadContext context, Stream stream)
         {
             if (!IsValidMagic(stream))
             {
@@ -104,20 +116,13 @@ namespace DialogMaker.Core.Scripting.Compiler.Formatter
                 var count = stream.Read<int>();
                 return count > 0 ? new T[count] : [];
             }
-            static DSharpDependencyAssemblyInfo ReadDependencyInfo(Stream stream)
+            static DSharpAssemblyHeader[] ReadAllDependencies(Stream stream)
             {
-                var name = stream.ReadString();
-                var version = stream.Read<DSharpAssemblyVersion>();
-
-                return new(name, version);
-            }
-            static DSharpDependencyAssemblyInfo[] ReadAllDependencies(Stream stream)
-            {
-                var result = ReadArray<DSharpDependencyAssemblyInfo>(stream);
+                var result = ReadArray<DSharpAssemblyHeader>(stream);
 
                 for (int i = 0; i < result.Length; i++)
                 {
-                    result[i] = ReadDependencyInfo(stream);
+                    result[i] = ReadHeader(stream);
                 }
 
                 return result;
@@ -129,7 +134,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Formatter
             var secondaryDependencies = ReadAllDependencies(stream);
 
             DSharpAssemblyFormattedInfo formattedInfo = new(name, version, dependencies, secondaryDependencies);
-            var assembly = DSharpAssembly.Create(formattedInfo, out var assemblyData);
+            var assembly = DSharpAssembly.Create(context, formattedInfo, out var assemblyData);
             var memberReferences = ReadArray<IDSharpMemberReference>(stream);
 
             for (int i = 0; i < memberReferences.Length; i++)

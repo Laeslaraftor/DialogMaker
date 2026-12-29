@@ -24,6 +24,6 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders.References
             }
         }
 
-        protected override void WriteImpl(Stream stream) => DSharpReferenceFormatter.WriteType(this, stream);
+        protected override void WriteImpl(Stream stream) => DSharpReferenceFormatter.WriteType(ReferencesProvider.Owner, this, stream);
     }
 }

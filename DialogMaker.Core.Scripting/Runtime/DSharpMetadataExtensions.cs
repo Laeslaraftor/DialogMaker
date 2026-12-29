@@ -1408,22 +1408,6 @@ namespace DialogMaker.Core.Scripting.Runtime
             }
 
             /// <summary>
-            /// Get all dependencies that current assembly have
-            /// </summary>
-            /// <returns>Dependency enumeration</returns>
-            public IEnumerable<IDSharpAssembly> GetAllDependencies()
-            {
-                foreach (var dependency in assembly.Dependencies)
-                {
-                    yield return dependency;
-
-                    foreach (var inner in GetAllDependencies(dependency))
-                    {
-                        yield return inner;
-                    }
-                }
-            }
-            /// <summary>
             /// <inheritdoc cref="IDSharpAssembly.MakeGenericType(IDSharpType, IReadOnlyList{IDSharpType})"/>
             /// </summary>
             /// <param name="genericType"><inheritdoc cref="IDSharpAssembly.MakeGenericType(IDSharpType, IReadOnlyList{IDSharpType})"/></param>
@@ -1637,6 +1621,54 @@ namespace DialogMaker.Core.Scripting.Runtime
                 return assembly.FillGeneric(genericType, newTypes);
             }
 
+            /// <summary>
+            /// Get type with specified full name or null
+            /// </summary>
+            /// <param name="fullName">Required type full name</param>
+            /// <returns>Type with same full name or null</returns>
+            public IDSharpType? GetTypeOrDefault(string fullName)
+            {
+                if (assembly.TryGetType(fullName, out var type))
+                {
+                    return type;
+                }
+
+                return null;
+            }
+            /// <summary>
+            /// Get type by it full name
+            /// </summary>
+            /// <param name="fullName">Full name of type</param>
+            /// <returns>Type with same full name</returns>
+            public IDSharpType GetType(string fullName)
+            {
+                if (assembly.TryGetType(fullName, out var type))
+                {
+                    return type;
+                }
+
+                throw new ArgumentException($"Unknown type: {fullName}", nameof(fullName));
+            }
+            /// <summary>
+            /// Get all types with specified name at specified namespace
+            /// </summary>
+            /// <param name="namespace">Required namespace</param>
+            /// <param name="name">Required name</param>
+            /// <returns>List of founded types</returns>
+            public List<IDSharpType> GetTypes(string? @namespace, string name)
+            {
+                List<IDSharpType> result = [.. assembly.Types.Where(t => t.Namespace == @namespace &&
+                                                                         t.Name == name)];
+
+                foreach (var reference in assembly.Dependencies)
+                {
+                    var types = reference.Resolve().Types.Where(t => t.Namespace == @namespace &&
+                                                                     t.Name == name);
+                    result.AddRange(types);
+                }
+
+                return result;
+            }
         }
         extension(IDSharpCallableMember callable)
         {
@@ -2087,10 +2119,161 @@ namespace DialogMaker.Core.Scripting.Runtime
 
                 if (reference is not T typedReference)
                 {
-                    throw new InvalidOperationException($"Provided reference for \"{memberInfo}\" is not match not required type: \"{reference}\"");
+                    throw new InvalidOperationException($"Provided reference \"{reference}\" for \"{memberInfo}\" is not match not required type: {typeof(T)}");
                 }
 
                 return typedReference;
+            }
+        }
+        extension(IDSharpAssemblyDescription assemblyDescription)
+        {
+            /// <summary>
+            /// Is provided assembly description satisfy to current
+            /// </summary>
+            /// <param name="other">Assembly that need to check</param>
+            /// <returns><c>True</c> when provided assembly description satisfy to current, otherwise - <c>False</c></returns>
+            public bool IsSatisfy(IDSharpAssemblyDescription other)
+            {
+                return other.Name == assemblyDescription.Name &&
+                       other.Version >= assemblyDescription.Version;
+            }
+        }
+        extension(IDSharpAssemblyDependencies dependencies)
+        {
+            /// <summary>
+            /// Get assembly on specified index
+            /// </summary>
+            /// <param name="index">Assembly index</param>
+            /// <returns>Assembly from provided index</returns>
+            /// <exception cref="ArgumentOutOfRangeException"></exception>
+            public IDSharpAssemblyDescription this[int index]
+            {
+                get
+                {
+                    if (0 > index)
+                    {
+                        throw new ArgumentOutOfRangeException(nameof(index));
+                    }
+
+                    var main = dependencies.Main;
+
+                    if (index < main.Count)
+                    {
+                        return main[index];
+                    }
+
+                    index -= main.Count;
+                    var secondary = dependencies.Secondary;
+
+                    if (index < secondary.Count)
+                    {
+                        return secondary[index];
+                    }
+
+                    throw new ArgumentOutOfRangeException(nameof(index));
+                }
+            }
+
+            /// <summary>
+            /// Get index of D# assembly that provided description is describes.
+            /// Current assembly should dependence on that assembly
+            /// </summary>
+            /// <param name="assemblyDescription">D# assembly description for which need to get dependency index</param>
+            /// <returns>Index of first assembly from dependencies that satisfy description</returns>
+            public int GetDependencyIndex(IDSharpAssemblyDescription assemblyDescription)
+            {
+                var main = dependencies.Main;
+
+                for (int i = 0; i < main.Count; i++)
+                {
+                    var assembly = main[i];
+
+                    if (assembly.IsSatisfy(assembly))
+                    {
+                        return i;
+                    }
+                }
+
+                var secondary = dependencies.Secondary;
+
+                for (int i = 0; i < secondary.Count; i++)
+                {
+                    var assembly = secondary[i];
+
+                    if (assembly.IsSatisfy(assembly))
+                    {
+                        return i + main.Count;
+                    }
+                }
+
+                return -1;
+            }
+        }
+        extension(DSharpAssemblyLoadContext assemblyLoadContext)
+        {
+            /// <summary>
+            /// Try to load D# assembly from file in work directory by name
+            /// </summary>
+            /// <param name="name">Name of D# assembly file (with extension or without)</param>
+            /// <exception cref="DSharpAssemblyLoadException"></exception>
+            /// <returns>D# assembly loading result</returns>
+            public IDSharpAssembly Load(string name)
+            {
+                var loadResult = assemblyLoadContext.TryLoad(name, out var header, out var result);
+
+                if (loadResult == DSharpAssemblyLoadResult.FileNotFound)
+                {
+                    throw new DSharpAssemblyLoadException($"Assembly file with name \"{name}\" not found");
+                }
+                else if (loadResult == DSharpAssemblyLoadResult.AssemblyWithSameHeaderAlreadyLoaded)
+                {
+                    throw new DSharpAssemblyLoadException($"Failed to load assembly. Probably assembly with same name and version already loaded: {header}");
+                }
+                else if (result == null)
+                {
+                    throw new DSharpAssemblyLoadException($"Failed to load assembly");
+                }
+
+                return result;
+            }
+            /// <summary>
+            /// Try to load D# assembly from file in work directory by name
+            /// </summary>
+            /// <param name="name">Name of D# assembly file (with extension or without)</param>
+            /// <param name="result">D# assembly that was load</param>
+            /// <returns>D# assembly loading result</returns>
+            public bool TryLoad(string name, [NotNullWhen(true)] out IDSharpAssembly? result)
+            {
+                var loadResult = assemblyLoadContext.TryLoad(name, out _, out result);
+
+                return loadResult == DSharpAssemblyLoadResult.Success &&
+                       result != null;
+            }
+
+            /// <summary>
+            /// Try to load assembly from stream
+            /// </summary>
+            /// <param name="stream">Stream of assembly data</param>
+            /// <param name="result">D# assembly that was load</param>
+            /// <returns><c>True</c> when assembly successfully loaded, otherwise - <c>False</c></returns>
+            public bool TryLoad(Stream stream, [NotNullWhen(true)] out IDSharpAssembly? result)
+            {
+                return assemblyLoadContext.TryLoad(stream, out _, out result);
+            }
+            /// <summary>
+            /// Load assembly from provided stream
+            /// </summary>
+            /// <param name="stream">Stream that contains assembly data</param>
+            /// <returns>D# assembly that was loaded</returns>
+            /// <exception cref="DSharpAssemblyLoadException">Failed to load assembly. Probably assembly with same name and version already loaded</exception>
+            public IDSharpAssembly Load(Stream stream)
+            {
+                if (assemblyLoadContext.TryLoad(stream, out var header, out var result))
+                {
+                    return result;
+                }
+
+                throw new DSharpAssemblyLoadException($"Failed to load assembly. Probably assembly with same name and version already loaded: {header}");
             }
         }
     }

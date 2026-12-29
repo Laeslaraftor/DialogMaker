@@ -21,33 +21,45 @@ namespace DialogMaker.Core.Scripting.Runtime
                 result = null;
                 return false;
             }
-            if (reference.AssemblyName == assembly.Name &&
-                assembly.MembersInfoProvider.Members.TryGetValue(reference.MemberType, out var members))
-            {
-                for (int i = 0; i < members.Count; i++)
-                {
-                    var member = members[i];
 
-                    if (Equals(reference, member))
+            static bool TryFind(IDSharpAssembly assembly, IDSharpMemberReference reference, [NotNullWhen(true)] out IDSharpMemberInfo? result, bool searchInDependencies)
+            {
+                var assemblyDescription = reference.Assembly;
+
+                if (assembly.Name == assemblyDescription.Name &&
+                    assembly.Version >= assemblyDescription.Version &&
+                    assembly.MembersInfoProvider.Members.TryGetValue(reference.MemberType, out var members))
+                {
+                    for (int i = 0; i < members.Count; i++)
                     {
-                        result = member;
-                        return true;
+                        var member = members[i];
+
+                        if (Equals(reference, member))
+                        {
+                            result = member;
+                            return true;
+                        }
                     }
                 }
-            }
 
-            for (int i = 0; i < assembly.Dependencies.Count; i++)
-            {
-                var dependency = assembly.Dependencies[i];
-
-                if (TryFindEquals(dependency, reference, out result))
+                if (searchInDependencies)
                 {
-                    return true;
+                    var secondaryDependencies = assembly.Dependencies.Secondary;
+
+                    foreach (var secondaryDependency in assembly.Dependencies.Secondary)
+                    {
+                        if (TryFind(secondaryDependency.Resolve(), reference, out result, false))
+                        {
+                            return true;
+                        }
+                    }
                 }
+
+                result = null;
+                return false;
             }
 
-            result = null;
-            return false;
+            return TryFind(assembly, reference, out result, true);
         }
 
         /// <summary>
@@ -58,7 +70,10 @@ namespace DialogMaker.Core.Scripting.Runtime
         /// <returns>Is provided member equals to reference described</returns>
         public static bool Equals(IDSharpMemberReference reference, IDSharpMemberInfo memberInfo)
         {
-            if (reference.AssemblyName != memberInfo.Assembly.Name ||
+            var assemblyDescription = reference.Assembly;
+
+            if (memberInfo.Assembly.Name != assemblyDescription.Name ||
+                memberInfo.Assembly.Version > assemblyDescription.Version ||
                 reference.Name != memberInfo.Name)
             {
                 return false;

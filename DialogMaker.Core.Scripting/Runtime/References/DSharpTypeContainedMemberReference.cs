@@ -2,14 +2,15 @@
 
 namespace DialogMaker.Core.Scripting.Runtime.References
 {
-    internal class DSharpTypeContainedMemberReference(IDSharpAssembly assembly, DSharpTypeContainedMemberReferenceFormattedData data) 
+    internal class DSharpTypeContainedMemberReference(IDSharpAssembly currentAssembly, DSharpTypeContainedMemberReferenceFormattedData data)
         : IDSharpTypeContainedMemberReference
     {
-        public IDSharpAssembly Assembly { get; } = assembly;
         public DSharpMetadataTokenType MemberType { get; } = data.MemberType;
-        public string AssemblyName { get; } = data.AssemblyName;
+        public IDSharpAssemblyDescription Assembly { get; } = data.Assembly;
         public string Name { get; } = data.Name;
         public IDSharpTypeReference? DeclaringTypeReference { get; } = data.DeclaringTypeReference;
+
+        protected readonly IDSharpAssembly CurrentAssembly = currentAssembly;
 
         private IDSharpMemberInfo? _member;
 
@@ -17,15 +18,16 @@ namespace DialogMaker.Core.Scripting.Runtime.References
 
         public IDSharpMemberInfo Resolve()
         {
-            if (_member == null &&
-                !DSharpReferenceEqualityComparer.TryFindEquals(Assembly, this, out _member))
+            if (_member == null)
             {
-                throw new DSharpException($"Unable to resolve member \"{this}\" at \"{Assembly}\"");
+                var assembly = CurrentAssembly.Resolve();
+                _member = ResolveMember(assembly)
+                    ?? throw new DSharpException($"Unable to resolve member \"{this}\" at \"{assembly}\"");
             }
 
             return _member;
         }
-        public virtual void Write(Stream stream) => DSharpReferenceFormatter.Write(this, stream);
+        public virtual void Write(Stream stream) => DSharpReferenceFormatter.Write(CurrentAssembly, this, stream);
 
         public override string ToString()
         {
@@ -35,6 +37,27 @@ namespace DialogMaker.Core.Scripting.Runtime.References
             }
 
             return Name;
+        }
+
+        protected virtual IDSharpMemberInfo? ResolveMember(IDSharpAssembly assembly)
+        {
+            var declaringTypeReference = DeclaringTypeReference;
+
+            if (declaringTypeReference != null)
+            {
+                var delcaringType = (IDSharpType)declaringTypeReference.Resolve();
+
+                foreach (var memberInfo in delcaringType[MemberType])
+                {
+                    if (DSharpReferenceEqualityComparer.Equals(this, memberInfo))
+                    {
+                        return memberInfo;
+                    }
+                }
+            }
+
+            DSharpReferenceEqualityComparer.TryFindEquals(assembly, this, out var member);
+            return member;
         }
 
         #endregion

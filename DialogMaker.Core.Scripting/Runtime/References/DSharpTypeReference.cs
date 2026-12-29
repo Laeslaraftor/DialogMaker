@@ -1,4 +1,5 @@
 ﻿using DialogMaker.Core.Scripting.Compiler.Formatter;
+using System.Buffers;
 
 namespace DialogMaker.Core.Scripting.Runtime.References
 {
@@ -9,9 +10,11 @@ namespace DialogMaker.Core.Scripting.Runtime.References
         public int GenericTypesCount { get; } = data.GenericTypesCount;
         public IReadOnlyList<IDSharpTypeReference>? GenericParameters { get; } = data.GenericParameters;
 
+        private readonly DSharpTypeReferenceFormattedData _formattedData = data;
+
         #region Controls
 
-        public override void Write(Stream stream) => DSharpReferenceFormatter.WriteType(this, stream);
+        public override void Write(Stream stream) => DSharpReferenceFormatter.WriteType(CurrentAssembly, this, stream);
 
         public override string ToString()
         {
@@ -31,6 +34,36 @@ namespace DialogMaker.Core.Scripting.Runtime.References
             else if (GenericTypesCount > 0)
             {
                 result += "`" + GenericTypesCount;
+            }
+
+            return result;
+        }
+
+        protected override IDSharpMemberInfo? ResolveMember(IDSharpAssembly assembly)
+        {
+            IDSharpMemberInfo? result;
+
+            var genericParameters = GenericParameters;
+
+            if (genericParameters != null && genericParameters.Count > 0)
+            {
+                List<IDSharpType> types = [with(genericParameters.Count)];
+
+                for (int i = 0; i < genericParameters.Count; i++)
+                {
+                    var type = (IDSharpType)genericParameters[i].Resolve();
+                    types.Add(type);
+                }
+
+                var formattedData = _formattedData with { GenericParameters = null };
+                DSharpTypeReference newReference = new(Assembly.Resolve(), formattedData);
+                var template = (IDSharpType)newReference.Resolve();
+
+                result = CurrentAssembly.MakeGenericType(template, types);
+            }
+            else
+            {
+                result = base.ResolveMember(assembly);
             }
 
             return result;

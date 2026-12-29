@@ -11,13 +11,17 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
     /// D# assembly builder
     /// </summary>
     /// <param name="name">Name of building assembly</param>
-    /// <param name="references">Referenced assemblies</param>
-    public class DSharpAssemblyBuilder(string name, IList<IDSharpAssembly> references)
+    public class DSharpAssemblyBuilder(DSharpAssemblyLoadContext context, string name)
         : IDSharpAssembly, IDSharpAssemblyMembersInfoProvider
     {
+        public DSharpAssemblyBuilder(string name)
+            : this(DSharpAssembly.GlobalLoadContext, name)
+        {
+        }
+
         public string Name { get; } = name;
         public DSharpAssemblyVersion Version { get; set; }
-        public ReadOnlyCollection<IDSharpAssembly> References { get; } = new(references);
+        public DSharpAssemblyBuilderDependencies Dependencies { get; } = new();
         public ReadOnlyCollection<DSharpTypeBuilder> Types
         {
             get
@@ -59,12 +63,21 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
             }
         }
         public IReadOnlyDictionary<DSharpMetadataTokenType, IReadOnlyList<IDSharpMemberReference>> GenericMemberReferences => ExternalMembersRegistration.References;
+        public DSharpAssemblyLoadContext Context { get; } = context;
 
         IReadOnlyList<IDSharpType> IDSharpAssembly.Types => Types;
         IDSharpAssemblyMembersInfoProvider IDSharpAssembly.MembersInfoProvider => this;
-        IReadOnlyList<IDSharpAssembly> IDSharpAssembly.Dependencies => References;
+        IDSharpAssemblyDependencies IDSharpAssembly.Dependencies => Dependencies;
         IReadOnlyList<IDSharpMemberReference> IDSharpAssembly.MemberReferences => [.. ReferencesBuilder.Select(i => i.Reference)];
 
+        private IReadOnlyList<IDSharpAssembly> References
+        {
+            get
+            {
+                field ??= new CastList<IDSharpAssemblyDescription, IDSharpAssembly>(Dependencies, static d => d.Resolve());
+                return field;
+            }
+        }
         private DSharpExternalMembersRegistration ExternalMembersRegistration
         {
             get
@@ -545,7 +558,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
         {
             get
             {
-                field ??= GetType(DSharpBuildInTypes.Void);
+                field ??= this.GetType(DSharpBuildInTypes.Void);
                 return field;
             }
         }
@@ -609,7 +622,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
         {
             get
             {
-                field ??= GetType(DSharpBuildInTypes.Extra.TypedIEnumerator);
+                field ??= this.GetType(DSharpBuildInTypes.Extra.TypedIEnumerator);
                 return field;
             }
         }
@@ -617,7 +630,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
         {
             get
             {
-                field ??= GetType(DSharpBuildInTypes.Extra.IEnumerable);
+                field ??= this.GetType(DSharpBuildInTypes.Extra.IEnumerable);
                 return field;
             }
         }
@@ -625,7 +638,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
         {
             get
             {
-                field ??= GetType(DSharpBuildInTypes.Extra.TypedIEnumerable);
+                field ??= this.GetType(DSharpBuildInTypes.Extra.TypedIEnumerable);
                 return field;
             }
         }
@@ -633,7 +646,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
         {
             get
             {
-                field ??= GetType(DSharpBuildInTypes.Extra.Delegate);
+                field ??= this.GetType(DSharpBuildInTypes.Extra.Delegate);
                 return field;
             }
         }
@@ -641,7 +654,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
         {
             get
             {
-                field ??= GetType(DSharpBuildInTypes.Extra.Action);
+                field ??= this.GetType(DSharpBuildInTypes.Extra.Action);
                 return field;
             }
         }
@@ -649,7 +662,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
         {
             get
             {
-                field ??= GetType(DSharpBuildInTypes.Extra.Func);
+                field ??= this.GetType(DSharpBuildInTypes.Extra.Func);
                 return field;
             }
         }
@@ -665,7 +678,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
         {
             get
             {
-                field ??= GetType(DSharpBuildInTypes.Extra.Attribute);
+                field ??= this.GetType(DSharpBuildInTypes.Extra.Attribute);
                 return field;
             }
         }
@@ -673,7 +686,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
         {
             get
             {
-                field ??= GetType(DSharpBuildInTypes.Extra.ConstructorAsMethodAttribute);
+                field ??= this.GetType(DSharpBuildInTypes.Extra.ConstructorAsMethodAttribute);
                 return field;
             }
         }
@@ -950,6 +963,10 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
             return result;
         }
 
+        public override string ToString() => DSharpMembersStringFormatter.AssemblyToString(new(this));
+
+        IDSharpAssembly IDSharpAssemblyDescription.Resolve() => this;
+
         #endregion
 
         #region Type searching
@@ -964,7 +981,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
                 }
                 else
                 {
-                    type = DSharpCustomDelegateType.Create(GetType(DSharpBuildInTypes.Extra.GetAction(parametersCount)));
+                    type = DSharpCustomDelegateType.Create(this.GetType(DSharpBuildInTypes.Extra.GetAction(parametersCount)));
 
                 }
                 _actionTypes.Add(parametersCount, type);
@@ -981,7 +998,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
 
             if (!_funcTypes.TryGetValue(parametersCount, out var type))
             {
-                type = DSharpCustomDelegateType.Create(GetType(DSharpBuildInTypes.Extra.GetFunc(parametersCount)));
+                type = DSharpCustomDelegateType.Create(this.GetType(DSharpBuildInTypes.Extra.GetFunc(parametersCount)));
                 _funcTypes.Add(parametersCount, type);
             }
 
@@ -1195,15 +1212,6 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
 
             return false;
         }
-        public IDSharpType GetType(string fullName)
-        {
-            if (!TryGetType(fullName, out var type))
-            {
-                throw new ArgumentException($"Unknown type: {fullName}", nameof(fullName));
-            }
-
-            return type;
-        }
         public IDSharpType GetType(DSharpLiteralType literalType)
         {
             return literalType switch
@@ -1227,15 +1235,6 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
                 DSharpLiteralType.Float => SingleType,
                 _ => throw new ArgumentException($"Invalid literal type: {literalType}", nameof(literalType))
             };
-        }
-        public IDSharpType? GetTypeOrDefault(string fullName)
-        {
-            if (TryGetType(fullName, out var type))
-            {
-                return type;
-            }
-
-            return null;
         }
         public IDSharpMemberInfo? GetTypeOrDefault(DSharpTypeToken? token)
         {
@@ -1266,36 +1265,10 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
         }
         public IDSharpType GetType(TypeInfoNode typeInfo)
         {
-            return GetType(typeInfo.GetFullName(true, false));
+            return this.GetType(typeInfo.GetFullName(true, false));
         }
         public IDSharpFieldInfo[] GetGlobalVariables() => [.. _globalVariables];
         public IDSharpMethodInfo[] GetGlobalFunctions() => [.. GlobalFunctions];
-        public List<IDSharpType> GetTypes(string fullName)
-        {
-            List<IDSharpType> result = [.. Types.Where(t => t.FullName == fullName)];
-
-            foreach (var reference in References)
-            {
-                var types = reference.Types.Where(t => t.FullName == fullName);
-                result.AddRange(types);
-            }
-
-            return result;
-        }
-        public List<IDSharpType> GetTypes(string? @namespace, string name)
-        {
-            List<IDSharpType> result = [.. Types.Where(t => t.Namespace == @namespace &&
-                                                            t.Name == name)];
-
-            foreach (var reference in References)
-            {
-                var types = reference.Types.Where(t => t.Namespace == @namespace &&
-                                                       t.Name == name);
-                result.AddRange(types);
-            }
-
-            return result;
-        }
         public bool TryGetType(string fullName, [NotNullWhen(true)] out IDSharpType? result)
         {
             result = _types.List.Union(_genericTypes.SelectMany(static p => p.Value)).FirstOrDefault(t => t.FullName == fullName);
@@ -1331,6 +1304,11 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
         }
         public DSharpMetadataToken CreateToken(IDSharpMemberInfo memberInfo)
         {
+            if (memberInfo is IDSharpGenericMember genericMember)
+            {
+                return ExternalMembersRegistration.Register(genericMember);
+            }
+
             return ReferencesBuilder.GetReference(memberInfo).ReferenceToken;
         }
         public IDSharpMemberReference GetReference(IDSharpMemberInfo memberInfo)
@@ -1409,7 +1387,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
 
             public IEnumerator<KeyValuePair<DSharpMetadataTokenType, IReadOnlyList<IDSharpMemberInfo>>> GetEnumerator()
             {
-                for (int i = 1; i < DSharpMetadataTokenTypeHelper.Values.Length; i++)
+                for (int i = 1; i < DSharpMetadataTokenTypeHelper.Values.Length - 1; i++)
                 {
                     var type = DSharpMetadataTokenTypeHelper.Values[i];
                     yield return new(type, GetMembersList(type));

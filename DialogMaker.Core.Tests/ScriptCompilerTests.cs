@@ -46,6 +46,20 @@ namespace DialogMaker.Core.Tests
 
             Console.WriteLine($"Assembly size: {stream.Length} bytes, {(float)stream.Length / 1024}kb");
         }
+        [Test]
+        public static void TestSavingAndRestoringStandardLibrary()
+        {
+            var assembly = CompileStandardLibrary();
+            using MemoryStream stream = new();
+            assembly.Save(stream);
+
+            Console.WriteLine($"Assembly size: {stream.Length} bytes, {(float)stream.Length / 1024}kb");
+
+            stream.Position = 0;
+            var newAssembly = DSharpAssembly.FromStream(stream);
+
+            Console.WriteLine($"Assembly restored from stream: {newAssembly}");
+        }
 
         [Test]
         public static void TestMathSimplifying()
@@ -85,7 +99,7 @@ namespace DialogMaker.Core.Tests
         public static void TestExpressionTypeDetection()
         {
             var parsedScript = ParseScript(ScriptLexerTests.TypeDetectionScriptPath, "SimpleScript");
-            DSharpAssemblyBuilder assembly = new("SimpleScript", []);
+            DSharpAssemblyBuilder assembly = new("SimpleScript");
             DSharpCompiler compiler = new(assembly);
 
             compiler.CompileTrees(parsedScript);
@@ -158,7 +172,7 @@ namespace DialogMaker.Core.Tests
             var script = File.ReadAllText(scriptPath);
 
             var parsedScript = DSharpAstParser.ParseScript("SimpleScript", script);
-            DSharpAssemblyBuilder assembly = new("SimpleScript", []);
+            DSharpAssemblyBuilder assembly = new("SimpleScript");
             DSharpCompiler compiler = new(assembly);
 
             compiler.CompileTrees(parsedScript);
@@ -168,7 +182,7 @@ namespace DialogMaker.Core.Tests
         public static DSharpAssemblyBuilder CompileStandardLibrary()
         {
             List<DSharpScript> scripts = [];
-            DSharpAssemblyBuilder assembly = new("StandardLibrary", []);
+            DSharpAssemblyBuilder assembly = new("StandardLibrary");
 
             void ReadFiles(string folder)
             {

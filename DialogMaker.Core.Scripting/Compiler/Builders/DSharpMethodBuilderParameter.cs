@@ -149,6 +149,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
                 return (IDSharpType)Assembly.GetType(Type);
             }
         }
+        IDSharpAssembly IDSharpParameterInfo.Assembly => Assembly;
 
         #region Controls
 

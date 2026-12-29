@@ -10,8 +10,8 @@
         /// </summary>
         public DSharpMetadataTokenType MemberType { get; }
         /// <summary>
-        /// Name of assembly that contains referenced member
+        /// D# assembly description that contains referenced member
         /// </summary>
-        public string AssemblyName { get; }
+        public IDSharpAssemblyDescription Assembly { get; }
     }
 }

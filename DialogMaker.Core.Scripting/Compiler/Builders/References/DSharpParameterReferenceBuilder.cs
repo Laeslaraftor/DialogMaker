@@ -30,7 +30,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders.References
                 }
             }
         }
-        public string AssemblyName => referencesProvider.Owner.Name;
+        public IDSharpAssemblyDescription Assembly => referencesProvider.Owner;
 
         private IDSharpType? _lastReferenceType;
     }

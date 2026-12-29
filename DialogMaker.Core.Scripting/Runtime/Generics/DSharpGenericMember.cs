@@ -50,6 +50,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Generics
                 return Assembly.MembersInfoProvider.GetReference<IDSharpTypeReference>(declaringType);
             }
         }
+        IDSharpAssemblyDescription IDSharpReference.Assembly => Assembly;
 
         private DSharpMetadataToken? _metadataToken;
 #if NET9_0_OR_GREATER

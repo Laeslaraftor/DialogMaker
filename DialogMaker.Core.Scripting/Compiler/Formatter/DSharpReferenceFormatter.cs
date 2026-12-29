@@ -6,28 +6,37 @@ namespace DialogMaker.Core.Scripting.Compiler.Formatter
 {
     internal static class DSharpReferenceFormatter
     {
-        public static void WriteBase(IDSharpReference reference, Stream stream)
+        public static void WriteBase(IDSharpAssembly assembly, IDSharpReference reference, Stream stream)
         {
             stream.Write(reference.MemberType);
-            stream.WriteString(reference.AssemblyName);
+
+            if (reference.Assembly == assembly)
+            {
+                stream.Write(-1);
+            }
+            else
+            {
+                var index = assembly.Dependencies.IndexOf(reference.Assembly);
+                stream.Write(index);
+            }
         }
-        public static void Write(IDSharpTypeContainedMemberReference reference, Stream stream)
+        public static void Write(IDSharpAssembly assembly, IDSharpTypeContainedMemberReference reference, Stream stream)
         {
-            WriteBase(reference, stream);
+            WriteBase(assembly, reference, stream);
             stream.WriteString(reference.Name);
-            WriteNullableType(reference.DeclaringTypeReference, stream);
+            WriteNullableType(assembly, reference.DeclaringTypeReference, stream);
         }
 
-        public static void WriteNullableType(IDSharpTypeReference? reference, Stream stream)
+        public static void WriteNullableType(IDSharpAssembly assembly, IDSharpTypeReference? reference, Stream stream)
         {
             stream.Write(reference != null);
 
             if (reference != null)
             {
-                WriteType(reference, stream);
+                WriteType(assembly, reference, stream);
             }
         }
-        public static void WriteAllTypes(IReadOnlyList<IDSharpTypeReference>? references, Stream stream)
+        public static void WriteAllTypes(IDSharpAssembly assembly, IReadOnlyList<IDSharpTypeReference>? references, Stream stream)
         {
             if (references == null || references.Count == 0)
             {
@@ -39,46 +48,46 @@ namespace DialogMaker.Core.Scripting.Compiler.Formatter
 
             for (int i = 0; i < references.Count; i++)
             {
-                WriteType(references[i], stream);
+                WriteType(assembly, references[i], stream);
             }
         }
-        public static void WriteType(IDSharpTypeReference reference, Stream stream)
+        public static void WriteType(IDSharpAssembly assembly, IDSharpTypeReference reference, Stream stream)
         {
-            Write(reference, stream);
+            Write(assembly, reference, stream);
             stream.WriteNullableString(reference.Namespace);
             stream.Write(reference.GenericTypesCount);
-            WriteAllTypes(reference.GenericParameters, stream);
+            WriteAllTypes(assembly, reference.GenericParameters, stream);
         }
 
-        public static void WriteAllParameters(IReadOnlyList<IDSharpParameterReference> references, Stream stream)
+        public static void WriteAllParameters(IDSharpAssembly assembly, IReadOnlyList<IDSharpParameterReference> references, Stream stream)
         {
             stream.Write(references.Count);
 
             for (int i = 0; i < references.Count; i++)
             {
-                WriteParameter(references[i], stream);
+                WriteParameter(assembly, references[i], stream);
             }
         }
-        public static void WriteParameter(IDSharpParameterReference reference, Stream stream)
+        public static void WriteParameter(IDSharpAssembly assembly, IDSharpParameterReference reference, Stream stream)
         {
-            WriteBase(reference, stream);
+            WriteBase(assembly, reference, stream);
             stream.Write(reference.Mode);
-            WriteType(reference.TypeReference, stream);
+            WriteType(assembly, reference.TypeReference, stream);
         }
 
-        public static void WriteParameterized(IDSharpParameterizedMemberReference reference, Stream stream)
+        public static void WriteParameterized(IDSharpAssembly assembly, IDSharpParameterizedMemberReference reference, Stream stream)
         {
-            Write(reference, stream);
-            WriteAllParameters(reference.Parameters, stream);
+            Write(assembly, reference, stream);
+            WriteAllParameters(assembly, reference.Parameters, stream);
         }
-        public static void WriteMethod(IDSharpMethodReference reference, Stream stream)
+        public static void WriteMethod(IDSharpAssembly assembly, IDSharpMethodReference reference, Stream stream)
         {
-            WriteParameterized(reference, stream);
+            WriteParameterized(assembly, reference, stream);
             stream.Write(reference.GenericParametersCount);
         }
-        public static void WriteOperator(IDSharpOperatorReference reference, Stream stream)
+        public static void WriteOperator(IDSharpAssembly assembly, IDSharpOperatorReference reference, Stream stream)
         {
-            WriteParameterized(reference, stream);
+            WriteParameterized(assembly, reference, stream);
             stream.Write(reference.OperatorType);
             stream.WriteNullable(reference.BinaryOperator);
             stream.WriteNullable(reference.UnaryOperator);
@@ -88,8 +97,8 @@ namespace DialogMaker.Core.Scripting.Compiler.Formatter
         {
             var member = ReadMember(assembly, stream);
 
-            return member.MemberType switch 
-            { 
+            return member.MemberType switch
+            {
                 DSharpMetadataTokenType.Invalid => throw new InvalidDataException($"Invalid metadat token type: {member.MemberType}"),
                 DSharpMetadataTokenType.TypeDefinition => ReadType(assembly, member, stream),
                 DSharpMetadataTokenType.Method => ReadMethod(assembly, member, stream),
@@ -102,11 +111,22 @@ namespace DialogMaker.Core.Scripting.Compiler.Formatter
         private static DSharpTypeContainedMemberReferenceFormattedData ReadMember(IDSharpAssembly assembly, Stream stream)
         {
             var type = stream.Read<DSharpMetadataTokenType>();
-            var assemblyName = stream.ReadString();
+            var containingAssembly = ReadAssembly(assembly, stream);
             var name = stream.ReadString();
             var declaringTypeReference = ReadNullableType(assembly, stream);
 
-            return new(type, assemblyName, name, declaringTypeReference);
+            return new(type, containingAssembly, name, declaringTypeReference);
+        }
+        private static IDSharpAssemblyDescription ReadAssembly(IDSharpAssembly assembly, Stream stream)
+        {
+            var containingAssemblyIndex = stream.Read<int>();
+
+            if (containingAssemblyIndex == -1)
+            {
+                return assembly;
+            }
+
+            return assembly.Dependencies[containingAssemblyIndex];
         }
 
         private static ReadOnlyCollection<IDSharpParameterReference> ReadAllParameters(IDSharpAssembly assembly, Stream stream)
@@ -130,6 +150,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Formatter
         private static DSharpParameterReference ReadParameter(IDSharpAssembly assembly, Stream stream)
         {
             var tokenType = stream.Read<DSharpMetadataTokenType>();
+            var containingAssembly = ReadAssembly(assembly, stream);
 
             if (tokenType != DSharpMetadataTokenType.Parameter)
             {
@@ -140,7 +161,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Formatter
             var member = ReadMember(assembly, stream);
             var type = ReadType(assembly, member, stream);
 
-            return new(mode, type);
+            return new(containingAssembly, mode, type);
         }
 
         private static DSharpTypeReference? ReadNullableType(IDSharpAssembly assembly, Stream stream)
@@ -180,7 +201,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Formatter
         }
         private static DSharpTypeReference ReadType(IDSharpAssembly assembly, DSharpTypeContainedMemberReferenceFormattedData member, Stream stream)
         {
-            var @namespace = stream.ReadString();
+            var @namespace = stream.ReadNullableString();
             var genericTypesCount = stream.Read<int>();
             var genericParameters = ReadAllTypes(assembly, stream);
 

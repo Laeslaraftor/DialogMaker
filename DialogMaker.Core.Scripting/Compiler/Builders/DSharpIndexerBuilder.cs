@@ -18,7 +18,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
         }
 
         public override DSharpMetadataTokenType MemberType => DSharpMetadataTokenType.Indexer;
-        public IList<DSharpMethodBuilderParameter> Parameters
+        public ObservableCollection<DSharpMethodBuilderParameter> Parameters
         {
             get
             {

@@ -141,7 +141,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Generics
 
         public override string ToString() => DSharpMembersStringFormatter.TypeToString(this);
 
-        protected override void WriteAsReference(Stream stream) => DSharpReferenceFormatter.WriteType(this, stream);
+        protected override void WriteAsReference(Stream stream) => DSharpReferenceFormatter.WriteType(Assembly, this, stream);
 
         private DSharpGenericOperator GetOperator(IDSharpMemberInfo memberInfo)
         {

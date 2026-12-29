@@ -5,20 +5,20 @@ namespace DialogMaker.Core.Scripting.Runtime
     /// <summary>
     /// Interface of D# assembly
     /// </summary>
-    public interface IDSharpAssembly
+    public interface IDSharpAssembly : IDSharpAssemblyDescription
     {
         /// <summary>
-        /// List of assemblies from which current dependencies
+        /// Information about current assembly dependencies
         /// </summary>
-        public IReadOnlyList<IDSharpAssembly> Dependencies { get; }
+        public IDSharpAssemblyDependencies Dependencies { get; }
         /// <summary>
         /// Name of assembly
         /// </summary>
-        public string Name { get; }
+        public new string Name { get; }
         /// <summary>
         /// Assembly version
         /// </summary>
-        public DSharpAssemblyVersion Version { get; }
+        public new DSharpAssemblyVersion Version { get; }
         /// <summary>
         /// All types in current assembly
         /// </summary>
@@ -35,6 +35,10 @@ namespace DialogMaker.Core.Scripting.Runtime
         /// List of references to member. Metadata tokens points to current list
         /// </summary>
         public IReadOnlyList<IDSharpMemberReference> MemberReferences { get; }
+        /// <summary>
+        /// D# assembly load context that load current assembly
+        /// </summary>
+        public DSharpAssemblyLoadContext Context { get; }
 
         /// <summary>
         /// Get assembly global variables
@@ -53,14 +57,6 @@ namespace DialogMaker.Core.Scripting.Runtime
         /// <param name="metadataToken">Member metadata token</param>
         /// <returns>Member with specified metadata token</returns>
         public IDSharpMemberInfo GetType(DSharpMetadataToken metadataToken);
-        /// <summary>
-        /// Get type by it full name
-        /// </summary>
-        /// <param name="fullName">Full name of type</param>
-        /// <returns>Type with same full name</returns>
-        public IDSharpType GetType(string fullName);
-        public List<IDSharpType> GetTypes(string fullName);
-        public List<IDSharpType> GetTypes(string? @namespace, string name);
         /// <summary>
         /// Try to get type by full name
         /// </summary>

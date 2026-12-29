@@ -62,7 +62,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
                 foreach (var dependency in assembly.Dependencies)
                 {
                     if (dependency == memberAssembly ||
-                        CheckDependencies(dependency, memberAssembly))
+                        CheckDependencies(dependency.Resolve(), memberAssembly))
                     {
                         return true;
                     }
@@ -194,6 +194,11 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
         {
             if (memberInfo.Assembly == referencesProvider.Owner)
             {
+                if (memberInfo is IDSharpType localType)
+                {
+                    return new DSharpLocalTypeReferenceBuilder(referencesProvider, localType);
+                }
+
                 return new DSharpLocalMemberReferenceBuilder(referencesProvider, memberInfo);
             }
 

@@ -12,7 +12,7 @@ namespace DialogMaker.Core.Scripting.Runtime.References
 
         #region Controls
 
-        public override void Write(Stream stream) => DSharpReferenceFormatter.WriteMethod(this, stream);
+        public override void Write(Stream stream) => DSharpReferenceFormatter.WriteMethod(CurrentAssembly, this, stream);
 
         protected override string GetIdentifier()
         {

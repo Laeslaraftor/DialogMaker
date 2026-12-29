@@ -8,6 +8,6 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders.References
     {
         public override DSharpMetadataTokenType MemberType => DSharpMetadataTokenType.Field;
 
-        protected override void WriteImpl(Stream stream) => DSharpReferenceFormatter.Write(this, stream);
+        protected override void WriteImpl(Stream stream) => DSharpReferenceFormatter.Write(ReferencesProvider.Owner, this, stream);
     }
 }

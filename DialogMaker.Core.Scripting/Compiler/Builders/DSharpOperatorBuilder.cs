@@ -56,7 +56,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
         public DSharpOperatorType Type { get; set; }
         public DSharpBinaryOperator? BinaryOperator { get; set; }
         public DSharpUnaryOperator? UnaryOperator { get; set; }
-        public IList<DSharpMethodBuilderParameter> Parameters
+        public ObservableCollection<DSharpMethodBuilderParameter> Parameters
         {
             get
             {

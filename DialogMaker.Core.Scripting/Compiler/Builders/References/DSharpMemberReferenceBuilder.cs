@@ -7,9 +7,9 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders.References
         where T : IDSharpMemberInfo
     {
         public IDSharpReferencesProvider ReferencesProvider { get; } = referencesProvider;
+        public IDSharpAssemblyDescription Assembly => Member.Assembly;
         public bool IsLocal => Member.Assembly == ReferencesProvider.Owner;
         public T Member { get; } = memberInfo;
-        public string AssemblyName => Member.Assembly.Name;
         public string Name => Member.Name;
         public abstract DSharpMetadataTokenType MemberType { get; }
         public IDSharpTypeReference? DeclaringTypeReference

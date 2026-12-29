@@ -30,7 +30,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Generics
 
         public override string ToString() => DSharpMembersStringFormatter.IndexerToString(this);
 
-        protected override void WriteAsReference(Stream stream) => DSharpReferenceFormatter.WriteParameterized(this, stream);
+        protected override void WriteAsReference(Stream stream) => DSharpReferenceFormatter.WriteParameterized(Assembly, this, stream);
 
         #endregion
     }

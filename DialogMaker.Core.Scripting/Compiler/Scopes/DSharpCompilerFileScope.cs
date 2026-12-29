@@ -46,7 +46,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Scopes
                     yield return type;
                 }
             }
-            foreach (var reference in Assembly.References)
+            foreach (var reference in Assembly.Dependencies.Main)
             {
                 foreach (var type in reference.Types)
                 {
@@ -92,7 +92,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Scopes
                     yield return type;
                 }
             }
-            foreach (var reference in Assembly.References)
+            foreach (var reference in Assembly.Dependencies.Main)
             {
                 foreach (var type in reference.Types)
                 {

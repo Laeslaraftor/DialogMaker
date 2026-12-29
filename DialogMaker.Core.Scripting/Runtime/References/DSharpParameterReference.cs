@@ -1,11 +1,12 @@
 ﻿namespace DialogMaker.Core.Scripting.Runtime.References
 {
-    internal sealed class DSharpParameterReference(DSharpMethodParameterMode mode, IDSharpTypeReference typeReference)
+    internal sealed class DSharpParameterReference(IDSharpAssemblyDescription assembly, DSharpMethodParameterMode mode, IDSharpTypeReference typeReference)
         : IDSharpParameterReference
     {
         public DSharpMetadataTokenType MemberType => DSharpMetadataTokenType.Parameter;
         public DSharpMethodParameterMode Mode { get; } = mode;
         public IDSharpTypeReference TypeReference { get; } = typeReference;
+        public IDSharpAssemblyDescription Assembly { get; } = assembly;
 
         #region Controls
 

@@ -5,6 +5,7 @@
     /// </summary>
     public interface IDSharpParameterInfo
     {
+        public IDSharpAssembly Assembly { get; }
         /// <summary>
         /// Name of parameter
         /// </summary>
@@ -22,7 +23,7 @@
         /// </summary>
         public DSharpPresetValue? DefaultValue { get; }
 
-        #region Классы
+        #region Classes
 
         /// <summary>
         /// Method parameter comparer implementation

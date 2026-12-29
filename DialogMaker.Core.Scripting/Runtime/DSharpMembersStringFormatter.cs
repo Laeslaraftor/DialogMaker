@@ -2,6 +2,11 @@
 {
     internal static class DSharpMembersStringFormatter
     {
+        public static string AssemblyToString(DSharpAssemblyHeader header)
+        {
+            return $"Name: {header.Name}, Version: {header.Version}";
+        }
+
         public static string ParameterToString(IDSharpParameterInfo parameter)
         {
             var result = $"{TypeToString(parameter.Type)} {parameter.Name}";

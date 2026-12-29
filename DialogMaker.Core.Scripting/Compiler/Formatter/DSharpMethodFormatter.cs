@@ -76,7 +76,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Formatter
                 using MemoryStream bytecodeStream = new();
 
                 bytecode.Write(bytecodeStream);
-                stream.Write(bytecodeStream.Length);
+                stream.Write((int)bytecodeStream.Length);
 
                 bytecodeStream.Position = 0;
                 bytecodeStream.CopyTo(stream);

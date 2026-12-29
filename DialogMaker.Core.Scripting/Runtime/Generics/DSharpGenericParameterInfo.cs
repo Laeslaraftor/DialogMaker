@@ -9,7 +9,9 @@
         public DSharpMethodParameterMode Mode => GenericTemplate.Mode;
         public DSharpPresetValue? DefaultValue => GenericTemplate.DefaultValue;
         public IDSharpParameterInfo GenericTemplate { get; } = genericTemplate;
+        public IDSharpAssembly Assembly => Owner.Assembly;
 
+        IDSharpAssemblyDescription IDSharpReference.Assembly => Owner.Assembly;
         IDSharpTypeReference IDSharpParameterReference.TypeReference
         {
             get
@@ -25,6 +27,7 @@
             }
         }
         DSharpMetadataTokenType IDSharpReference.MemberType => DSharpMetadataTokenType.Parameter;
+
 
         #region Controls
 

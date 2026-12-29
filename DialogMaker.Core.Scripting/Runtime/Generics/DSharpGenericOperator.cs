@@ -18,7 +18,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Generics
 
         public override string ToString() => DSharpMembersStringFormatter.OperatorToString(this);
 
-        protected override void WriteAsReference(Stream stream) => DSharpReferenceFormatter.WriteOperator(this, stream);
+        protected override void WriteAsReference(Stream stream) => DSharpReferenceFormatter.WriteOperator(Assembly, this, stream);
 
         #endregion
     }

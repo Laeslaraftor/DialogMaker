@@ -3,10 +3,11 @@ using System.Diagnostics.CodeAnalysis;
 
 namespace DialogMaker.Core.Scripting.Runtime.Generics
 {
-    internal sealed class DSharpExternalMembersRegistration(IDSharpAssembly assembly) : IDSharpGenericMemberRegistration
+    internal sealed class DSharpExternalMembersRegistration(IDSharpAssembly assembly, IReadOnlyDictionary<DSharpMetadataTokenType, IReadOnlyList<IDSharpMemberReference>>? baseDictionary = null) 
+        : IDSharpGenericMemberRegistration
     {
         public IDSharpAssembly Assembly { get; } = assembly;
-        public IDSharpMemberInfo this[DSharpMetadataToken token] => _members[(int)token.Type]?[token.Index]
+        public IDSharpMemberInfo this[DSharpMetadataToken token] => _members[(int)token.Type]?[token.Index - GetTokenStartIndex(token.Type)]
             ?? throw new ArgumentException($"Member with token \"{token}\" not found", nameof(token));
         public IReadOnlyList<IDSharpType> Types
         {
@@ -60,13 +61,23 @@ namespace DialogMaker.Core.Scripting.Runtime.Generics
                     _members[(int)memberInfo.MemberType] = members;
                 }
 
-                var index = members.Count;
+                var index = members.Count + GetTokenStartIndex(memberInfo.MemberType);
                 members.Add(memberInfo);
                 token = new(memberInfo.MemberType, DSharpMetadataTokenMode.Local, true, index);
                 _memberTokens.Add(memberInfo, token);
 
                 return token;
             }
+        }
+
+        private int GetTokenStartIndex(DSharpMetadataTokenType type)
+        {
+            if (baseDictionary != null && baseDictionary.TryGetValue(type, out var list))
+            {
+                return list.Count;
+            }
+
+            return 0;
         }
 
         #endregion

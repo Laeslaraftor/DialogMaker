@@ -11,6 +11,6 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders.References
         public DSharpBinaryOperator? BinaryOperator => Member.BinaryOperator;
         public DSharpUnaryOperator? UnaryOperator => Member.UnaryOperator;
 
-        protected override void WriteImpl(Stream stream) => DSharpReferenceFormatter.WriteOperator(this, stream);
+        protected override void WriteImpl(Stream stream) => DSharpReferenceFormatter.WriteOperator(ReferencesProvider.Owner, this, stream);
     }
 }

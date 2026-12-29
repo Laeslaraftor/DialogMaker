@@ -11,7 +11,7 @@ namespace DialogMaker.Core.Scripting.Runtime.References
 
         #region Controls
 
-        public override void Write(Stream stream) => DSharpReferenceFormatter.WriteOperator(this, stream);
+        public override void Write(Stream stream) => DSharpReferenceFormatter.WriteOperator(CurrentAssembly, this, stream);
 
         public override string ToString()
         {

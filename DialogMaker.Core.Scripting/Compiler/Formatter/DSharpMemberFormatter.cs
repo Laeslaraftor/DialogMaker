@@ -185,7 +185,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Formatter
                 return reader(assembly, stream);
             }
 
-            throw new ArgumentException($"Unable to get writer for \"{tokenType}\"");
+            throw new ArgumentException($"Unable to get reader for \"{tokenType}\"");
         }
     }
 }

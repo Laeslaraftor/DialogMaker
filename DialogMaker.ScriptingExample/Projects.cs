@@ -12,7 +12,7 @@ namespace DialogMaker.ScriptingExample
         public static DSharpAssemblyBuilder CompileStandardLibrary(bool optimize = false)
         {
             List<DSharpScript> scripts = [];
-            DSharpAssemblyBuilder assembly = new("StandardLibrary", []);
+            DSharpAssemblyBuilder assembly = new("StandardLibrary");
 
             void ReadFiles(string folder)
             {
