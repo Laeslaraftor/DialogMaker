@@ -150,6 +150,26 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Api
                     {
                         return ConsoleClear;
                     }
+                    else if (methodInfo.Name == "SetBackgroundColor")
+                    {
+                        return ConsoleSetBackgroundColor;
+                    }
+                    else if (methodInfo.Name == "GetBackgroundColor")
+                    {
+                        return ConsoleGetBackgroundColor;
+                    }
+                    else if (methodInfo.Name == "SetForegroundColor")
+                    {
+                        return ConsoleSetForegroundColor;
+                    }
+                    else if (methodInfo.Name == "GetForegroundColor")
+                    {
+                        return ConsoleGetForegroundColor;
+                    }
+                    else if (methodInfo.Name == "ResetColor")
+                    {
+                        return ConsoleResetColor;
+                    }
                 }
                 else if (declaringType.Name == nameof(Environment))
                 {
@@ -711,6 +731,45 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Api
         #endregion
 
         #region Console
+
+        private static DSharpExternalMethodResult? ConsoleSetBackgroundColor(DSharpExternalCallingArgs args)
+        {
+            var arguments = args.Arguments;
+
+            if (arguments.Length == 1)
+            {
+                var colorArg = arguments[0];
+                Console.BackgroundColor = *colorArg.Buffer.ReadAsStructureData<ConsoleColor>();
+            }
+
+            return null;
+        }
+        private static DSharpExternalMethodResult? ConsoleGetBackgroundColor(DSharpExternalCallingArgs _)
+        {
+            return (int)Console.BackgroundColor;
+        }
+        private static DSharpExternalMethodResult? ConsoleSetForegroundColor(DSharpExternalCallingArgs args)
+        {
+            var arguments = args.Arguments;
+
+            if (arguments.Length == 1)
+            {
+                var colorArg = arguments[0];
+                Console.ForegroundColor = *colorArg.Buffer.ReadAsStructureData<ConsoleColor>();
+                //Console.ForegroundColor = *DSharpObject.GetData<ConsoleColor>(colorArg.Buffer.ReadAsObject());
+            }
+
+            return null;
+        }
+        private static DSharpExternalMethodResult? ConsoleGetForegroundColor(DSharpExternalCallingArgs _)
+        {
+            return (int)Console.ForegroundColor;
+        }
+        private static DSharpExternalMethodResult? ConsoleResetColor(DSharpExternalCallingArgs _)
+        {
+            Console.ResetColor();
+            return null;
+        }
 
         private static DSharpExternalMethodResult? ConsoleWrite(DSharpExternalCallingArgs args)
         {

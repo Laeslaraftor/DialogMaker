@@ -10,32 +10,24 @@ public struct Int32
 
     public static bool TryParse(string value, out int result)
     {
+        if (long.TryParse(value.AsSpan(), out var longResult))
+        {
+            result = (int)longResult;
+            return true;
+        }
+
         result = 0;
-
-        if (string.IsNullOrEmpty(value))
+        return false;
+    }
+    public static bool TryParse(Span<char> value, out int result)
+    {
+        if (long.TryParse(value, out var longResult))
         {
-            return false;
+            result = (int)longResult;
+            return true;
         }
 
-        for (int i = 0; i < value.Length; i++)
-        {
-            if (i > 0)
-            {
-                result *= 10;
-            }
-
-            char symbol = value[i];
-
-            if (char.TryParseDigit(symbol, out int number))
-            {
-                result += number;
-            }
-            else
-            {
-                return false;
-            }
-        }
-
-        return true;
+        result = 0;
+        return false;
     }
 }

@@ -20,14 +20,14 @@ namespace DialogMaker.Core.Scripting.Runtime.References
         {
             if (_member == null)
             {
-                var assembly = CurrentAssembly.Resolve();
+                var assembly = Assembly.Resolve();
                 _member = ResolveMember(assembly)
                     ?? throw new DSharpException($"Unable to resolve member \"{this}\" at \"{assembly}\"");
             }
 
             return _member;
         }
-        public virtual void Write(Stream stream) => DSharpReferenceFormatter.Write(CurrentAssembly, this, stream);
+        public virtual void Write(IDSharpAssembly assembly, Stream stream) => DSharpReferenceFormatter.Write(assembly, this, stream);
 
         public override string ToString()
         {
@@ -45,13 +45,20 @@ namespace DialogMaker.Core.Scripting.Runtime.References
 
             if (declaringTypeReference != null)
             {
-                var delcaringType = (IDSharpType)declaringTypeReference.Resolve();
+                var declaringTypeMember = declaringTypeReference.Resolve();
 
-                foreach (var memberInfo in delcaringType[MemberType])
+                if (declaringTypeMember is IDSharpType declaringType)
                 {
-                    if (DSharpReferenceEqualityComparer.Equals(this, memberInfo))
+                    var declaringTypeMembers = declaringType[MemberType];
+
+                    for (int i = 0; i < declaringTypeMembers.Count; i++)
                     {
-                        return memberInfo;
+                        var memberInfo = declaringTypeMembers[i];
+
+                        if (DSharpReferenceEqualityComparer.Equals(this, memberInfo))
+                        {
+                            return memberInfo;
+                        }
                     }
                 }
             }

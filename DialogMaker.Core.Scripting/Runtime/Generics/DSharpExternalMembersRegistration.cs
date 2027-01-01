@@ -46,6 +46,12 @@ namespace DialogMaker.Core.Scripting.Runtime.Generics
 
         public DSharpMetadataToken Register(IDSharpGenericMember memberInfo)
         {
+            //if (memberInfo.GenericTemplate != null &&
+            //    memberInfo.Assembly != Assembly)
+            //{
+            //    return memberInfo.GenericTemplate.Assembly.CreateToken(memberInfo);
+            //}
+
             lock (_lock)
             {
                 if (_memberTokens.TryGetValue(memberInfo, out var token))

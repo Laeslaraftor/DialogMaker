@@ -122,6 +122,29 @@ public class List<T> : IList<T>
 
         return isFound;
     }
+    public void RemoveAt(int index)
+    {
+        int count = Count;
+
+        if (0 > index || index >= count)
+        {
+            throw new ArgumentOutOfRangeException(nameof(index));
+        }
+
+        if (index + 1 == count)
+        {
+            _items[index] = null;
+        }
+        else
+        {
+            for (int i = index + 1; i < count; i++)
+            {
+                _items[i - 1] = _items[i];
+            }
+        }
+
+        Count--;
+    }
     public void Clear()
     {
         for (int i = 0; i < Count; i++)

@@ -11,6 +11,12 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Remove="DSharpCalculator\**" />
+    <EmbeddedResource Remove="DSharpCalculator\**" />
+    <None Remove="DSharpCalculator\**" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\DialogMaker.Core.Scripting\DialogMaker.Core.Scripting.csproj" />
   </ItemGroup>
 

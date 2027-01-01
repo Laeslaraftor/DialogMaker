@@ -90,7 +90,48 @@ namespace DialogMaker.Core.Scripting.Runtime.Generics
         public DSharpGenericMembersDictionary<IDSharpEventInfo, DSharpGenericEvent> Events { get; }
         public DSharpGenericMembersDictionary<IDSharpOperatorInfo, DSharpGenericOperator> CastOperators { get; }
         public DSharpGenericMembersDictionary<IDSharpOperatorInfo, DSharpGenericOperator> Operators { get; }
+        public IReadOnlyList<IDSharpMemberInfo> this[DSharpMetadataTokenType memberType]
+        {
+            get
+            {
+                var membersLists = _membersLists;
+
+                if (membersLists == null)
+                {
+                    membersLists = new IReadOnlyList<IDSharpMemberInfo>[DSharpMetadataTokenTypeHelper.Values.Length];
+                    _membersLists = membersLists;
+                }
+
+                int index = (int)memberType;
+                var members = membersLists[index];
+
+                if (members == null)
+                {
+                    members = DSharpType.GetMembersList(this, memberType);
+                    membersLists[index] = members;
+                }
+
+                return members;
+            }
+        }
+
         int IDSharpTypeReference.GenericTypesCount => GenericTypes.Count;
+        IDSharpTypeReference? IDSharpTypeReference.GenericTemplate
+        {
+            get
+            {
+                if (GenericTemplate == null)
+                {
+                    return null;
+                }
+                else if (GenericTemplate is IDSharpTypeReference reference)
+                {
+                    return reference;
+                }
+
+                return Assembly.MembersInfoProvider.GetReference<IDSharpTypeReference>(GenericTemplate);
+            }
+        }
         IReadOnlyList<IDSharpTypeReference>? IDSharpTypeReference.GenericParameters
         {
             get
@@ -100,6 +141,8 @@ namespace DialogMaker.Core.Scripting.Runtime.Generics
             }
         }
         int IDSharpTypeReference.GenericIndex => -1;
+
+        private IReadOnlyList<IDSharpMemberInfo>[]? _membersLists;
 
         #region IDSharpType
 
@@ -142,7 +185,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Generics
 
         public override string ToString() => DSharpMembersStringFormatter.TypeToString(this);
 
-        protected override void WriteAsReference(Stream stream) => DSharpReferenceFormatter.WriteType(Assembly, this, stream);
+        protected override void WriteAsReference(IDSharpAssembly assembly, Stream stream) => DSharpReferenceFormatter.WriteType(assembly, this, stream);
 
         private DSharpGenericOperator GetOperator(IDSharpMemberInfo memberInfo)
         {

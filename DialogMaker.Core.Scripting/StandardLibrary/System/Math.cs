@@ -2,6 +2,51 @@ namespace System;
 
 public static class Math
 {
+    public static int Pow(int value, int power)
+    {
+        int result = 1;
+
+        for (int i = 0; i < power; i++)
+        {
+            result *= value;
+        }
+
+        return result;
+    }
+    public static long Pow(long value, long power)
+    {
+        long result = 1;
+
+        for (long i = 0; i < power; i++)
+        {
+            result *= value;
+        }
+
+        return result;
+    }
+    public static float Pow(float value, float power)
+    {
+        float result = 1;
+
+        for (long i = 0; i < power; i++)
+        {
+            result *= value;
+        }
+
+        return result;
+    }
+    public static double Pow(double value, double power)
+    {
+        double result = 1;
+
+        for (long i = 0; i < power; i++)
+        {
+            result *= value;
+        }
+
+        return result;
+    }
+
     public static int Min(int a, int b) => a > b ? b : a;
     public static int Max(int a, int b) => a > b ? a : b;
     public static uint Min(uint a, uint b) => a > b ? b : a;

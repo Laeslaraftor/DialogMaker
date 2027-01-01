@@ -11,7 +11,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Generics
         {
             var index = methodInfo.GenericParameters.IndexOf(genericType);
 
-            if (0 >= index && index < newTypes.Count)
+            if (index >= 0 && index < newTypes.Count)
             {
                 result = newTypes[index];
                 return true;

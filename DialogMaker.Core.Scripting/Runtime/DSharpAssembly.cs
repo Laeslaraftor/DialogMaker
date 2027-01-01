@@ -85,7 +85,11 @@ namespace DialogMaker.Core.Scripting.Runtime
             {
                 throw new ArgumentException($"Generic parameters count not match to generic types count at \"{genericType}\"", nameof(parameters));
             }
-
+            if (genericType.Assembly != this)
+            {
+                return genericType.Assembly.MakeGenericType(genericType, parameters);
+            }
+                
             if (_genericTypes.TryGetValue(genericType, out var alreadyCreatedTypes))
             {
                 var type = alreadyCreatedTypes.FirstOrDefault(t => t.GenericParameters.SequenceEqual(parameters));

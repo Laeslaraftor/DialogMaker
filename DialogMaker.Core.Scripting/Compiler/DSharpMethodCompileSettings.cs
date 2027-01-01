@@ -21,6 +21,7 @@ namespace DialogMaker.Core.Scripting.Compiler
         public Dictionary<ExpressionNode, DSharpMethodCallingInfo>? LastMethodCallingInfo { get; set; }
         public bool SetupNextContextAsInsideTryBlockWithFinally { get; set; }
         public Func<DSharpFieldBuilder>? PropertyFieldProvider { get; set; }
+        public DSharpBytecodeBuilder.ReferenceInstruction? SkipInstruction { get; set; }
 
         public readonly void Clear()
         {

@@ -29,7 +29,7 @@ public sealed class String : IEnumerable<char>, IEquatable<string>
         {
             if (0 > index || index >= Length)
             {
-                throw new ArgumentOutOfRangeException();
+                throw new ArgumentOutOfRangeException("String character index is out of range. Index: " + index + ", string length: " + Length, nameof(index));
             }
 
             return CompilerServices.GetObjectContentAddress<string, char>(this)[index];
@@ -54,6 +54,22 @@ public sealed class String : IEnumerable<char>, IEquatable<string>
         //}
     }
 
+    public bool Contains(char symbol) => IndexOf(symbol) != -1;
+    public unsafe int IndexOf(char symbol)
+    {
+        var chars = CompilerServices.GetObjectContentAddress<string, char>(this);
+        var length = Length;
+
+        for (int i = 0; i < length; i++)
+        {
+            if (chars[i] == symbol)
+            {
+                return i;
+            }
+        }
+
+        return -1;
+    }
     public string[] Split(char separator)
     {
         int partsCount = 1;
@@ -180,6 +196,74 @@ public sealed class String : IEnumerable<char>, IEquatable<string>
         }
 
         return new(buffer);
+    }
+    public unsafe string Substring(int startIndex, int length)
+    {
+        if (startIndex + length > Length)
+        {
+            throw new ArgumentOutOfRangeException("Substring size is out of range");
+        }
+
+        var startPoint = CompilerServices.GetObjectContentAddress<string, char>(this) + startIndex;
+
+        return Ctor(new Span<char>(startPoint, length));
+    }
+    public unsafe Span<char> AsSpan()
+    {
+        return new(CompilerServices.GetObjectContentAddress<string, char>(this), Length);
+    }
+    public string TrimStart() => TrimStart(new(this)).ToString();
+    public string TrimEnd() => TrimEnd(new(this)).ToString();
+    public string Trim() => TrimEnd(TrimStart(new(this))).ToString();
+
+    private unsafe TextSpan TrimStart(TextSpan span)
+    {
+        int length = span.Length;
+
+        if (length == 0)
+        {
+            return span;
+        }
+
+        var chars = span.Chars;
+        span.Changed = true;
+
+        for (int i = 0; i < length; i++)
+        {
+            if (chars[i] != ' ')
+            {
+                span.Length = length - i;
+                span.Chars = &chars[i];
+                return span;
+            }
+        }
+
+        span.Length = 0;
+        return span;
+    }
+    private unsafe TextSpan TrimEnd(TextSpan span)
+    {
+        int length = span.Length;
+
+        if (length == 0)
+        {
+            return span;
+        }
+
+        var chars = span.Chars;
+        span.Changed = true;
+
+        for (int i = length - 1; i >= 0; i--)
+        {
+            if (chars[i] != ' ')
+            {
+                span.Length = i + 1;
+                return span;
+            }
+        }
+
+        span.Length = 0;
+        return span;
     }
 
     private extern int GetLength();
@@ -321,6 +405,35 @@ public sealed class String : IEnumerable<char>, IEquatable<string>
     private static extern string Ctor(string str1, string str2);
     private static extern string Ctor(string[] values);
 
+    private unsafe struct TextSpan
+    {
+        public TextSpan(string str)
+        {
+            Original = str;
+            Chars = CompilerServices.GetObjectContentAddress<string, char>(str);
+            Length = str.Length;
+        }
+
+        public string Original;
+        public char* Chars;
+        public int Length;
+        public bool Changed;
+
+        public override string ToString()
+        {
+            if (Changed)
+            {
+                if (0 >= Length)
+                {
+                    return Empty;
+                }
+
+                return Ctor(new Span<char>(Chars, Length));
+            }
+
+            return Original;
+        }
+    }
     private class Enumerator : IEnumerator<char>
     {
         public Enumerator(string str)

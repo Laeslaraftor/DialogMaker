@@ -2,7 +2,7 @@
 
 namespace DialogMaker.Core.Scripting
 {
-    internal class CombinedReadOnlyList<T>(params IReadOnlyList<T>[] other) : IReadOnlyList<T>
+    internal sealed class CombinedReadOnlyList<T>(params IReadOnlyList<T>[] other) : IReadOnlyList<T>
     {
         public T this[int index]
         {

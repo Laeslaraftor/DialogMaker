@@ -9,6 +9,6 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders.References
         public override DSharpMetadataTokenType MemberType => DSharpMetadataTokenType.Method;
         public int GenericParametersCount => Member.GenericParameters.Count;
 
-        protected override void WriteImpl(Stream stream) => DSharpReferenceFormatter.WriteMethod(ReferencesProvider.Owner, this, stream);
+        protected override void WriteImpl(IDSharpAssembly assembly, Stream stream) => DSharpReferenceFormatter.WriteMethod(assembly, this, stream);
     }
 }

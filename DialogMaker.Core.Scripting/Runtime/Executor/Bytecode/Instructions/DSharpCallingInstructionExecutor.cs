@@ -1,5 +1,6 @@
 ﻿using DialogMaker.Core.Scripting.Runtime.Executor.TypesInfo;
 using System.Runtime.CompilerServices;
+using static DialogMaker.Core.Scripting.Runtime.Executor.DSharpStack;
 
 namespace DialogMaker.Core.Scripting.Runtime.Executor.Bytecode.Instructions
 {
@@ -126,33 +127,36 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Bytecode.Instructions
                 return new();
             }
 
-            int refVariablesExtraSize = 0;
+            int variablesExtraSize = 0;
 
             for (int i = 0; i < parametersCount; i++)
             {
                 var parameterInfo = methodInfo->ParametersType[i];
 
-                if (parameterInfo.Mode != DSharpMethodParameterMode.Ref)
+                if (parameterInfo.Mode == DSharpMethodParameterMode.Ref)
                 {
-                    continue;
+                    variablesExtraSize += parameterInfo.Type->IsValueType ? sizeof(DSharpObject) : sizeof(nint);
+                }
+                else if (parameterInfo.Type->IsValueType &&
+                         !parameterInfo.Type->ConverterInfo.IsNumber)
+                {
+                    variablesExtraSize += parameterInfo.Type->ItemSize +  sizeof(DSharpObject);
                 }
 
-                refVariablesExtraSize += parameterInfo.Type->IsValueType ? sizeof(DSharpObject) : sizeof(nint);
             }
 
             int variablesSize = sizeof(DSharpExecutionLocalVariable) * parametersCount;
-            var argsFrame = *context.Stack.Push(DSharpStackValueType.MethodParametersBuffer, variablesSize + refVariablesExtraSize +
+            var argsFrame = *context.Stack.Push(DSharpStackValueType.MethodParametersBuffer, variablesSize + variablesExtraSize +
                                                                                              sizeof(Pointer<DSharpRuntimeTypeInfo>) * genericParametersCount);
             UnmanagedArray<DSharpExecutionLocalVariable> arguments = new(argsFrame.StackPointer, parametersCount);
-            UnmanagedArray<Pointer<DSharpRuntimeTypeInfo>> generics = new(argsFrame.StackPointer + variablesSize + refVariablesExtraSize, genericParametersCount);
-            MemoryBuilder refParametersBuilder = new(argsFrame.StackPointer + variablesSize, refVariablesExtraSize);
+            UnmanagedArray<Pointer<DSharpRuntimeTypeInfo>> generics = new(argsFrame.StackPointer + variablesSize + variablesExtraSize, genericParametersCount);
+            MemoryBuilder parametersBuilder = new(argsFrame.StackPointer + variablesSize, variablesExtraSize);
 
             for (int i = 0; i < parametersCount; i++)
             {
                 var peekOffset = (uint)(parametersCount - 1 - i) + offset;
                 var frame = context.Stack.PeekOnlyValues(peekOffset);
                 var parameterInfo = methodInfo->ParametersType[i];
-                //parameterInfo.Type = context.ReplaceType(parameterInfo.Type);
 
                 if (parameterInfo.Mode == DSharpMethodParameterMode.Ref)
                 {
@@ -161,7 +165,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Bytecode.Instructions
 
                     if (parameterInfo.Type->IsValueType)
                     {
-                        buffer = refParametersBuilder.Allocate(sizeof(DSharpObject));
+                        buffer = parametersBuilder.Allocate(sizeof(DSharpObject));
                         frame.ValueType = DSharpStackValueType.Structure;
                         frame.IsNumber = parameterInfo.Type->ConverterInfo.IsNumber;
                         var obj = (DSharpObject*)buffer;
@@ -180,6 +184,25 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Bytecode.Instructions
                         frame.ValueType = DSharpStackValueType.Reference;
                         frame.IsNumber = false;
                     }
+
+                    frame.StackPointer = buffer;
+                }
+                else if (frame.ValueType == DSharpStackValueType.Reference &&
+                         parameterInfo.Type->IsValueType)
+                {
+                    var original = frame.ReadAsObject();
+                    var buffer = parametersBuilder.Allocate(sizeof(DSharpObject));
+                    frame.ValueType = DSharpStackValueType.Structure;
+                    frame.IsNumber = parameterInfo.Type->ConverterInfo.IsNumber;
+                    var obj = (DSharpObject*)buffer;
+                    *obj = new()
+                    {
+                        Type = parameterInfo.Type,
+                        Attributes = DSharpObjectAttributes.StoredInBuffer |
+                                     DSharpObjectAttributes.Initialized
+                    };
+
+                    DSharpObject.Copy(original, obj);
 
                     frame.StackPointer = buffer;
                 }

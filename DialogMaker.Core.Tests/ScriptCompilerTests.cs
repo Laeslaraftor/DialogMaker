@@ -17,6 +17,7 @@ namespace DialogMaker.Core.Tests
         public const string InterfacesScript = "InterfacesScript";
         public const string TryCatchFinallyScript = "TryCatchFinallyScript";
         public const string StandardLibraryFolder = @"F:\Projects\DialogMaker\DialogMaker.Core.Scripting\StandardLibrary";
+        public const string TestProjectFolder = @"F:\Projects\DialogMaker\DialogMaker.ScriptingExample\DSharpCalculator";
 
         [Test]
         [TestCase(SimpleScript)]
@@ -35,6 +36,12 @@ namespace DialogMaker.Core.Tests
         public static void TestCompilingStandardLibrary()
         {
             var assembly = CompileStandardLibrary();
+            PrintAssembly(assembly);
+        }
+        [Test]
+        public static void TestCompilingTestProject()
+        {
+            var assembly = CompileTestProject();
             PrintAssembly(assembly);
         }
         [Test]
@@ -181,42 +188,12 @@ namespace DialogMaker.Core.Tests
         }
         public static DSharpAssemblyBuilder CompileStandardLibrary()
         {
-            List<DSharpScript> scripts = [];
-            DSharpAssemblyBuilder assembly = new("StandardLibrary");
-
-            void ReadFiles(string folder)
-            {
-                foreach (var filePath in Directory.GetFiles(folder))
-                {
-                    if (!filePath.EndsWith(".cs"))
-                    {
-                        continue;
-                    }
-
-                    try
-                    {
-                        var parsedScript = DSharpAstParser.ParseScript(filePath);
-                        parsedScript.FilePath = filePath;
-
-                        scripts.Add(parsedScript);
-                    }
-                    catch (Exception error)
-                    {
-                        throw new InvalidOperationException($"Unable to parse \"{filePath}\"", error);
-                    }
-                }
-                foreach (var innerFolder in Directory.GetDirectories(folder))
-                {
-                    ReadFiles(innerFolder);
-                }
-            }
-
-            ReadFiles(StandardLibraryFolder);
-
-            DSharpCompiler compiler = new(assembly);
-            compiler.CompileTrees(scripts);
-
-            return assembly;
+            return CompileProject("StandardLibrary", StandardLibraryFolder);
+        }
+        public static DSharpAssemblyBuilder CompileTestProject()
+        {
+            var lib = CompileStandardLibrary();
+            return CompileProject("TestProject", TestProjectFolder, lib);
         }
 
         private static DSharpScript ParseScript(string filePath, string name)
@@ -494,6 +471,47 @@ namespace DialogMaker.Core.Tests
             {
                 PrintField(variable);
             }
+        }
+
+        private static DSharpAssemblyBuilder CompileProject(string name, string folder, params IDSharpAssembly[] dependencies)
+        {
+            List<DSharpScript> scripts = [];
+            DSharpAssemblyBuilder assembly = new(name);
+            assembly.Dependencies.Main.AddRange(dependencies);
+
+            void ReadFiles(string folder)
+            {
+                foreach (var filePath in Directory.GetFiles(folder))
+                {
+                    if (!filePath.EndsWith(".cs"))
+                    {
+                        continue;
+                    }
+
+                    try
+                    {
+                        var parsedScript = DSharpAstParser.ParseScript(filePath);
+                        parsedScript.FilePath = filePath;
+
+                        scripts.Add(parsedScript);
+                    }
+                    catch (Exception error)
+                    {
+                        throw new InvalidOperationException($"Unable to parse \"{filePath}\"", error);
+                    }
+                }
+                foreach (var innerFolder in Directory.GetDirectories(folder))
+                {
+                    ReadFiles(innerFolder);
+                }
+            }
+
+            ReadFiles(folder);
+
+            DSharpCompiler compiler = new(assembly);
+            compiler.CompileTrees(scripts);
+
+            return assembly;
         }
     }
 }

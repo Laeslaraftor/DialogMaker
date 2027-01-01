@@ -61,6 +61,7 @@ namespace DialogMaker.Core.Tests
         [TestCase("System.String", "Split")]
         [TestCase("System.String", "IsNullOrEmpty")]
         [TestCase("System.String", "get_Item")]
+        [TestCase("System.String", "Trim")]
         [TestCase("System.Enum", "GetValues")]
         [TestCase("System.Type", "get_Name")]
         [TestCase("System.Type", "get_FullName")]

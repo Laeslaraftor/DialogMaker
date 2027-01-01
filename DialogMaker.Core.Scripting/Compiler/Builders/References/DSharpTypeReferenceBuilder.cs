@@ -46,7 +46,21 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders.References
                 return -1;
             }
         }
+        public IDSharpTypeReference? GenericTemplate
+        {
+            get
+            {
+                if (Member.GenericTemplate == null)
+                {
+                    return null;
+                }
 
-        protected override void WriteImpl(Stream stream) => DSharpReferenceFormatter.WriteType(ReferencesProvider.Owner, this, stream);
+                field ??= (IDSharpTypeReference)ReferencesProvider.GetReference(Member.GenericTemplate);
+
+                return field;
+            }
+        }
+
+        protected override void WriteImpl(IDSharpAssembly assembly, Stream stream) => DSharpReferenceFormatter.WriteType(assembly, this, stream);
     }
 }

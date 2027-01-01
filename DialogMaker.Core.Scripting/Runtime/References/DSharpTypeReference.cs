@@ -9,12 +9,13 @@ namespace DialogMaker.Core.Scripting.Runtime.References
         public int GenericTypesCount { get; } = data.GenericTypesCount;
         public IReadOnlyList<IDSharpTypeReference>? GenericParameters { get; } = data.GenericParameters;
         public int GenericIndex { get; } = data.GenericIndex;
+        public IDSharpTypeReference? GenericTemplate { get; } = data.GenericTemplate;
 
         private readonly DSharpTypeReferenceFormattedData _formattedData = data;
 
         #region Controls
 
-        public override void Write(Stream stream) => DSharpReferenceFormatter.WriteType(CurrentAssembly, this, stream);
+        public override void Write(IDSharpAssembly assembly, Stream stream) => DSharpReferenceFormatter.WriteType(assembly, this, stream);
 
         public override string ToString()
         {
@@ -45,9 +46,10 @@ namespace DialogMaker.Core.Scripting.Runtime.References
             {
                 if (DeclaringTypeReference != null)
                 {
-                    var declaringType = (IDSharpType)DeclaringTypeReference.Resolve();
+                    var declaringMember = DeclaringTypeReference.Resolve();
 
-                    if (GenericIndex < declaringType.GenericTypes.Count)
+                    if (declaringMember is IDSharpType declaringType &&
+                        GenericIndex < declaringType.GenericTypes.Count)
                     {
                         return declaringType.GenericTypes[GenericIndex];
                     }
@@ -56,32 +58,47 @@ namespace DialogMaker.Core.Scripting.Runtime.References
                 return Assembly.Resolve().MembersInfoProvider.GetMember(new(DSharpMetadataTokenType.TypeDefinition, GenericIndex));
             }
 
-            IDSharpMemberInfo? result;
-
             var genericParameters = GenericParameters;
 
             if (genericParameters != null && genericParameters.Count > 0)
             {
+                var genericTemplate = GenericTemplate;
                 List<IDSharpType> types = [with(genericParameters.Count)];
 
                 for (int i = 0; i < genericParameters.Count; i++)
                 {
-                    var type = (IDSharpType)genericParameters[i].Resolve();
+                    var resolvedMember = genericParameters[i].Resolve();
+
+                    if (resolvedMember is not IDSharpType type)
+                    {
+                        goto Falloff;
+                    }
+
                     types.Add(type);
                 }
 
-                var formattedData = _formattedData with { GenericParameters = null };
-                DSharpTypeReference newReference = new(Assembly.Resolve(), formattedData);
-                var template = (IDSharpType)newReference.Resolve();
+                IDSharpType? template = null;
 
-                result = CurrentAssembly.MakeGenericType(template, types);
-            }
-            else
-            {
-                result = base.ResolveMember(assembly);
+                if (genericTemplate != null)
+                {
+                    var templateMember = genericTemplate.Resolve();
+                    template = templateMember as IDSharpType;
+                }
+                if (template == null)
+                {
+                    var formattedData = _formattedData with { GenericParameters = null };
+                    DSharpTypeReference referenceToTemplate = new(Assembly.Resolve(), formattedData);
+                    var resolvedMember = referenceToTemplate.Resolve();
+                    template = resolvedMember as IDSharpType;
+                }
+                if (template != null)
+                {
+                    return template.Assembly.MakeGenericType(template, types);
+                }
             }
 
-            return result;
+        Falloff:
+            return base.ResolveMember(assembly);
         }
 
         #endregion

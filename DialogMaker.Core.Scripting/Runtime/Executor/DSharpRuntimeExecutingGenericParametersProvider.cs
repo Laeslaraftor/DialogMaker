@@ -25,17 +25,6 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor
                 }
             }
 
-            //for (int i = 0; i < genericParameters.Length; i++)
-            //{
-            //    var parameter = genericParameters[i].AsPointer();
-
-            //    if (parameter->MetadataToken == genericType.MetadataToken)
-            //    {
-            //        result = (IDSharpType)typesProvider.GetManagedMember(parameter);
-            //        return true;
-            //    }
-            //}
-
             result = null;
             return false;
         }

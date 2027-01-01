@@ -6,21 +6,9 @@ using DialogMaker.ScriptingExample;
 
 Console.Write("Compiling assembly...");
 
-DSharpAssemblyBuilder assemblyBuilder = Projects.CompileStandardLibrary(optimize: true);
+var assembly = Projects.CompileTestProgramAndSave();
 
-Console.RewriteLine($"Assembly successfully compiled: {assemblyBuilder}");
-Console.Write("Writing assembly to stream...");
-
-using MemoryStream assemblyStream = new();
-assemblyBuilder.Save(assemblyStream);
-
-Console.RewriteLine($"Raw assembly data size: {assemblyStream.Length} bytes, {(float)assemblyStream.Length / 1024}kb");
-Console.Write("Restoring assembly from stream...");
-
-assemblyStream.Position = 0;
-IDSharpAssembly assembly = DSharpAssembly.FromStream(assemblyStream);
-
-Console.RewriteLine($"Assembly restored: {assembly}");
+Console.RewriteLine($"Assembly loaded: {assembly}");
 Console.WriteLine();
 
 IDSharpType entryType;

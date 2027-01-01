@@ -157,6 +157,30 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
         public DSharpGenericTypeAttributes GenericAttributes { get; set; } = DSharpGenericTypeAttributes.None;
         public DSharpAttributeUsageFlags AttributeUsageFlags { get; set; } = DSharpAttributeUsageFlags.Default;
         internal Action? SetupHandler { get; set; }
+        public IReadOnlyList<IDSharpMemberInfo> this[DSharpMetadataTokenType memberType]
+        {
+            get
+            {
+                var membersLists = _membersLists;
+
+                if (membersLists == null)
+                {
+                    membersLists = new IReadOnlyList<IDSharpMemberInfo>[DSharpMetadataTokenTypeHelper.Values.Length];
+                    _membersLists = membersLists;
+                }
+
+                int index = (int)memberType;
+                var members = membersLists[index];
+
+                if (members == null)
+                {
+                    members = DSharpType.GetMembersList(this, memberType);
+                    membersLists[index] = members;
+                }
+
+                return members;
+            }
+        }
 
         protected override IDSharpMemberInfo? MemberGenericTemplate => GenericTemplate;
 
@@ -195,6 +219,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders
         private readonly List<DSharpOperatorBuilder> _operators = [];
         private readonly List<DSharpTypeBuilder> _genericTypes = [];
         private readonly List<DSharpTypeBuilder> _childrenTypes = [];
+        private IReadOnlyList<IDSharpMemberInfo>[]? _membersLists;
         internal IReadOnlyDictionary<IDSharpMemberInfo, IDSharpMemberInfo>? _templatedMembers;
         internal ReadOnlyDictionary<IDSharpType, IDSharpType>? _replacedTypes;
 

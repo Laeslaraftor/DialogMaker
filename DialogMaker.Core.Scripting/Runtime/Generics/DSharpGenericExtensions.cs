@@ -75,8 +75,11 @@ namespace DialogMaker.Core.Scripting.Runtime.Generics
                     return false;
                 }
 
-                foreach (var genericMember in genericDeclaringType[memberInfo.MemberType])
+                var declaringTypeMembers = genericDeclaringType[memberInfo.MemberType];
+
+                for (int i = 0; i < declaringTypeMembers.Count; i++)
                 {
+                    var genericMember = declaringTypeMembers[i];
                     var template = memberInfo.GenericTemplate ?? memberInfo;
 
                     if (Equals(genericMember.GenericTemplate, template))
@@ -130,7 +133,22 @@ namespace DialogMaker.Core.Scripting.Runtime.Generics
                         }
                         else
                         {
-                            currentType = currentType.ChildrenTypes.First(t => t.Name == currentType.Name);
+                            var children = declaringType.ChildrenTypes;
+                            IDSharpType? newChildType = null;
+
+                            for (int c = 0; c < children.Count; c++)
+                            {
+                                var child = children[c];
+
+                                if (child.Name == currentType.Name)
+                                {
+                                    currentType = child;
+                                    break;
+                                }
+                            }
+                            
+                            currentType = newChildType
+                                ?? throw new DSharpException($"Unable to find type \"{currentType.Name}\" at \"{declaringType}\"");
                         }
 
                         typeWasFoundAtDeclaringType = true;
@@ -164,7 +182,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Generics
             public bool TryMakeGeneric<T>(T replacedTypesProvider, [NotNullWhen(true)] out IDSharpType? result)
                 where T : IDSharpGenericReplacedTypesProvider
             {
-                IReadOnlyList<IDSharpType> genericParameters = type.GenericParameters;
+                IReadOnlyList<IDSharpType> genericParameters;
                 IDSharpType template;
 
                 if (type.GenericTemplate == null &&
@@ -213,7 +231,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Generics
                         }
                     }
 
-                    result = replacedTypesProvider.CurrentAssembly.MakeGenericType(template, newGenericParameters);
+                    result = template.Assembly.MakeGenericType(template, newGenericParameters);
                     return true;
                 }
 

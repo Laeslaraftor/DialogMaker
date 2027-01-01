@@ -62,7 +62,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Generics
         #region Controls
 
         IDSharpMemberInfo IDSharpMemberReference.Resolve() => this;
-        void IDSharpMemberReference.Write(Stream stream) => WriteAsReference(stream);
+        void IDSharpMemberReference.Write(IDSharpAssembly assembly, Stream stream) => WriteAsReference(assembly, stream);
 
         public bool TryGetReplacedType(IDSharpType genericType, [NotNullWhen(true)] out IDSharpType? result)
         {
@@ -120,7 +120,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Generics
             return (TMember)genericDeclaringType.GetGenericMember(memberInfo);
         }
 
-        protected abstract void WriteAsReference(Stream stream);
+        protected abstract void WriteAsReference(IDSharpAssembly assembly, Stream stream);
 
         #endregion
     }

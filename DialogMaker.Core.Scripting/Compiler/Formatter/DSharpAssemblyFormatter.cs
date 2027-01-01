@@ -26,7 +26,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Formatter
 
             WriteHeader(assembly, stream);
 
-            stream.Write(assembly.Dependencies.Count);
+            stream.Write(assembly.Dependencies.Main.Count);
             
             foreach (var dependency in assembly.Dependencies.Main)
             {
@@ -60,7 +60,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Formatter
 
             foreach (var reference in assembly.MemberReferences)
             {
-                reference.Write(stream);
+                reference.Write(assembly, stream);
             }
 
             stream.Write(membersInfo.Count);
@@ -87,7 +87,7 @@ namespace DialogMaker.Core.Scripting.Compiler.Formatter
 
                 foreach (var reference in info.Value)
                 {
-                    reference.Write(stream);
+                    reference.Write(assembly, stream);
                 }
             }
         }

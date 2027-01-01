@@ -142,6 +142,21 @@ public unsafe struct Span<T>
 
         return Buffer.MemoryCompare(firstBuffer, secondBuffer, size);
     }
+    public bool Contains(T value) => IndexOf(value) != -1;
+    public int IndexOf(T value)
+    {
+        var length = Length;
+
+        for (int i = 0; i < length; i++)
+        {
+            if (Equals(this[i], value))
+            {
+                return i;
+            }
+        }
+
+        return -1;
+    }
 
     public static implicit operator Span<T>(T[] items) => new(items);
 }

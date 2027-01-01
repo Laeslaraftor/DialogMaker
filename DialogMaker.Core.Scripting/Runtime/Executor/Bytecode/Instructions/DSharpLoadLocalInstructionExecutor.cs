@@ -61,10 +61,18 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Bytecode.Instructions
 
             var variable = variables->GetItemReference((int)variableIndex);
             var variableBuffer = variable->Buffer;
-            var frame = context.Stack.Push(variableBuffer.ValueType, variableBuffer.Size);
 
-            frame->Mode = variableBuffer.Mode;
-            frame->Write(ref variableBuffer);
+            if (variableBuffer.Mode == DSharpStackValueMode.Number)
+            {
+                var frame = context.Stack.Push(variableBuffer.ValueType, variableBuffer.Size);
+
+                frame->Mode = variableBuffer.Mode;
+                frame->Write(ref variableBuffer);
+            }
+            else
+            {
+                context.Stack.PushReference(variableBuffer.ReadAsObject(), true);
+            }
         }
 
         #endregion

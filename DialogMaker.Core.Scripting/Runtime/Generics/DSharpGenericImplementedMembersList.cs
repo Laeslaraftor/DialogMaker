@@ -63,7 +63,19 @@ namespace DialogMaker.Core.Scripting.Runtime.Generics
             }
             else
             {
-                return (T)declaringType[original.MemberType].First(m => Equals(m.GenericTemplate, memberTemplate));
+                var declaringTypeMembers = declaringType[original.MemberType];
+
+                for (int i = 0; i < declaringTypeMembers.Count; i++)
+                {
+                    var member = declaringTypeMembers[i];
+
+                    if (Equals(member.GenericTemplate, memberTemplate))
+                    {
+                        return (T)member;
+                    }
+                }
+
+                throw new DSharpException($"Unable to find member with \"{memberTemplate}\" as generic template at \"{declaringType}\"");
             }
         }
 

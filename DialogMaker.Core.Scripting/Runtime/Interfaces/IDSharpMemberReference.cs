@@ -19,6 +19,6 @@
         /// Write reference to stream
         /// </summary>
         /// <param name="stream">Stream for writing current reference</param>
-        public void Write(Stream stream);
+        public void Write(IDSharpAssembly assembly, Stream stream);
     }
 }

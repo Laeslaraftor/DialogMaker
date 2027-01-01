@@ -2580,6 +2580,7 @@ namespace DialogMaker.Core.Scripting.Compiler
                      parentExpression is not MemberAccessExpressionNode &&
                      parentExpression is not ArrayAccessExpressionNode &&
                      parentExpression is not ParenContainedExpressionNode &&
+                     parentExpression is not LiteralExpressionNode &&
                      context.Scope?.IsCapturedMethod(calledMethod) != true)
                 {
                     throw new DSharpCompilerException($"Unable to call instance method \"{calledMethod}\" from static method \"{method}\"", expression);
@@ -2588,7 +2589,7 @@ namespace DialogMaker.Core.Scripting.Compiler
                 CallAuto(calledMethod, ref settings);
                 CompileRemoveParametersAfterCalling(method, code, calledMethodInfo, outputParameters, expression, removeInstance, ref settings, context);
 
-                settings.LastMethodCallingInfo?.Add(expression, calledMethodInfo);
+                settings.LastMethodCallingInfo?.TryAdd(expression, calledMethodInfo);
 
                 return calledMethod;
             }
@@ -2747,7 +2748,7 @@ namespace DialogMaker.Core.Scripting.Compiler
                     {
                         var noParametersConstructor = constructors.FirstOrDefault(c => c.Parameters.Count == 0)
                             ?? throw new DSharpCompilerException($"Can not create new instance of object \"{type}\" because it not contains constructor with no parameters", expression);
-                        
+
                         if (!context.CanAccessTo(noParametersConstructor))
                         {
                             throw new DSharpCompilerException($"Cannot access to constructor \"{noParametersConstructor}\" in current context", expression);
@@ -3856,6 +3857,47 @@ namespace DialogMaker.Core.Scripting.Compiler
         /// <exception cref="InvalidOperationException">Unable to perform operation</exception>
         private IDSharpType CompileBinaryExpression(DSharpMethodBuilder method, DSharpBytecodeBuilder code, BinaryExpressionNode binaryExpression, ref DSharpMethodCompileSettings settings, ExpressionNode? parentExpression = null, DSharpCompilerContext context = default)
         {
+            if (binaryExpression.Left == null)
+            {
+                throw new DSharpCompilerException($"Binary expression should contains left expression", binaryExpression);
+            }
+            if (binaryExpression.Right == null)
+            {
+                throw new DSharpCompilerException($"Binary expression should contains right expression", binaryExpression);
+            }
+
+            DSharpBytecodeBuilder.ReferenceInstruction? skipInstruction = null;
+            IDSharpType leftExpressionType;
+            IDSharpType rightExpressionType;
+
+            if (binaryExpression.Operator == DSharpBinaryOperator.LogicalAnd ||
+                binaryExpression.Operator == DSharpBinaryOperator.LogicalOr)
+            {
+                leftExpressionType = Assembly.BoolType;
+                rightExpressionType = Assembly.BoolType;
+
+                CompileExpressionValueWithRequestedType(method, Assembly.BoolType, code, binaryExpression.Left, ref settings, null, context);
+
+                if (binaryExpression.Operator == DSharpBinaryOperator.LogicalAnd)
+                {
+                    skipInstruction = code.JumpIfFalse();
+                }
+                else
+                {
+                    skipInstruction = code.JumpIfTrue();
+                }
+
+                CompileExpressionValueWithRequestedType(method, Assembly.BoolType, code, binaryExpression.Right, ref settings, null, context);
+            }
+            else
+            {
+                return CompileBinaryExpression(method, code, binaryExpression.Operator, binaryExpression.Left, binaryExpression.Right, ref settings, null, context);
+            }
+
+            skipInstruction?.ReferencedInstruction = code.Empty();
+
+            return leftExpressionType.GetNearestCommonType(rightExpressionType);
+
             List<IDSharpType> compiledExpressionTypes = [];
             Dictionary<ExpressionNode, DSharpBytecodeBuilder.ReferenceInstruction>? jumpInstructions = null;
             Dictionary<ExpressionNode, IDSharpType>? leftTypes = [];
@@ -3899,7 +3941,16 @@ namespace DialogMaker.Core.Scripting.Compiler
                         throw new InvalidOperationException($"Incomplete binary expression pair: left or right side of expression not provided: {binaryExpression}");
                     }
 
+                    var startSkipInstruction = settings.SkipInstruction;
+                    settings.SkipInstruction = null;
                     var valueType = CompileBinaryExpression(method, code, pair.Operator, pair.Left, pair.Right, ref settings, null, context);
+
+                    if (settings.SkipInstruction != null)
+                    {
+                        AddSkipInstruction(pair.Left, settings.SkipInstruction);
+                    }
+
+                    settings.SkipInstruction = startSkipInstruction;
                     compiledExpressionTypes.Add(valueType);
                 }
                 else if (pair.Type == DSharpBinaryExpressionCompiler.BinaryPairCompileType.CompileLeftBeforeRight)
@@ -3991,6 +4042,15 @@ namespace DialogMaker.Core.Scripting.Compiler
             if (compiledExpressionTypes.Count == 0)
             {
                 throw new InvalidOperationException($"Binary expression was not return any values: {binaryExpression}");
+            }
+            if (jumpInstructions != null && jumpInstructions.Count > 0)
+            {
+                var ending = code.Empty();
+
+                foreach (var jump in jumpInstructions.Values)
+                {
+                    jump.ReferencedInstruction = ending;
+                }
             }
 
             return compiledExpressionTypes[^1];
@@ -4863,6 +4923,7 @@ namespace DialogMaker.Core.Scripting.Compiler
                 previousTarget is not ParenContainedExpressionNode &&
                 previousTarget is not TypeOfExpressionNode &&
                 previousTarget is not NameOfExpressionNode &&
+                previousTarget is not LiteralExpressionNode &&
                 previousTarget is not SizeOfExpressionNode)
             {
                 throw new InvalidOperationException($"Unable to access to non static member \"{result}\" without object instance: {currentMemberAccess.Member}");

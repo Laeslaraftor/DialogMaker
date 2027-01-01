@@ -44,5 +44,19 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders.References
                 return -1;
             }
         }
+        public IDSharpTypeReference? GenericTemplate
+        {
+            get
+            {
+                if (Member.GenericTemplate == null)
+                {
+                    return null;
+                }
+
+                field ??= (IDSharpTypeReference)ReferencesProvider.GetReference(Member.GenericTemplate);
+
+                return field;
+            }
+        }
     }
 }

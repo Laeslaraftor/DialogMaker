@@ -338,7 +338,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor
                 }
                 if (methodInfo->IsExtern)
                 {
-                    if (typesProvider.Assembly.GetType(methodInfo->MetadataToken) is not IDSharpMethodInfo assemblyMethodInfo)
+                    if (typesProvider.GetManagedMember(methodInfo) is not IDSharpMethodInfo assemblyMethodInfo)
                     {
                         throw new InvalidOperationException($"Unable to find information about method: {methodInfo->MetadataToken}");
                     }

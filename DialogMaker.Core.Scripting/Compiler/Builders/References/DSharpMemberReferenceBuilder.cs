@@ -33,17 +33,17 @@ namespace DialogMaker.Core.Scripting.Compiler.Builders.References
 
         public IDSharpMemberInfo Resolve() => Member;
 
-        public void Write(Stream stream)
+        public void Write(IDSharpAssembly assembly, Stream stream)
         {
             if (IsLocal)
             {
                 throw new InvalidOperationException($"Local reference for \"{Member}\" cannot be wrote");
             }
 
-            WriteImpl(stream);
+            WriteImpl(assembly, stream);
         }
 
-        protected abstract void WriteImpl(Stream stream);
+        protected abstract void WriteImpl(IDSharpAssembly assembly, Stream stream);
 
         #endregion
     }

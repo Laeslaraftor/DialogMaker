@@ -581,10 +581,18 @@ public unsafe class Program
         counter++;
 
         Console.WriteLine("Middle counter value: " + counter);
+        TestInnerReference(ref counter);
+        Console.WriteLine("Middle after inner counter value: " + counter);
 
         Console.WriteLine();
         Console.WriteLine("========================");
         Console.WriteLine();
+    }
+    private static void TestInnerReference(ref int counter)
+    {
+        Console.WriteLine("Inner counter start value: " + counter);
+        counter++;
+        Console.WriteLine("Inner counter end value: " + counter);
     }
     private static void TestNullable()
     {

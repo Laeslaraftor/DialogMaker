@@ -97,27 +97,6 @@ namespace DialogMaker.Core.Scripting.Runtime
             }
 
             /// <summary>
-            /// Get typem members enumeration by it's token type
-            /// </summary>
-            /// <param name="tokenType">Token type with which need to get members enumeration</param>
-            /// <returns>Enumeration of members with specified token type</returns>
-            /// <exception cref="ArgumentException">Invalid token type</exception>
-            public IEnumerable<IDSharpMemberInfo> this[DSharpMetadataTokenType tokenType]
-            {
-                get => tokenType switch
-                {
-                    DSharpMetadataTokenType.TypeDefinition => type.ChildrenTypes,
-                    DSharpMetadataTokenType.Field => type.Fields,
-                    DSharpMetadataTokenType.Method => type.Methods.Union(type.Constructors),
-                    DSharpMetadataTokenType.Property => type.Properties,
-                    DSharpMetadataTokenType.Indexer => type.Indexers,
-                    DSharpMetadataTokenType.Operator => type.Operators.Union(type.CastOperators),
-                    DSharpMetadataTokenType.Event => type.Events,
-                    _ => throw new ArgumentException($"Invalid token type \"{tokenType}\"", nameof(tokenType))
-                };
-            }
-
-            /// <summary>
             /// Get all fields in current type
             /// </summary>
             /// <returns>Array of all fields that contains in current type</returns>
@@ -2036,12 +2015,14 @@ namespace DialogMaker.Core.Scripting.Runtime
                 DSharpMethodGenericReplacedTypes replacedTypes = new(assembly, methodInfo, types);
                 IDSharpMemberInfo?[]? newMembers = null;
 
-                static IDSharpMemberInfo? GetSameMember(IEnumerable<IDSharpMemberInfo> members, IDSharpMemberInfo genericTemplate)
+                static IDSharpMemberInfo? GetSameMember(IReadOnlyList<IDSharpMemberInfo> members, IDSharpMemberInfo genericTemplate)
                 {
                     genericTemplate = genericTemplate.GenericTemplate ?? genericTemplate;
 
-                    foreach (var member in members)
+                    for (int i = 0; i < members.Count; i++)
                     {
+                        var member = members[i];
+
                         if (member.GenericTemplate == genericTemplate)
                         {
                             return member;

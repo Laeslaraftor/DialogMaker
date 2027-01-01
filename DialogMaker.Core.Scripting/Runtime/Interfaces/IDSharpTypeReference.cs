@@ -23,6 +23,10 @@
         /// </remarks>
         public int GenericIndex { get; }
         /// <summary>
+        /// Type template that used for creating generic type
+        /// </summary>
+        public IDSharpTypeReference? GenericTemplate { get; }
+        /// <summary>
         /// Collection of references to D# types that should fill type generics
         /// </summary>
         public IReadOnlyList<IDSharpTypeReference>? GenericParameters { get; }

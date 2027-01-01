@@ -21,6 +21,7 @@ public sealed class Array<T> : Array, IEnumerable<T>
                 throw new IndexOutOfRangeException("Index was outside the bounds of the array.");
             }
 
+            Console.WriteLine("Element size: " + sizeof(T));
             return CompilerServices.GetObjectContentAddress<Array<T>, T>(this)[index];
         }
         set

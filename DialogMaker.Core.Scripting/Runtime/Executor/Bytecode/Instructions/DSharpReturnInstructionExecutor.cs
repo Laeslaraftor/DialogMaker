@@ -64,6 +64,17 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Bytecode.Instructions
                 return;
             }
 
+            var returnType = context.CurrentMethod->ReturnType;
+
+            if (returnType != null && returnType->IsValueType &&
+                !returnType->ConverterInfo.IsNumber)
+            {
+                var stack = context.Stack;
+                var lastValue = stack.Peek().ReadAsObject();
+                stack.PushStructure(lastValue, true);
+                stack.Pop(1);
+            }
+
             *context.Callback = DSharpMethodExecutionCallback.Return();
         }
 

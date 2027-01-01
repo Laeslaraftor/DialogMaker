@@ -6,5 +6,6 @@ namespace DialogMaker.Core.Scripting.Compiler.Formatter
                                                             string? Namespace,
                                                             int GenericTypesCount,
                                                             int GenericIndex,
+                                                            IDSharpTypeReference? GenericTemplate,
                                                             IReadOnlyList<IDSharpTypeReference>? GenericParameters);
 }

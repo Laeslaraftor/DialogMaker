@@ -1,4 +1,5 @@
 ﻿using DialogMaker.Core.Scripting.Compiler;
+using DialogMaker.Core.Scripting.Compiler.Ast.Nodes;
 
 namespace DialogMaker.Core.Scripting.Runtime
 {
@@ -57,7 +58,7 @@ namespace DialogMaker.Core.Scripting.Runtime
         /// <summary>
         /// Type that used as template to create current type
         /// </summary>
-        public IDSharpType? GenericTemplate { get; }
+        public new IDSharpType? GenericTemplate { get; }
         /// <summary>
         /// Extra generic type attributes 
         /// </summary>
@@ -115,5 +116,12 @@ namespace DialogMaker.Core.Scripting.Runtime
         /// List of all binary and unary operators
         /// </summary>
         public IReadOnlyList<IDSharpOperatorInfo> Operators { get; }
+
+        /// <summary>
+        /// Get list of members with specified type
+        /// </summary>
+        /// <param name="memberType">Type of member which need to get</param>
+        /// <returns>Read only list of types with specified type</returns>
+        public IReadOnlyList<IDSharpMemberInfo> this[DSharpMetadataTokenType memberType] { get; }
     }
 }

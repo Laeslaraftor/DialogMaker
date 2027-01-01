@@ -375,7 +375,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.TypesInfo
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public DSharpRuntimeMethodInfo* GetMethod(IDSharpMethodInfo methodInfo)
         {
-            var cachedInfo = GetCachedRuntimeInfo(methodInfo.Assembly);
+            var cachedInfo = GetCachedRuntimeInfo(methodInfo);
             var result = GetMember(methodInfo, cachedInfo.Methods, static t => t.AsPointer()->Methods, false);
 
             if (result == null)
@@ -404,7 +404,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.TypesInfo
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public DSharpRuntimePropertyInfo* GetProperty(IDSharpPropertyInfo propertyInfo)
         {
-            var cachedInfo = GetCachedRuntimeInfo(propertyInfo.Assembly);
+            var cachedInfo = GetCachedRuntimeInfo(propertyInfo);
             return GetMember(propertyInfo, cachedInfo.Properties, static t => t.AsPointer()->Properties);
         }
         /// <summary>
@@ -426,7 +426,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.TypesInfo
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public DSharpRuntimeFieldInfo* GetField(IDSharpFieldInfo fieldInfo)
         {
-            var cachedInfo = GetCachedRuntimeInfo(fieldInfo.Assembly);
+            var cachedInfo = GetCachedRuntimeInfo(fieldInfo);
             return GetMember(fieldInfo, cachedInfo.Fields, static t => t.AsPointer()->Fields);
         }
         /// <summary>
@@ -695,15 +695,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.TypesInfo
             info->OverridenProperties = builder.AllocateDictionary<Pointer<DSharpRuntimePropertyInfo>, Pointer<DSharpRuntimePropertyInfo>>(overridenProperties.Count);
             info->StaticFieldsData = builder.AllocateArray<byte>(layout.StaticSize);
             info->IsStaticInitializerCalled = false;
-
             info->StaticFieldsData.Clear();
-            runtimeGenericParameters = CreateTypes(generics);
-            runtimeInterfaces = CreateTypes(interfaces);
-
-            info->GenericParameters = builder.AllocateArray(runtimeGenericParameters);
-            info->BaseType = baseType != null ? GetRuntimeInfo(baseType) : null;
-            info->DeclaringType = type.DeclaringType != null ? GetRuntimeInfo(type.DeclaringType) : null;
-            info->Interfaces = builder.AllocateArray(runtimeInterfaces);
 
             if (DSharpBuildInTypes.TryGetValueTypeIndex(type, out var valueTypeIndex))
             {
@@ -743,6 +735,14 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.TypesInfo
             {
                 CreatePropertyInfo(info, properties[i], info->Properties.GetItemReference(i), ref builder);
             }
+
+            runtimeGenericParameters = CreateTypes(generics);
+            runtimeInterfaces = CreateTypes(interfaces);
+
+            info->GenericParameters = builder.AllocateArray(runtimeGenericParameters);
+            info->BaseType = baseType != null ? GetRuntimeInfo(baseType) : null;
+            info->DeclaringType = type.DeclaringType != null ? GetRuntimeInfo(type.DeclaringType) : null;
+            info->Interfaces = builder.AllocateArray(runtimeInterfaces);
 
             int fieldOffset = 0;
 
@@ -963,12 +963,13 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.TypesInfo
 
         private void AddType(IDSharpType type, DSharpRuntimeTypeInfo** runtimeTypeInfo)
         {
-            GetCachedRuntimeInfo(type.Assembly).Types.Add(type.MetadataToken, runtimeTypeInfo);
+            GetCachedRuntimeInfo(type).Types.Add(type.MetadataToken, runtimeTypeInfo);
         }
         private bool TryGetType(IDSharpType type, out DSharpRuntimeTypeInfo* result)
         {
-            if (_cachedInformation.TryGetValue(type.Assembly, out var cachedInfo) &&
-                cachedInfo.Types.TryGetValue(type.MetadataToken, out var pointer))
+            var cachedInfo = GetCachedRuntimeInfo(type);
+
+            if (cachedInfo.Types.TryGetValue(type.MetadataToken, out var pointer))
             {
                 result = *pointer.AsPointer();
                 return true;
@@ -979,22 +980,33 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.TypesInfo
         }
         private void AddMethod(IDSharpMethodInfo methodInfo, DSharpRuntimeMethodInfo* runtimeMethodInfo)
         {
-            GetCachedRuntimeInfo(methodInfo.Assembly).Methods.Add(methodInfo.MetadataToken, runtimeMethodInfo);
+            GetCachedRuntimeInfo(methodInfo).Methods.Add(methodInfo.MetadataToken, runtimeMethodInfo);
             _runtimeInformationMembers.Add((nint)runtimeMethodInfo, methodInfo);
         }
         private void AddField(IDSharpFieldInfo fieldInfo, DSharpRuntimeFieldInfo* runtimeFieldInfo)
         {
-            GetCachedRuntimeInfo(fieldInfo.Assembly).Fields.Add(fieldInfo.MetadataToken, runtimeFieldInfo);
+            GetCachedRuntimeInfo(fieldInfo).Fields.Add(fieldInfo.MetadataToken, runtimeFieldInfo);
             _runtimeInformationMembers.Add((nint)runtimeFieldInfo, fieldInfo);
         }
         private void AddProperty(IDSharpPropertyInfo propertyInfo, DSharpRuntimePropertyInfo* runtimePropertyInfo)
         {
-            GetCachedRuntimeInfo(propertyInfo.Assembly).Properties.Add(propertyInfo.MetadataToken, runtimePropertyInfo);
+            GetCachedRuntimeInfo(propertyInfo).Properties.Add(propertyInfo.MetadataToken, runtimePropertyInfo);
             _runtimeInformationMembers.Add((nint)runtimePropertyInfo, propertyInfo);
         }
 
-        private CachedRuntimeInformation GetCachedRuntimeInfo(IDSharpAssembly assembly)
+        private CachedRuntimeInformation GetCachedRuntimeInfo(IDSharpMemberInfo memberInfo)
         {
+            IDSharpAssembly assembly;
+
+            if (memberInfo.GenericTemplate != null)
+            {
+                assembly = memberInfo.GenericTemplate.Assembly;
+            }
+            else
+            {
+                assembly = memberInfo.Assembly;
+            }
+
             if (!_cachedInformation.TryGetValue(assembly, out var cachedInfo))
             {
                 cachedInfo = new(_memoryManager, assembly);

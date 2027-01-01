@@ -15,7 +15,7 @@ namespace DialogMaker.Core.Scripting.Runtime
         public abstract IDSharpMethodInfo? Initializer { get; }
         public abstract IDSharpMethodInfo? StaticInitializer { get; }
         public abstract IDSharpMethodInfo? StaticConstructor { get; }
-        public abstract IDSharpType? GenericTemplate { get; }
+        public abstract new IDSharpType? GenericTemplate { get; }
         public abstract DSharpGenericTypeAttributes GenericAttributes { get; }
         public abstract DSharpAttributeUsageFlags AttributeUsageFlags { get; }
         public abstract IReadOnlyList<IDSharpType> GenericTypes { get; }
@@ -30,6 +30,32 @@ namespace DialogMaker.Core.Scripting.Runtime
         public abstract IReadOnlyList<IDSharpIndexerInfo> Indexers { get; }
         public abstract IReadOnlyList<IDSharpOperatorInfo> CastOperators { get; }
         public abstract IReadOnlyList<IDSharpOperatorInfo> Operators { get; }
+        public IReadOnlyList<IDSharpMemberInfo> this[DSharpMetadataTokenType memberType]
+        {
+            get
+            {
+                var membersLists = _membersLists;
+
+                if (membersLists == null)
+                {
+                    membersLists = new IReadOnlyList<IDSharpMemberInfo>[DSharpMetadataTokenTypeHelper.Values.Length];
+                    _membersLists = membersLists;
+                }
+
+                int index = (int)memberType;
+                var members = membersLists[index];
+
+                if (members == null)
+                {
+                    members = GetMembersList(this, memberType);
+                    membersLists[index] = members;
+                }
+
+                return members;
+            }
+        }
+
+        private IReadOnlyList<IDSharpMemberInfo>[]? _membersLists;
 
         #region Controls
 
@@ -41,6 +67,25 @@ namespace DialogMaker.Core.Scripting.Runtime
         public override string ToString()
         {
             return this.FullName;
+        }
+
+        #endregion
+
+        #region Static
+
+        internal static IReadOnlyList<IDSharpMemberInfo> GetMembersList(IDSharpType type, DSharpMetadataTokenType tokenType)
+        {
+            return tokenType switch
+            {
+                DSharpMetadataTokenType.TypeDefinition => type.ChildrenTypes,
+                DSharpMetadataTokenType.Field => type.Fields,
+                DSharpMetadataTokenType.Method => new CombinedReadOnlyList<IDSharpMemberInfo>(type.Methods, type.Constructors),
+                DSharpMetadataTokenType.Property => type.Properties,
+                DSharpMetadataTokenType.Indexer => type.Indexers,
+                DSharpMetadataTokenType.Operator => new CombinedReadOnlyList<IDSharpMemberInfo>(type.Operators, type.CastOperators),
+                DSharpMetadataTokenType.Event => type.Events,
+                _ => throw new ArgumentException($"Invalid token type \"{tokenType}\"", nameof(tokenType))
+            };
         }
 
         #endregion

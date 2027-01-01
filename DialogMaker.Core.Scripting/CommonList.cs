@@ -17,7 +17,15 @@
 
         TBase IList<TBase>.this[int index]
         {
-            get => this[index];
+            get
+            {
+                if (0 > index || index >= Count)
+                {
+                    throw new ArgumentOutOfRangeException();
+                }
+
+                return this[index];
+            }
             set
             {
                 if (value is not T typedValue)
