@@ -37,9 +37,11 @@ if (entryPoint == null)
     return;
 }
 
-DSharpVm vm = new(assembly);
+DSharpVm vm = new(assembly)
+{
+    ThreadsIsBackgroundByDefault = true
+};
 DSharpThread thread = vm.CreateThread();
-thread.IsBackground = true;
 
 Console.WriteLine($"Starting with \"{entryPoint}\": ");
 Console.WriteLine();

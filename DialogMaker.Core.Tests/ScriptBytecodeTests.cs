@@ -142,6 +142,12 @@ namespace DialogMaker.Core.Tests
             var assembly = ScriptCompilerTests.CompileStandardLibrary();
             ReadFunctionOrMethod(assembly, typeName, methodName);
         }
+        [TestCase("System.Array<System.String>", "get_Item")]
+        public static void PrintTestProjectMethodBytecode(string? typeName, string methodName)
+        {
+            var assembly = ScriptCompilerTests.CompileTestProject();
+            ReadFunctionOrMethod(assembly, typeName, methodName);
+        }
         [TestCase("System.Array`1.Enumerator.MoveNext")]
         public static void TestStackValues(string methodName)
         {

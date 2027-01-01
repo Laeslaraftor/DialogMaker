@@ -214,7 +214,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Bytecode.Instructions
                 };
             }
 
-            for (int i = 0; i < genericParametersCount; i += 2)
+            for (int i = 0; i < genericParametersCount; i++)
             {
                 generics[i] = context.GetMemberInfo<DSharpRuntimeTypeInfo>((int)genericParameters[i]);
             }

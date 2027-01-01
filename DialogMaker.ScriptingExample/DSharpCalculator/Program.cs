@@ -1,5 +1,3 @@
-
-
 using System;
 using System.Collections.Generic;
 
@@ -45,9 +43,10 @@ public class Program
     static double Evaluate(string expr)
     {
         expr = expr.Trim();
+
         if (expr.Length == 0)
         {
-            throw new Exception("Пустое выражение");
+            throw new ArgumentException("Пустое выражение", nameof(expr));
         }
 
         List<string> tokens = Tokenize(expr);
@@ -56,7 +55,7 @@ public class Program
 
         if (position < tokens.Count)
         {
-            throw new Exception("Лишний токен: " + tokens[position] + " (" + position + ") из " + string.Join(", ", tokens));
+            throw new ExpressionException("Лишний токен: " + tokens[position] + " (" + position + ") из " + string.Join(", ", tokens));
         }
 
         return result;
@@ -203,7 +202,7 @@ public class Program
     {
         if (position >= tokens.Count)
         {
-            throw new Exception("Неожиданный конец выражения");
+            throw new ArgumentException("Неожиданный конец выражения", nameof(position));
         }
 
         string token = tokens[position];
@@ -214,7 +213,7 @@ public class Program
             double value = ParseExpression(tokens, ref position);
             if (position >= tokens.Count || tokens[position] != ")")
             {
-                throw new Exception("Не закрыта скобка");
+                throw new ExpressionException("Не закрыта скобка");
             }
             position++;
             return value;
@@ -222,13 +221,13 @@ public class Program
 
         if (token == ")")
         {
-            throw new Exception("Лишняя закрывающая скобка");
+            throw new ExpressionException("Лишняя закрывающая скобка");
         }
 
         double number;
         if (!double.TryParse(token, out number))
         {
-            throw new Exception("Ожидалось число, получено: " + token);
+            throw new ExpressionException("Ожидалось число, получено: " + token);
         }
 
         position++;
@@ -257,14 +256,7 @@ public class Program
                 {
                     i++;
                 }
-                var str = expr.Substring(start, i - start);
-                Console.WriteLine("number: " + str);
-                tokens.Add(str);
-                for (int t = 0; t < tokens.Count; t++)
-                {
-                    Console.Write(tokens[t] + (i + 1 < tokens.Count ? ", " : string.Empty));
-                }
-                Console.WriteLine();
+                tokens.Add(expr.Substring(start, i - start));
                 continue;
             }
 
@@ -283,16 +275,21 @@ public class Program
             int operatorIndex = "+-*/^&|()".IndexOf(c);
             if (operatorIndex >= 0)
             {
-                Console.WriteLine("operator: " + c);
                 tokens.Add(c.ToString());
-                Console.WriteLine("added operator: " + tokens[tokens.Count - 1]);
                 i++;
                 continue;
             }
 
-            throw new Exception("Некорректный символ: " + c);
+            throw new ExpressionException("Некорректный символ: " + c);
         }
 
         return tokens;
+    }
+
+    private sealed class ExpressionException : Exception
+    {
+        public ExpressionException(string message) : base(message)
+        {
+        }
     }
 }

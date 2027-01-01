@@ -20,6 +20,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Generics
                 {
                     var template = parameters[index];
                     result = new(template, new(template, owner));
+                    _newParameters[index] = result;
                 }
 
                 return result.Value.Value;

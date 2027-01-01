@@ -75,7 +75,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Generics
                     return null;
                 }
 
-                return Methods[GenericTemplate.StaticConstructor];
+                return Constructors[GenericTemplate.StaticConstructor];
             }
         }
         public IReadOnlyList<IDSharpType> GenericTypes => GenericTemplate.GenericTypes;

@@ -97,6 +97,10 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor
         /// D# object container
         /// </summary>
         public DSharpObjectsContainer ObjectsContainer { get; }
+        /// <summary>
+        /// Mark all thread after creating as background thread
+        /// </summary>
+        public bool ThreadsIsBackgroundByDefault { get; set; }
 
         private readonly DSharpMultiExternalMethodsProviders _multiExternalMethodsProviders;
         private readonly DSharpMultiDotnetObjectFabrics _multiDotnetObjectFabrics;
@@ -188,7 +192,10 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor
         }
         private DSharpThread CreateUnstartedThread()
         {
-            DSharpThread thread = new(this, ObjectsContainer, _memoryManager, _multiExternalMethodsProviders, StackCapacity);
+            DSharpThread thread = new(this, ObjectsContainer, _memoryManager, _multiExternalMethodsProviders, StackCapacity)
+            {
+                IsBackground = ThreadsIsBackgroundByDefault
+            };
             thread.Disposed += OnThreadDisposed;
             thread.StateChanged += OnThreadStateChanged;
 

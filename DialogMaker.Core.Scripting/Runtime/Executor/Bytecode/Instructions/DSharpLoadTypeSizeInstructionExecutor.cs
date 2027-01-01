@@ -31,7 +31,7 @@ namespace DialogMaker.Core.Scripting.Runtime.Executor.Bytecode.Instructions
         {
             var mode = (DSharpLoadTypeSizeMode)instruction->Arguments[1];
 
-            if (mode == DSharpLoadTypeSizeMode.TotalSize)
+            if (mode == DSharpLoadTypeSizeMode.TotalSize && runtimeInfo->IsValueType)
             {
                 context.Stack.Push(runtimeInfo->Size);
             }

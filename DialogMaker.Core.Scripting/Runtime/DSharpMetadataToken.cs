@@ -63,6 +63,7 @@ namespace DialogMaker.Core.Scripting.Runtime
             return _index == other._index &&
                    _type == other._type &&
                    _isGeneric == other._isGeneric &&
+                   _isExtra == other._isExtra &&
                    _mode == other._mode;
         }
         /// <summary>
@@ -71,7 +72,7 @@ namespace DialogMaker.Core.Scripting.Runtime
         /// <returns><inheritdoc/></returns>
         public override int GetHashCode()
         {
-            return HashCode.Combine(_type, _mode, _isGeneric, _index);
+            return HashCode.Combine(_type, _mode, _isGeneric, _isExtra, _index);
         }
         /// <summary>
         /// <inheritdoc/>
